@@ -12,11 +12,11 @@
 // publique. Ce sont les règles de la base (database.rules.json) qui protègent les données.
 
 export const PRESENCE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  databaseURL: '',
-  projectId: '',
-  appId: '',
+  apiKey: 'AIzaSyAwbvzZhqS0nG3bbhp5YV1M6OQgj1G4MFI',
+  authDomain: 'pet-the-otter.firebaseapp.com',
+  databaseURL: 'https://pet-the-otter-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'pet-the-otter',
+  appId: '1:235055647126:web:9d532f189c6454fe52b5b7',
 }
 
 const enabled = () => !!PRESENCE_CONFIG.apiKey && !!PRESENCE_CONFIG.databaseURL

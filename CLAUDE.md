@@ -40,7 +40,7 @@ la famille (`growthFor` / `applyGrowth`, variable G). Boutique sur un seul écra
 Déployé sur GitHub Pages à chaque push sur `main` : https://alexandrelefay.github.io/pet-the-otter/
 
 ## Prochaines étapes envisagées
-1. Équilibrage des coûts / gains
+1. Équilibrage : revu le 29/11 (rentabilité de chaque achat + simulation complète, ~3 marées / ~3 h) ; à ajuster après retours de jeu
 2. Peaufiner le mobile
 3. Pour tester : menu debug (touche ², Ctrl+Maj+D, ou `?debug` dans l'adresse, aussi en ligne) — galets, perles, marées, un de chaque achat, écran de fin… ; en dev, `window.__loutre` donne aussi accès au store
 

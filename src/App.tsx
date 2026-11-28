@@ -3,7 +3,7 @@ import { startGameLoops, useGame } from './game/store'
 import { BoilFilters } from './components/Boil'
 import { SceneView } from './components/SceneView'
 import { HandCursor } from './components/HandCursor'
-import { Counter, Gains, Hint, Logo, Mood, SoundToggle, Toast } from './components/Hud'
+import { Counter, Gains, Hint, Logo, Mood, OnlineCount, SoundToggle, Toast } from './components/Hud'
 import { Achievements, Notebook, Shop, Stats, Story, Tabs, type TabId } from './components/Panels'
 import { Quiz } from './components/Quiz'
 import { Blackjack } from './components/Blackjack'
@@ -25,6 +25,7 @@ export default function App() {
       <SceneView />
       <Hint />
       <Logo />
+      <OnlineCount />
       <Counter />
       <Mood />
       <Tabs active={tab} onChange={setTab} />

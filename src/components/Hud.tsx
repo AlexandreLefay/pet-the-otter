@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { startPresence } from '../game/presence'
 import { sound } from '../game/sound'
 import { useGame, perSecond, multiplier, moodLabel, bonuses, capacity } from '../game/store'
 import { GOAL } from '../game/prestige'
@@ -107,5 +108,18 @@ export function SoundToggle() {
     <button className="sound-toggle" onClick={() => sound.setMuted(!muted)} aria-pressed={!muted}>
       son : {muted ? 'coupé' : 'oui'}
     </button>
+  )
+}
+
+/** « 12 loutres en ligne » : joueurs connectés en ce moment (caché si la présence n'est pas configurée). */
+export function OnlineCount() {
+  const [n, setN] = useState<number | null>(null)
+  useEffect(() => startPresence(setN), [])
+  if (n === null) return null
+  return (
+    <div className="online" title="joueurs connectés en ce moment">
+      <span className="online__dot" />
+      {n} loutre{n > 1 ? 's' : ''} en ligne
+    </div>
   )
 }

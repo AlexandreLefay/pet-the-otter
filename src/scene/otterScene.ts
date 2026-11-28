@@ -58,7 +58,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
     cam.position.set(tx + camEye.x * 30, camEye.y * 30, tz + camEye.z * 30)
     cam.lookAt(tx, 0, tz)
     // direction vers laquelle les têtes se tournent (un peu au-dessus de la caméra)
-    camDir.copy(camEye).add(new THREE.Vector3(0, 0.3, 0)).normalize()
+    camDir.copy(camEye).setY(camEye.y + 0.3).normalize()
   }
   aimCam()
   const resize = () => {
@@ -637,6 +637,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
   const swims = new Map<THREE.Object3D, Swim>()
   const anchors: { x: number; z: number; tx: number; tz: number; next: number }[] = []
   const rnd2 = seeded(99)
+  const bandOff = new THREE.Vector3()
   const updateBand = (t: number, dt: number) => {
     const band = props.amie ?? []
     if (!band.length) return
@@ -661,7 +662,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
       // cible : à côté de la mère (patte dans la patte), ou dans son petit groupe
       let tx: number, tz: number
       if (g < 0) {
-        const off = new THREE.Vector3(-0.1, 0, 0.98).applyAxisAngle(up, heading)
+        const off = bandOff.set(-0.1, 0, 0.98).applyAxisAngle(up, heading)
         tx = otter.position.x + off.x
         tz = otter.position.z + off.z
       } else {
@@ -1530,8 +1531,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
             const seatT = Math.min(1, Math.max(0, (t - seatStart) / 1400))
             player.holder.visible = atTable || seatT < 1 && seatStart > 0 && !leaving
             if (atTable) {
-              const from = new THREE.Vector3(0, 0, 4.2), to = new THREE.Vector3(0, 0.3, 1.55)
-              const p = from.lerp(to, seatT)
+              const p = wp.set(0, 0, 4.2).lerp(wq.set(0, 0.3, 1.55), seatT)
               player.holder.position.set(p.x, p.y + Math.abs(Math.sin(seatT * Math.PI * 3)) * 0.35 * (1 - seatT), p.z)
               gaze(player.rig.head)
             }
@@ -1783,10 +1783,18 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
       onLeave()
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
+      const mats = new Set<THREE.Material>()
       scene.traverse(o => {
         const m = o as THREE.Mesh
         m.geometry?.dispose()
+        if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => mats.add(x))
       })
+      mats.forEach(m => {
+        Object.values(m).forEach(v => { if (v instanceof THREE.Texture) v.dispose() })
+        m.dispose()
+      })
+      cardTex.forEach(t => t.dispose())
+      grad.dispose()
       renderer.dispose()
       renderer.domElement.remove()
     },

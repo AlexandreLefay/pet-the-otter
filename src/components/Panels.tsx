@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { useGame, cost, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES, type Category } from '../game/data'
 import { fmt } from '../game/format'
@@ -13,7 +14,7 @@ const SECTIONS: { id: Category; name: string }[] = [
   { id: 'famille', name: 'Famille' },
 ]
 
-export const TABS: { id: TabId; name: string }[] = [
+const TABS: { id: TabId; name: string }[] = [
   { id: 'boutique', name: 'Boutique' },
   { id: 'succes', name: 'Succès' },
   { id: 'histoire', name: 'Histoire' },
@@ -139,7 +140,8 @@ const day = (ms: number) => (ms ? new Date(ms).toLocaleDateString('fr-FR', { day
 
 /** Onglet « Stats » : les chiffres de toute la partie. */
 export function Stats() {
-  const s = useGame()
+  // on ne lit que ce qui est affiché : pas de nouveau rendu à chaque tick pour le reste
+  const s = useGame(useShallow(x => ({ owned: x.owned, caresses: x.caresses, totalGalets: x.totalGalets, marees: x.marees, blessings: x.blessings, skills: x.skills, unlocked: x.unlocked, chapters: x.chapters, facts: x.facts, stats: x.stats })))
   const st = s.stats
   const otters = 1 + (s.owned.bebe || 0) + (s.owned.jumeau || 0) + (s.owned.amie || 0) + (s.owned.cousin || 0) + (s.owned.grandmere || 0) + 3 * (s.owned.voisins || 0)
   const items = Object.values(s.owned).reduce((a, b) => a + b, 0)

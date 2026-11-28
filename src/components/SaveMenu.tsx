@@ -6,16 +6,16 @@ export function SaveMenu() {
   const [open, setOpen] = useState(false)
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState('')
-  const [, tick] = useState(0)
+  const [ago, setAgo] = useState<number | null>(null)
 
-  // rafraîchit « enregistrée il y a … »
+  // rafraîchit « enregistrée il y a … » (calculé hors du rendu)
   useEffect(() => {
     if (!open) return
-    const id = setInterval(() => tick(t => t + 1), 1000)
+    const update = () => setAgo(lastSaveTime() ? Math.max(0, Math.round((Date.now() - lastSaveTime()) / 1000)) : null)
+    update()
+    const id = setInterval(update, 1000)
     return () => clearInterval(id)
   }, [open])
-
-  const ago = lastSaveTime() ? Math.max(0, Math.round((Date.now() - lastSaveTime()) / 1000)) : null
 
   const copy = async () => {
     const c = exportSave()

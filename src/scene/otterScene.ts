@@ -210,7 +210,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     // aux commandes du biplan : vue cockpit, en perspective
     const plane = ctx.places.plane?.userData.plane as THREE.Object3D | undefined
     if (state.venue === 'avion' && flight.active && plane) {
-      flight.place(plane, el.clientWidth / Math.max(1, el.clientHeight))
+      flight.place(plane, el.clientWidth / Math.max(1, el.clientHeight), dt)
       renderer.render(scene, flight.cam)
     } else renderer.render(scene, rig.cam)
     if (onReady) { onReady(); onReady = undefined }

@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import { SLAB } from './layout'
 
-// ——— Le vol à bord du biplan, en vue cockpit.
-// Une caméra en perspective, placée à la place de la pilote, regarde par-dessus le capot.
+// ——— Le vol du biplan, en vue à la troisième personne.
+// Une caméra en perspective suit le biplan, un peu en arrière et au-dessus ; elle garde
+// l'horizon droit quand il s'incline, et rattrape ses virages avec un léger retard.
 // Le biplan avance tout seul ; on tourne (il s'incline dans le virage), on monte, on descend,
 // on accélère. Il ne peut pas sortir du ciel du plateau : au bord, il fait demi-tour tout seul.
 // À la souris : bouton maintenu (droit ou gauche), le biplan suit le pointeur — plus il est loin
@@ -47,7 +48,9 @@ export function createFlight() {
   window.addEventListener('keydown', keyDown)
   window.addEventListener('keyup', keyUp)
 
-  const eye = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3()
+  const eye = new THREE.Vector3(), ahead = new THREE.Vector3(), fwd = new THREE.Vector3()
+  const camPos = new THREE.Vector3(), camAim = new THREE.Vector3()
+  let placed = false
 
   return {
     cam,
@@ -63,6 +66,7 @@ export function createFlight() {
       roll = 0
       speed = SPEED
       active = true
+      placed = false // la caméra se pose directement derrière lui
     },
     stop() {
       active = false
@@ -95,17 +99,20 @@ export function createFlight() {
       plane.rotateZ(pitch)
       plane.rotateX(roll)
     },
-    /** Place la caméra à la place de la pilote, qui regarde par-dessus le capot. */
-    place(plane: THREE.Object3D, aspect: number) {
-      plane.updateMatrixWorld(true)
-      // au-dessus du capot, l'aile du haut effacée : seul le bout de l'hélice reste
-      // en bas de l'image ; le regard plonge un peu pour voir le plateau
-      plane.localToWorld(eye.set(0.45, 0.72, 0))
-      plane.localToWorld(ahead.set(4.4, -0.55, 0))
-      up.set(0, 1, 0).transformDirection(plane.matrixWorld)
-      cam.position.copy(eye)
-      cam.up.copy(up)
-      cam.lookAt(ahead)
+    /** Place la caméra derrière le biplan (dt : pour la suivre en douceur). */
+    place(plane: THREE.Object3D, aspect: number, dt: number) {
+      // derrière lui et au-dessus, dans l'axe de son cap (sans son inclinaison)
+      fwd.set(Math.cos(yaw), 0, -Math.sin(yaw))
+      eye.copy(plane.position).addScaledVector(fwd, -6.2)
+      eye.y += 2.6
+      ahead.copy(plane.position).addScaledVector(fwd, 2.5)
+      ahead.y += 0.2
+      if (!placed) { camPos.copy(eye); camAim.copy(ahead); placed = true }
+      camPos.lerp(eye, Math.min(1, dt * 3.5))
+      camAim.lerp(ahead, Math.min(1, dt * 6))
+      cam.position.copy(camPos)
+      cam.up.set(0, 1, 0)
+      cam.lookAt(camAim)
       if (Math.abs(cam.aspect - aspect) > 1e-3) {
         cam.aspect = aspect
         cam.updateProjectionMatrix()

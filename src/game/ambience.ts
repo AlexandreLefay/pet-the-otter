@@ -126,7 +126,7 @@ export const ambience = {
       const { ctx, out } = a
       const gain = ctx.createGain()
       gain.gain.setValueAtTime(0.0001, ctx.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.035, ctx.currentTime + 1.2)
+      gain.gain.exponentialRampToValueAtTime(0.012, ctx.currentTime + 1.2) // un ronron lointain
       gain.connect(out)
       // le moteur : une dent de scie grave, filtrée, hachée par l'hélice
       const motor = ctx.createOscillator()

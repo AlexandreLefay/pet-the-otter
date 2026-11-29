@@ -19,19 +19,13 @@ export const PLANE: Record<string, PropDef> = {
       // fuselage (le nez vers +x) et capot moteur
       add(new THREE.CapsuleGeometry(0.28, 1.5, 6, 16), hull, plane, [0, 0, 0], [0, 0, Math.PI / 2], [1, 1, 0.95])
       add(new THREE.CylinderGeometry(0.3, 0.3, 0.32, 16), trim, plane, [0.86, 0, 0], [0, 0, Math.PI / 2])
-      // les deux ailes, reliées par des mâts ; en vue cockpit, l'aile du haut et les mâts
-      // s'effacent (ils cacheraient tout le paysage)
-      const cockpitHidden: THREE.Object3D[] = []
-      ;[0.36, -0.22].forEach(y => {
-        const wing = add(new THREE.BoxGeometry(0.62, 0.05, 3.0), hull, plane, [0.25, y, 0])
-        if (y > 0) cockpitHidden.push(wing)
-      })
+      // les deux ailes, reliées par des mâts
+      ;[0.36, -0.22].forEach(y => add(new THREE.BoxGeometry(0.62, 0.05, 3.0), hull, plane, [0.25, y, 0]))
       const strutGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.58, 4)
       ;[-1.05, 1.05].forEach(z => [0.05, 0.45].forEach(x => {
         const strut = new THREE.Mesh(strutGeo, black)
         strut.position.set(x, 0.07, z)
         plane.add(strut)
-        cockpitHidden.push(strut)
       }))
       // empennage
       add(new THREE.BoxGeometry(0.4, 0.04, 1.0), hull, plane, [-0.95, 0.05, 0])
@@ -81,7 +75,6 @@ export const PLANE: Record<string, PropDef> = {
       plane.add(rope)
       plane.scale.setScalar(1.05)
       places.plane = g
-      g.userData.cockpitHidden = cockpitHidden
       Object.assign(g.userData, { plane, prop, scarf, pilot, banner: bannerGeo, base: bannerGeo.attributes.position.array.slice() })
       return { obj: g, parent: scene, water: false }
     },
@@ -93,11 +86,10 @@ export const PLANE: Record<string, PropDef> = {
         plane: THREE.Object3D; prop: THREE.Object3D; scarf: THREE.Object3D; pilot: THREE.Object3D; banner: THREE.PlaneGeometry; base: Float32Array
       }
       const flying = venue === 'avion' && flight.active
-      // la pilote, c'est nous : on ne voit plus sa tête, ni ce qui boucherait la vue
-      pilot.visible = !flying
-      ;(ud.cockpitHidden as THREE.Object3D[]).forEach(o => { o.visible = !flying })
       if (flying) {
         flight.update(plane, dt, G)
+        // en vol, la pilote regarde droit devant
+        pilot.quaternion.setFromEuler(FORWARD)
         ud.landedAt = undefined
       } else {
         // grande boucle au-dessus du plateau ; l'avion s'incline dans le virage

@@ -103,8 +103,8 @@ export function createFlight() {
     place(plane: THREE.Object3D, aspect: number, dt: number) {
       // derrière lui et au-dessus, dans l'axe de son cap (sans son inclinaison)
       fwd.set(Math.cos(yaw), 0, -Math.sin(yaw))
-      eye.copy(plane.position).addScaledVector(fwd, -6.2)
-      eye.y += 2.6
+      eye.copy(plane.position).addScaledVector(fwd, -8.6)
+      eye.y += 3.4
       ahead.copy(plane.position).addScaledVector(fwd, 2.5)
       ahead.y += 0.2
       if (!placed) { camPos.copy(eye); camAim.copy(ahead); placed = true }

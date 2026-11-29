@@ -64,9 +64,17 @@ export const PLANE: Record<string, PropDef> = {
       const banner = new THREE.Group()
       banner.position.set(-3.6, 0.0, 0)
       plane.add(banner)
-      const front = new THREE.Mesh(bannerGeo, new THREE.MeshBasicMaterial({ map: tex }))
-      const back = new THREE.Mesh(bannerGeo, new THREE.MeshBasicMaterial({ map: tex }))
-      back.rotation.y = Math.PI
+      // une seule surface, vue des deux côtés : la face avant, et la face arrière avec la texture
+      // retournée pour que le texte se lise aussi dans ce sens. (Une deuxième banderole retournée
+      // ondulait à l'envers de la première : on en voyait deux.)
+      const backTex = tex.clone()
+      backTex.wrapS = THREE.RepeatWrapping
+      backTex.repeat.x = -1
+      backTex.offset.x = 1
+      backTex.needsUpdate = true
+      document.fonts?.ready.then(() => { backTex.needsUpdate = true }) // redessinée avec la bonne police
+      const front = new THREE.Mesh(bannerGeo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide }))
+      const back = new THREE.Mesh(bannerGeo, new THREE.MeshBasicMaterial({ map: backTex, side: THREE.BackSide }))
       banner.add(front, back)
       // corde entre la queue (x = −1,1) et le bord avant de la banderole (x = −2,0)
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 4), black)

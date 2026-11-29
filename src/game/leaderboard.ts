@@ -2,27 +2,39 @@ import { firebaseEnabled, getFirebase } from './firebase'
 
 // ——— Le classement en ligne (Firebase Realtime Database, avec la même base que le compteur).
 //
-// Chaque navigateur se connecte anonymement (un identifiant aléatoire, gardé par Firebase) et
-// n'écrit que sa propre ligne : /leaderboard/{uid} = pseudo, galets gagnés sur toute la partie,
-// marées, partie finie. Les règles (database.rules.json) l'imposent, vérifient les valeurs, et
-// réservent la suppression aux administrateurs (/admins/{uid}, rempli à la main dans la
-// console Firebase). Un joueur retiré est aussi inscrit dans /banned : il ne peut plus revenir.
+// Pas de compte ni de connexion : chaque navigateur tire un identifiant au hasard, gardé dans
+// son localStorage, et y range sa ligne : /leaderboard/{id} = pseudo, galets gagnés sur toute
+// la partie, marées, partie finie. Les règles (database.rules.json) vérifient les valeurs.
+// Pour retirer un joueur, l'administrateur tape un code secret (rangé dans /adminKey, que
+// personne ne peut lire) : le joueur est inscrit dans /banned et ne peut plus revenir.
 // Seuls les joueurs qui ont choisi un pseudo apparaissent. Un navigateur qui a utilisé le menu
 // de test (triche) n'envoie plus ses scores.
 
 export interface Entry {
-  uid: string
+  id: string
   name: string
   score: number
   marees: number
   finished: boolean
 }
 
+const ID_KEY = 'loutre-id'
 const NAME_KEY = 'loutre-pseudo'
 const CHEAT_KEY = 'loutre-triche'
+const ADMIN_KEY = 'loutre-admin'
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },
   set: (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* navigation privée */ } },
+}
+
+/** L'identifiant de ce navigateur dans le classement (tiré une fois, puis gardé). */
+export function myId() {
+  let id = store.get(ID_KEY)
+  if (!id || !/^[A-Za-z0-9_-]{8,40}$/.test(id)) {
+    id = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '')
+    store.set(ID_KEY, id)
+  }
+  return id
 }
 
 /** Un pseudo valable : 2 à 16 caractères, lettres, chiffres, espaces et - _ ' . */
@@ -40,33 +52,18 @@ export const isCheater = () => store.get(CHEAT_KEY) === '1'
 /** Une partie recommencée de zéro repart propre. */
 export const clearCheater = () => store.set(CHEAT_KEY, '0')
 
-/** Connexion anonyme (une fois par navigateur) ; renvoie l'identifiant du joueur. */
-async function me() {
-  const { auth, authInstance } = await getFirebase()
-  await authInstance.authStateReady()
-  if (!authInstance.currentUser) await auth.signInAnonymously(authInstance)
-  return authInstance.currentUser!.uid
-}
-
-/** L'identifiant du joueur dans ce navigateur (pour surligner sa ligne). */
-export async function myUid() {
-  if (!firebaseEnabled()) return null
-  try { return await me() } catch { return null }
-}
-
 let lastSent = ''
 /** Envoie (ou met à jour) la ligne du joueur, si quelque chose a changé. */
-export async function submitScore(e: Omit<Entry, 'uid'>) {
+export async function submitScore(e: Omit<Entry, 'id'>) {
   if (!firebaseEnabled() || isCheater()) return
   const key = `${e.name}|${e.score}|${e.marees}|${e.finished}`
   if (key === lastSent) return
-  const uid = await me()
   const { db, database } = await getFirebase()
-  await db.set(db.ref(database, `leaderboard/${uid}`), { ...e, t: db.serverTimestamp() })
+  await db.set(db.ref(database, `leaderboard/${myId()}`), { ...e, t: db.serverTimestamp() })
   lastSent = key
 }
 
-/** Suit les `n` meilleurs joueurs ; `onError` si la base refuse (pas encore configurée). */
+/** Suit les `n` meilleurs joueurs ; `onError` si la base refuse (règles pas encore publiées). */
 export function watchTop(n: number, onData: (list: Entry[]) => void, onError: () => void): () => void {
   if (!firebaseEnabled()) { onError(); return () => {} }
   let off = () => {}
@@ -76,47 +73,24 @@ export function watchTop(n: number, onData: (list: Entry[]) => void, onError: ()
     const q = db.query(db.ref(database, 'leaderboard'), db.orderByChild('score'), db.limitToLast(n))
     off = db.onValue(q, snap => {
       const list: Entry[] = []
-      snap.forEach(c => { list.push({ uid: c.key!, ...(c.val() as Omit<Entry, 'uid'>) }) })
+      snap.forEach(c => { list.push({ id: c.key!, ...(c.val() as Omit<Entry, 'id'>) }) })
       onData(list.sort((a, b) => b.score - a.score))
     }, onError)
   }).catch(onError)
   return () => { cancelled = true; off() }
 }
 
-// ——— administration (menu de test) : connexion Google, puis retrait de joueurs
+// ——— administration (menu de test) : retirer un joueur avec le code secret
 
-/** Se connecter avec son compte Google ; renvoie l'identifiant et s'il est administrateur. */
-export async function adminSignIn() {
-  const { auth, authInstance } = await getFirebase()
-  const cred = await auth.signInWithPopup(authInstance, new auth.GoogleAuthProvider())
-  return { uid: cred.user.uid, admin: await isAdmin(cred.user.uid) }
-}
+export const getAdminCode = () => store.get(ADMIN_KEY) ?? ''
 
-/** Le compte connecté est-il administrateur ? (null : pas connecté avec Google) */
-export async function adminStatus() {
-  if (!firebaseEnabled()) return null
-  const { authInstance } = await getFirebase()
-  await authInstance.authStateReady()
-  const u = authInstance.currentUser
-  if (!u || u.isAnonymous) return null
-  return { uid: u.uid, admin: await isAdmin(u.uid) }
-}
-
-async function isAdmin(uid: string) {
+/**
+ * Retire un joueur du classement et l'empêche d'y revenir. La base n'accepte que si `code`
+ * est le code secret ; il est alors retenu dans ce navigateur pour les suivants.
+ */
+export async function removePlayer(id: string, code: string) {
   const { db, database } = await getFirebase()
-  try { return (await db.get(db.ref(database, `admins/${uid}`))).val() === true } catch { return false }
-}
-
-/** Retire un joueur du classement, et l'empêche d'y revenir. */
-export async function removePlayer(uid: string) {
-  const { db, database } = await getFirebase()
-  await db.set(db.ref(database, `banned/${uid}`), true)
-  await db.remove(db.ref(database, `leaderboard/${uid}`))
-}
-
-/** Revenir au jeu en joueur anonyme (après l'administration). */
-export async function adminSignOut() {
-  const { auth, authInstance } = await getFirebase()
-  await auth.signOut(authInstance)
-  await auth.signInAnonymously(authInstance)
+  await db.set(db.ref(database, `banned/${id}`), code)
+  await db.remove(db.ref(database, `leaderboard/${id}`))
+  store.set(ADMIN_KEY, code)
 }

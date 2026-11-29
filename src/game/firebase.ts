@@ -17,17 +17,15 @@ export const firebaseEnabled = () => !!CONFIG.apiKey && !!CONFIG.databaseURL
 
 type Loaded = {
   db: typeof import('firebase/database')
-  auth: typeof import('firebase/auth')
   database: import('firebase/database').Database
-  authInstance: import('firebase/auth').Auth
 }
 let loading: Promise<Loaded> | null = null
 
 /** L'application Firebase, chargée une seule fois. */
 export function getFirebase(): Promise<Loaded> {
   return (loading ??= (async () => {
-    const [{ initializeApp }, db, auth] = await Promise.all([import('firebase/app'), import('firebase/database'), import('firebase/auth')])
+    const [{ initializeApp }, db] = await Promise.all([import('firebase/app'), import('firebase/database')])
     const app = initializeApp(CONFIG)
-    return { db, auth, database: db.getDatabase(app), authInstance: auth.getAuth(app) }
+    return { db, database: db.getDatabase(app) }
   })())
 }

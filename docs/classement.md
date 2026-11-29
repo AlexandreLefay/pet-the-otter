@@ -1,50 +1,39 @@
 # Classement en ligne : mise en place (gratuit)
 
 Le classement utilise la même base Firebase que le compteur « loutres en ligne »
-(projet `pet-the-otter`, offre gratuite Spark). Le code est prêt ; il reste quatre réglages à
-faire une fois dans la console Firebase. Tant qu'ils ne sont pas faits, l'onglet Classement
-affiche « Le classement n'est pas disponible pour le moment » et le reste du jeu marche.
+(projet `pet-the-otter`, offre gratuite Spark). Pas de compte ni de connexion : chaque
+navigateur tire un identifiant au hasard, gardé dans son localStorage, et y range sa ligne.
 
-## 1. Activer la connexion (2 minutes)
+Il reste deux réglages à faire une fois dans la console Firebase. Tant qu'ils ne sont pas
+faits, l'onglet Classement affiche « Le classement n'est pas disponible pour le moment » et le
+reste du jeu marche.
 
-Console Firebase → projet `pet-the-otter` → **Authentication** → **Commencer** →
-onglet **Méthode de connexion** :
+## 1. Publier les nouvelles règles
 
-- **Anonyme** → Activer → Enregistrer. Chaque navigateur reçoit un identifiant aléatoire ; il
-  ne peut modifier que sa propre ligne du classement. Aucune donnée personnelle.
-- **Google** → Activer → choisir l'adresse d'assistance (la tienne) → Enregistrer. Ne sert qu'à
-  toi, pour administrer le classement.
+Console Firebase → projet `pet-the-otter` → **Realtime Database** → onglet **Règles** →
+remplace tout par le contenu de `database.rules.json` (à la racine du dépôt) → **Publier**.
+Elles gardent le compteur de présence et ajoutent :
 
-## 2. Autoriser le site
+- `leaderboard/{id}` : lisible par tous ; chaque ligne est vérifiée (pseudo de 2 à 16
+  caractères, nombres raisonnables) ; on ne peut supprimer que la ligne d'un joueur banni ;
+- `banned/{id}` : les joueurs retirés, qui ne peuvent plus revenir. On ne peut y inscrire
+  quelqu'un qu'avec le code admin ;
+- `adminKey` : le code admin. Personne ne peut le lire ni le modifier depuis le jeu.
 
-Authentication → **Paramètres** → **Domaines autorisés** → **Ajouter un domaine** :
-`alexandrelefay.github.io` (`localhost` y est déjà, pour tester en local).
+## 2. Choisir le code admin
 
-## 3. Publier les nouvelles règles
+Realtime Database → onglet **Données** → `+` à côté de la racine :
+clé `adminKey`, valeur : un code de ton choix (texte, par exemple une phrase un peu longue).
 
-Realtime Database → onglet **Règles** → remplace tout par le contenu de
-`database.rules.json` (à la racine du dépôt) → **Publier**. Elles gardent le compteur de
-présence et ajoutent :
-
-- `leaderboard/{uid}` : lisible par tous ; chacun n'écrit que sa ligne, avec des valeurs
-  vérifiées (pseudo de 2 à 16 caractères, nombres raisonnables) ;
-- `banned/{uid}` : les joueurs retirés, qui ne peuvent plus revenir ;
-- `admins/{uid}` : les administrateurs, qui peuvent retirer des joueurs. Personne ne peut
-  s'y inscrire depuis le jeu : seulement toi, dans la console.
-
-## 4. Devenir administrateur
-
-1. Ouvre le jeu avec `?debug` (ex. https://alexandrelefay.github.io/pet-the-otter/?debug).
-2. Section « classement · admin » → **connexion admin (Google)** → choisis ton compte.
-3. Le menu affiche un identifiant (clic dessus pour le copier).
-4. Console → Realtime Database → onglet **Données** → `+` à côté de la racine :
-   clé `admins`, puis dedans une clé = ton identifiant, valeur `true` (type booléen).
-5. Rouvre le menu debug : la liste des joueurs apparaît, avec « retirer » pour chacun.
+Ensuite : ouvre le jeu avec `?debug`, section « classement · admin », tape ce code une fois
+(il reste mémorisé dans ton navigateur) et clique « retirer » à côté d'un joueur.
 
 ## Bon à savoir
 
-- Le menu de test est public, mais sans compte administrateur la base refuse toute
-  suppression : il n'y a rien à cacher.
+- Le menu de test est public, mais sans le code la base refuse de retirer qui que ce soit.
+- Sans connexion, les lignes ne sont pas « verrouillées » : quelqu'un de très motivé, qui
+  lit le code du jeu, pourrait modifier la ligne d'un autre. Pour un petit jeu entre amis,
+  c'est un compromis raisonnable ; si ça arrive, on retire le fautif.
 - Un navigateur qui a utilisé le menu de test (galets offerts, etc.) n'envoie plus ses
   scores : le classement reste honnête. « Tout effacer » repart d'une partie propre.
 - Le score est le nombre de galets gagnés sur toute la partie (marées comprises). Il est

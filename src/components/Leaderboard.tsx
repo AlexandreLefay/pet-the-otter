@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fmt } from '../game/format'
-import { cleanName, getPseudo, isCheater, myUid, setPseudo, submitScore, watchTop, type Entry } from '../game/leaderboard'
+import { cleanName, getPseudo, isCheater, myId, setPseudo, submitScore, watchTop, type Entry } from '../game/leaderboard'
 import { useGame } from '../game/store'
 
 // ——— L'onglet Classement : choisir son pseudo, et voir les 50 meilleurs joueurs
@@ -11,13 +11,12 @@ const TOP = 50
 export function Leaderboard() {
   const [list, setList] = useState<Entry[] | null>(null)
   const [down, setDown] = useState(false)
-  const [uid, setUid] = useState<string | null>(null)
   const [name, setName] = useState(getPseudo)
   const [draft, setDraft] = useState(getPseudo)
   const [error, setError] = useState('')
 
   useEffect(() => watchTop(TOP, l => { setList(l); setDown(false) }, () => setDown(true)), [])
-  useEffect(() => { void myUid().then(setUid) }, [])
+  const me = myId()
 
   const save = () => {
     const clean = cleanName(draft)
@@ -54,7 +53,7 @@ export function Leaderboard() {
         ) : (
           <ol className="lb__list">
             {list.map((e, i) => (
-              <li key={e.uid} className={'lb__row' + (e.uid === uid ? ' lb__row--me' : '')}>
+              <li key={e.id} className={'lb__row' + (e.id === me ? ' lb__row--me' : '')}>
                 <span className="lb__rank">{i + 1}</span>
                 <span className="lb__name">{e.name}{e.finished && <span className="lb__done" title="a battu le Grand Goéland"> ✦</span>}</span>
                 <span className="lb__score">{fmt(e.score)}</span>

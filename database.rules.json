@@ -5,36 +5,50 @@
       "$id": {
         ".write": true,
         ".validate": "newData.hasChildren(['t']) && newData.child('t').isNumber() && newData.child('t').val() <= now",
-        "t": { ".validate": true },
-        "$other": { ".validate": false }
+        "t": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "leaderboard": {
       ".read": true,
-      ".indexOn": ["score"],
-      "$uid": {
-        ".write": "auth != null && ((auth.uid === $uid && !root.child('banned').child($uid).exists()) || root.child('admins').child(auth.uid).val() === true)",
+      ".indexOn": [
+        "score"
+      ],
+      "$id": {
+        ".write": "newData.exists() ? !root.child('banned').child($id).exists() : root.child('banned').child($id).exists()",
         ".validate": "!newData.exists() || newData.hasChildren(['name', 'score', 'marees', 'finished', 't'])",
-        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16" },
-        "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1e15" },
-        "marees": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000" },
-        "finished": { ".validate": "newData.isBoolean()" },
-        "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
-        "$other": { ".validate": false }
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16"
+        },
+        "score": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1e15"
+        },
+        "marees": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000"
+        },
+        "finished": {
+          ".validate": "newData.isBoolean()"
+        },
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "banned": {
-      "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
-        ".validate": "!newData.exists() || newData.val() === true"
+      "$id": {
+        ".write": "!data.exists() && root.child('adminKey').exists() && newData.val() === root.child('adminKey').val()"
       }
     },
-    "admins": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid"
-      }
-    },
-    "$other": { ".read": false, ".write": false }
+    "$other": {
+      ".read": false,
+      ".write": false
+    }
   }
 }

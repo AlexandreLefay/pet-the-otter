@@ -3,7 +3,7 @@ import { useGame } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { capacity } from '../game/prestige'
 import { fmt } from '../game/format'
-import { adminSignIn, adminSignOut, adminStatus, clearCheater, markCheater, removePlayer, watchTop, type Entry } from '../game/leaderboard'
+import { clearCheater, getAdminCode, markCheater, removePlayer, watchTop, type Entry } from '../game/leaderboard'
 
 /**
  * Menu de triche pour tester le jeu.
@@ -98,46 +98,33 @@ export function DebugMenu() {
 }
 
 /**
- * Administration du classement : connexion avec un compte Google inscrit dans /admins
- * (console Firebase, voir docs/classement.md), puis retrait de joueurs. Sans ce compte, la base
- * refuse toute suppression : le menu de test reste public sans danger.
+ * Administration du classement : la liste des joueurs, et « retirer » avec le code secret
+ * (rangé dans /adminKey de la console Firebase, voir docs/classement.md). Sans ce code, la
+ * base refuse : le menu de test reste public sans danger.
  */
 function AdminBoard() {
-  const [status, setStatus] = useState<{ uid: string; admin: boolean } | null>(null)
   const [list, setList] = useState<Entry[]>([])
+  const [code, setCode] = useState(getAdminCode)
   const [msg, setMsg] = useState('')
-  useEffect(() => { void adminStatus().then(setStatus).catch(() => {}) }, [])
-  useEffect(() => (status?.admin ? watchTop(50, setList, () => setMsg('classement indisponible')) : undefined), [status?.admin])
-
-  const signIn = async () => {
+  useEffect(() => watchTop(50, setList, () => setMsg('classement indisponible')), [])
+  const remove = (e: Entry) => {
+    if (!code) { setMsg('tape d’abord le code admin'); return }
     setMsg('')
-    try { setStatus(await adminSignIn()) } catch { setMsg('connexion impossible (Google activé dans Firebase ? domaine autorisé ?)') }
+    removePlayer(e.id, code).then(() => setMsg(`${e.name} retiré`), () => setMsg('refusé : mauvais code ?'))
   }
   return (
     <>
       <div className="debug__label">classement · admin</div>
-      {!status ? (
-        <div className="debug__row">
-          <button className="debug__btn" onClick={signIn}>connexion admin (Google)</button>
-        </div>
-      ) : !status.admin ? (
-        <div className="debug__info">
-          Ce compte n’est pas administrateur. Son identifiant, à ajouter dans /admins (voir docs/classement.md) :
-          <code className="debug__code" onClick={() => void navigator.clipboard?.writeText(status.uid)} title="copier">{status.uid}</code>
-          <button className="link-inline" onClick={() => void adminSignOut().then(() => setStatus(null))}>se déconnecter</button>
-        </div>
-      ) : (
-        <div className="debug__list">
-          {list.map(e => (
-            <div key={e.uid} className="debug__entry">
-              <span>{e.name} · {fmt(e.score)}</span>
-              <button className="link-inline" onClick={() => void removePlayer(e.uid).catch(() => setMsg('suppression refusée'))}>retirer</button>
-            </div>
-          ))}
-          {!list.length && <div className="debug__info">personne dans le classement</div>}
-          <button className="link-inline" onClick={() => void adminSignOut().then(() => setStatus(null))}>se déconnecter</button>
-        </div>
-      )}
+      <input className="lb__input debug__input" type="password" value={code} placeholder="code admin" onChange={e => setCode(e.target.value)} aria-label="Code admin" />
+      <div className="debug__list">
+        {list.map(e => (
+          <div key={e.id} className="debug__entry">
+            <span>{e.name} · {fmt(e.score)}</span>
+            <button className="link-inline" onClick={() => remove(e)}>retirer</button>
+          </div>
+        ))}
+        {!list.length && !msg && <div className="debug__info">personne dans le classement</div>}
+      </div>
       {msg && <div className="debug__info">{msg}</div>}
     </>
   )

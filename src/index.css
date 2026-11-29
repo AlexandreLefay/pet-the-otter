@@ -263,7 +263,7 @@ button { font: inherit; color: inherit; }
 /* ——— classement */
 .debug__list { display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow-y: auto; }
 .debug__entry { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; }
-.debug__code { display: block; margin: 4px 0; padding: 3px 5px; font-size: 10.5px; word-break: break-all; background: var(--paper); border: 1px dashed var(--ink); cursor: copy; }
+.debug__input { width: 100%; margin-bottom: 4px; padding: 4px 8px; font-size: 12px; }
 .lb__me { display: flex; flex-direction: column; gap: 6px; }
 .lb__form { display: flex; gap: 8px; }
 .lb__input { flex: 1; min-width: 0; padding: 7px 10px; font: inherit; font-size: 13px; background: #fff; border: 2px solid var(--ink); color: var(--ink); }

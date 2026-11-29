@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
-import { useGame, cost, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
+import { useGame, BUY_AMOUNTS, bulk, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES, type Category } from '../game/data'
 import { fmt } from '../game/format'
 import { SKILLS, TIDE_THRESHOLD } from '../game/prestige'
@@ -43,6 +43,7 @@ export function Tabs({ active, onChange }: { active: TabId; onChange: (t: TabId)
 export function Shop() {
   return (
     <div className="panel panel--shop">
+      <BuyAmountPicker />
       {SECTIONS.map(sec => (
         <section key={sec.id} className="shop__section">
           <h3 className="shop__title">{sec.name}</h3>
@@ -55,12 +56,29 @@ export function Shop() {
   )
 }
 
+/** Combien acheter d'un clic : ×1, ×10, ×100 ou le maximum (pour les achats qui se cumulent). */
+function BuyAmountPicker() {
+  const amount = useGame(s => s.buyAmount)
+  const setAmount = useGame(s => s.setBuyAmount)
+  return (
+    <div className="buyamt" role="radiogroup" aria-label="Quantité achetée par clic">
+      <span className="buyamt__label">acheter</span>
+      {BUY_AMOUNTS.map(n => (
+        <button key={n} role="radio" aria-checked={amount === n} className={'buyamt__btn' + (amount === n ? ' buyamt__btn--on' : '')} onClick={() => setAmount(n)}>
+          {n === 'max' ? 'max' : `×${n}`}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function ShopItems({ category }: { category: Category }) {
   const galets = useGame(s => s.galets)
   const owned = useGame(s => s.owned)
   const buy = useGame(s => s.buy)
   const costMult = useGame(s => bonuses(s).cost)
   const marees = useGame(s => s.marees)
+  const amount = useGame(s => s.buyAmount)
   // on montre ce qui est déjà découvert, plus une seule carte mystère par section
   const all = UPGRADES.filter(u => u.category === category)
   const firstHidden = all.find(u => !isSeen(u, { galets, owned }))
@@ -69,23 +87,25 @@ function ShopItems({ category }: { category: Category }) {
   return (
     <>
       {items.map(u => {
-        const c = cost(u, owned, costMult)
+        // les achats uniques s'achètent toujours un par un
+        const lot = bulk(u, owned, costMult, u.max === undefined ? amount : 1, galets)
+        const c = lot.total
         const seen = isSeen(u, { galets, owned })
         const full = maxed(u, owned)
         const locked = blocked(u, owned)
         const needed = locked ? UPGRADES.find(x => x.id === u.requires)?.name.toLowerCase() : ''
         const early = tooEarly(u, marees)
-        const can = seen && !full && !locked && !early && galets >= c
+        const can = seen && !full && !locked && !early && lot.n > 0 && galets >= c
         const n = count(owned, u.id)
         return (
-          <button key={u.id} className={'card' + (seen && !early ? '' : ' card--hidden')} disabled={!can} onClick={() => buy(u.id)}>
+          <button key={u.id} className={'card' + (seen && !early ? '' : ' card--hidden')} disabled={!can} onClick={() => buy(u.id, u.max === undefined ? amount : 1)}>
             <div className="card__name">{seen || early ? u.name : '? ? ?'}</div>
             <div className="card__count">{n || ''}</div>
             <div className="card__desc">{seen && !early ? u.desc : '…'}</div>
             <div className="card__cost">
               {early
                 ? `après ${u.minMarees} grande${(u.minMarees ?? 0) > 1 ? 's' : ''} marée${(u.minMarees ?? 0) > 1 ? 's' : ''}`
-                : full ? 'adopté' : locked ? `il faut d’abord : ${needed}` : `${fmt(c)} galets`}
+                : full ? 'adopté' : locked ? `il faut d’abord : ${needed}` : `${lot.n > 1 ? `×${lot.n} · ` : ''}${fmt(c)} galets`}
             </div>
           </button>
         )

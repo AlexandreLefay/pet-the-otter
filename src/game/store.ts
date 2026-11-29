@@ -75,7 +75,11 @@ interface GameState extends SavedState {
   petTick: number
 
   pet: (x: number, y: number) => void
-  buy: (id: string) => void
+  /** achète `n` exemplaires d'un coup (ou autant que possible avec 'max') */
+  buy: (id: string, n?: BuyAmount) => void
+  /** quantité achetée par un clic dans la boutique : ×1, ×10, ×100 ou le maximum */
+  buyAmount: BuyAmount
+  setBuyAmount: (n: BuyAmount) => void
   tick: (dt: number) => void
   notify: (text: string, ms?: number) => void
   /** ferme le message affiché (un toucher dessus) et passe au suivant */
@@ -119,6 +123,34 @@ export const multiplier = (humeur: number, moodBonus = 2) => (humeur >= 80 ? moo
 export const moodLabel = (humeur: number) => MOODS.find(m => humeur >= m.min)!.label
 export const cost = (u: Upgrade, owned: Record<string, number>, mult = 1) =>
   Math.ceil(u.base * Math.pow(COST_GROWTH, count(owned, u.id)) * mult)
+/** Quantité choisie dans la boutique. */
+export type BuyAmount = 1 | 10 | 100 | 'max'
+export const BUY_AMOUNTS: BuyAmount[] = [1, 10, 100, 'max']
+const BUY_KEY = 'loutre-buy-amount'
+const savedBuyAmount = (): BuyAmount => {
+  try {
+    const v = localStorage.getItem(BUY_KEY)
+    return v === 'max' ? 'max' : v === '10' ? 10 : v === '100' ? 100 : 1
+  } catch { return 1 }
+}
+/**
+ * Lot d'achats : combien on en achète et pour quel prix total, en ajoutant le prix de chaque
+ * exemplaire (comme autant d'achats un par un). Avec 'max', autant que `galets` le permet
+ * (au moins un, pour afficher le prix du suivant). Limité par le plafond des achats uniques.
+ */
+export const bulk = (u: Upgrade, owned: Record<string, number>, mult: number, amount: BuyAmount, galets: number) => {
+  const left = u.max !== undefined ? Math.max(0, u.max - count(owned, u.id)) : Infinity
+  const want = amount === 'max' ? Infinity : amount
+  let n = 0, total = 0
+  const have = count(owned, u.id)
+  while (n < Math.min(want, left, 10000)) {
+    const next = Math.ceil(u.base * Math.pow(COST_GROWTH, have + n) * mult)
+    if (amount === 'max' && n > 0 && total + next > galets) break
+    total += next
+    n++
+  }
+  return { n, total }
+}
 export const maxed = (u: Upgrade, owned: Record<string, number>) => u.max !== undefined && count(owned, u.id) >= u.max
 /** Il manque l'amélioration requise (ex. : le deuxième bébé demande le premier). */
 export const blocked = (u: Upgrade, owned: Record<string, number>) => !!u.requires && count(owned, u.requires) === 0
@@ -232,6 +264,11 @@ export const useGame = create<GameState>((set, get) => ({
   venue: 'none',
   tableCards: { dealer: [], player: [] },
   quiz: null,
+  buyAmount: savedBuyAmount(),
+  setBuyAmount: n => {
+    set({ buyAmount: n })
+    try { localStorage.setItem(BUY_KEY, String(n)) } catch { /* navigation privée : on garde le choix pour la session */ }
+  },
 
   pet: (x, y) => {
     const s = get()
@@ -256,15 +293,15 @@ export const useGame = create<GameState>((set, get) => ({
     checkAchievements()
   },
 
-  buy: id => {
+  buy: (id, amount = 1) => {
     const s = get()
     const u = UPGRADES.find(x => x.id === id)
     if (!u) return
-    const c = cost(u, s.owned, bonuses(s).cost)
-    if (s.galets < c || maxed(u, s.owned) || blocked(u, s.owned) || tooEarly(u, s.marees)) return
+    const { n, total } = bulk(u, s.owned, bonuses(s).cost, amount, s.galets)
+    if (!n || s.galets < total || maxed(u, s.owned) || blocked(u, s.owned) || tooEarly(u, s.marees)) return
     const first = count(s.owned, id) === 0
-    set({ galets: s.galets - c, owned: { ...s.owned, [id]: count(s.owned, id) + 1 }, stats: { ...s.stats, buys: s.stats.buys + 1 } })
-    sound.buy(count(s.owned, id) + 1)
+    set({ galets: s.galets - total, owned: { ...s.owned, [id]: count(s.owned, id) + n }, stats: { ...s.stats, buys: s.stats.buys + n } })
+    sound.buy(count(s.owned, id) + n)
     if (first && u.firstBuy) get().notify(u.firstBuy)
     const fact = first && FACTS.find(f => f.item === id && !get().facts.includes(f.id))
     if (fact) get().learnFact(fact.id)

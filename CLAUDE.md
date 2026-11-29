@@ -45,7 +45,7 @@ logo (`public/logo.svg`, composant `LogoMark` dans Boil.tsx, aussi utilisé en f
 Chaque achat est visible dans la scène : nœud papillon et lunettes sur la loutre, plume qui la chatouille,
 galets qu'elle jongle, rochers, nénuphars, vapeur du bain, rivière, amies en petits groupes libres (24 affichées au plus) dont la première se
 tiennent la patte, cousin à chapeau. Toutes les loutres se caressent. La mare grandit et la caméra recule avec
-la famille (`growthFor` / `applyGrowth`, variable G). Boutique sur un seul écran, dans la colonne de droite (`--side`).
+la famille (`growthFor` / `applyGrowth`, variable G). Boutique sur un seul écran, dans la colonne de droite (`--side`), avec un sélecteur ×1 / ×10 / ×100 / max en tête (`buyAmount`, mémorisé dans `loutre-buy-amount` ; prix d'un lot = `bulk()` dans store.ts ; les achats uniques restent à l'unité).
 Déployé sur GitHub Pages à chaque push sur `main` : https://alexandrelefay.github.io/pet-the-otter/
 
 ## Prochaines étapes envisagées

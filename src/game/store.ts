@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, UPGRADES, type Upgrade } from './data'
 import { fmt } from './format'
 import { sound } from './sound'
+import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
 import { FACTS } from './facts'
 import { GOAL, SKILLS, bonuses, capacity, drawBlessings, pearlGain, startingState, type PrestigeState } from './prestige'
 import type { TableCard, Venue } from './casino'
@@ -90,6 +91,8 @@ interface GameState extends SavedState {
   reset: () => void
   /** déclenche la grande marée : on recommence, on gagne des perles, on choisira une bénédiction */
   tide: () => void
+  /** la vague est en train de passer (non sauvegardé) */
+  tiding: boolean
   chooseBlessing: (id: string) => void
   buySkill: (id: string) => void
   /** ferme l'écran de fin */
@@ -268,7 +271,8 @@ export function importSave(code: string) {
     const b64 = code.trim().replace(/^LOUTRE-/, '')
     const json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)))
     const data = sanitize(JSON.parse(json))
-    useGame.setState({ ...data, humeur: 0, gains: [], toast: null, ending: false })
+    cancelTide()
+    useGame.setState({ ...data, humeur: 0, gains: [], toast: null, ending: false, tiding: false })
     save(useGame.getState())
     return true
   } catch {
@@ -281,6 +285,35 @@ let uid = 0
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 const toastQueue: { text: string; ms: number }[] = []
 
+let tideTimers: number[] = []
+/** Arrête une vague en cours (partie recommencée ou importée : elle ne doit rien y emporter). */
+function cancelTide() {
+  tideTimers.forEach(clearTimeout)
+  tideTimers = []
+}
+/** La marée elle-même : on encaisse les perles et tout repart de zéro. */
+function applyTide() {
+  const s = useGame.getState()
+  const gain = pearlGain(s.totalGalets, s.blessings, s.skills)
+  if (gain < 1 || s.pending) return
+  // on garde : perles, succès, histoire, bénédictions, compétences ; tout le reste repart de zéro
+  const start = startingState(s.blessings, s.skills)
+  useGame.setState({
+    perles: s.perles + gain,
+    stats: { ...s.stats, pearlsEarned: s.stats.pearlsEarned + gain },
+    marees: s.marees + 1,
+    galets: start.galets,
+    totalGalets: 0,
+    owned: start.owned,
+    humeur: 0,
+    gains: [],
+    pending: drawBlessings(s.blessings),
+  })
+  sound.chapter()
+  save(useGame.getState())
+  checkAchievements()
+}
+
 export const useGame = create<GameState>((set, get) => ({
   ...initial,
   humeur: 0,
@@ -291,11 +324,12 @@ export const useGame = create<GameState>((set, get) => ({
   venue: 'none',
   tableCards: { dealer: [], player: [] },
   quiz: null,
+  tiding: false,
   battle: null,
   battleStage: { units: [], fx: null },
   openBattle: mode => {
     const s = get()
-    if (s.battle) return
+    if (s.battle || s.tiding) return
     // on se bat dans l'arène : pour le combat final (ou un essai), les loutres en tracent une
     const owned = !s.owned.arene ? { ...s.owned, arene: 1 } : s.owned
     set({ battle: { mode }, venue: 'arene', owned, quiz: null })
@@ -346,7 +380,7 @@ export const useGame = create<GameState>((set, get) => ({
     const u = UPGRADES.find(x => x.id === id)
     if (!u) return
     const { n, total } = bulk(u, s.owned, bonuses(s).cost, amount, s.galets)
-    if (!n || s.galets < total || maxed(u, s.owned) || blocked(u, s.owned) || tooEarly(u, s.marees)) return
+    if (!n || s.tiding || s.galets < total || maxed(u, s.owned) || blocked(u, s.owned) || tooEarly(u, s.marees)) return
     const first = count(s.owned, id) === 0
     set({ galets: s.galets - total, owned: { ...s.owned, [id]: count(s.owned, id) + n }, stats: { ...s.stats, buys: s.stats.buys + n } })
     sound.buy(count(s.owned, id) + n)
@@ -393,6 +427,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
 
   reset: () => {
+    cancelTide()
     toastQueue.length = 0
     clearTimeout(toastTimer)
     try {
@@ -400,29 +435,20 @@ export const useGame = create<GameState>((set, get) => ({
     } catch {
       /* rien */
     }
-    set({ galets: 0, totalGalets: 0, caresses: 0, owned: {}, unlocked: [], chapters: [], perles: 0, marees: 0, blessings: [], skills: [], pending: null, finished: false, stats: { ...EMPTY_STATS }, facts: [], quiz: null, ending: false, battle: null, venue: 'none', humeur: 0, gains: [], toast: null })
+    set({ galets: 0, totalGalets: 0, caresses: 0, owned: {}, unlocked: [], chapters: [], perles: 0, marees: 0, blessings: [], skills: [], pending: null, finished: false, stats: { ...EMPTY_STATS }, facts: [], quiz: null, ending: false, tiding: false, battle: null, venue: 'none', humeur: 0, gains: [], toast: null })
   },
 
   tide: () => {
     const s = get()
-    const gain = pearlGain(s.totalGalets, s.blessings, s.skills)
-    if (gain < 1 || s.pending) return
-    // on garde : perles, succès, histoire, bénédictions, compétences ; tout le reste repart de zéro
-    const start = startingState(s.blessings, s.skills)
-    set({
-      perles: s.perles + gain,
-      stats: { ...s.stats, pearlsEarned: s.stats.pearlsEarned + gain },
-      marees: s.marees + 1,
-      galets: start.galets,
-      totalGalets: 0,
-      owned: start.owned,
-      humeur: 0,
-      gains: [],
-      pending: drawBlessings(s.blessings),
-    })
-    sound.chapter()
-    save(get())
-    checkAchievements()
+    if (pearlGain(s.totalGalets, s.blessings, s.skills) < 1 || s.pending || s.tiding || s.battle) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { applyTide(); return }
+    // la vague arrive ; tout repart de zéro quand elle a recouvert le plateau, puis elle se retire
+    set({ tiding: true, venue: 'none', quiz: null })
+    sound.tide()
+    tideTimers = [
+      window.setTimeout(applyTide, TIDE_RESET_MS),
+      window.setTimeout(() => set({ tiding: false }), TIDE_MS),
+    ]
   },
 
   chooseBlessing: id => {
@@ -459,7 +485,7 @@ export const useGame = create<GameState>((set, get) => ({
   askQuiz: () => {
     const s = get()
     // pas de quiz pendant un jeu, un combat ou un vol : il passerait par-dessus
-    if (s.quiz || s.pending || s.ending || s.venue !== 'none') return
+    if (s.quiz || s.pending || s.ending || s.tiding || s.venue !== 'none') return
     // de préférence un fait pas encore découvert
     const fresh = FACTS.filter(f => !s.facts.includes(f.id))
     const pool = fresh.length ? fresh : FACTS
@@ -505,7 +531,7 @@ function checkAchievements() {
 let finaleSnooze = 0
 function checkGoal() {
   const s = useGame.getState()
-  if (s.finished || s.galets < GOAL || s.battle || s.ending || Date.now() < finaleSnooze) return
+  if (s.finished || s.galets < GOAL || s.battle || s.ending || s.tiding || Date.now() < finaleSnooze) return
   s.openBattle('finale')
 }
 

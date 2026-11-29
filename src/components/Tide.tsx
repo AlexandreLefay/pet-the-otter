@@ -131,7 +131,9 @@ export function TidePanel() {
 export function BlessingChooser() {
   const pending = useGame(s => s.pending)
   const choose = useGame(s => s.chooseBlessing)
-  if (!pending) return null
+  // on laisse la vague se retirer avant de proposer les bénédictions
+  const tiding = useGame(s => s.tiding)
+  if (!pending || tiding) return null
   return (
     <div className="chooser" role="dialog" aria-label="Choisir une bénédiction">
       <div className="chooser__title">La marée est passée.</div>

@@ -11,6 +11,7 @@
 //   ambience.ts   le décor gratuit (mare, herbes, roseaux, buissons, fleurs)
 //   otter.ts      le modèle de loutre ; mother.ts : la mère et son bébé ; band.ts : les amies
 //   props/        les achats visibles, un fichier par famille (+ index.ts : leur cycle de vie)
+//   tide.ts       la vague de la grande marée
 //   boats.ts      le trajet des bateaux ; textures.ts : textures dessinées sur canevas
 //   input.ts      pointeur : caresses, clics sur les lieux, rotation
 import * as THREE from 'three'
@@ -31,6 +32,7 @@ import { layCards, rollDice, spinRoulette, updateCasino, venueFocus } from './pr
 import type { Prop, PropCtx, SceneState, StageView } from './props/types'
 import { createRipples } from './ripples'
 import { disposeCardTextures } from './textures'
+import { createTide } from './tide'
 import { createWater } from './water'
 
 export { OTTER_HOVER_ATTR } from './input'
@@ -123,6 +125,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     swims: band.swims,
   }
   const items = createProps(ctx)
+  const tide = createTide(kit, scene, rig)
 
   // ——— la mare grandit : décor écarté, plateau et rivière étirés, caméra et ombres reculées
   let gTarget = 1
@@ -145,6 +148,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   /** Met la scène en accord avec les achats (appelé à chaque changement de `owned`). */
   const sync = (owned: Record<string, number>) => {
     const prev = state.owned
+    tide.release() // sous la vague : ce qui reste retrouve sa place
     state.owned = owned
     gTarget = growthFor(owned)
     if (!synced) { state.G = gTarget; applyGrowth() }
@@ -204,6 +208,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     }
     band.update(props.amie ?? [], mother.rig.root, state.heading, state.G, t, dt)
     items.animate(t, dt)
+    tide.update(t, props)
     ctx.battleFx.update(t)
     if (t > nextRip) { ripple(false); nextRip = t + 900 + Math.random() * 2200 }
     ripples.update(dt)
@@ -247,6 +252,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     rollDice: (a: number, b: number) => rollDice(ctx, a, b),
     /** Pose sur le tapis les cartes de la main en cours. */
     setCards: (dealerCards: TableCard[], playerCards: TableCard[]) => layCards(ctx, dealerCards, playerCards),
+    /** La vague de la grande marée : elle part (true), ou s'est retirée (false). */
+    setTide: (on: boolean) => (on ? tide.start() : tide.stop()),
     /** Montre le combat en cours dans l'arène (combattants, dernier coup). */
     setBattle: (stage: StageView) => { state.battle = stage },
     /** Fait tourner la vue d'un quart de tour (dir = 1 ou -1). */

@@ -21,6 +21,8 @@ export function SceneView() {
     // la scène affiche ce qui a été acheté
     s.sync(useGame.getState().owned)
     const unsub = useGame.subscribe((st, prev) => {
+      // la grande marée : la vague part avant tout, et s'arrête quand elle s'est retirée
+      if (st.tiding !== prev.tiding) s.setTide(st.tiding)
       if (st.owned !== prev.owned) s.sync(st.owned)
       if (st.venue !== prev.venue) s.setVenue(st.venue)
       if (st.tableCards !== prev.tableCards) s.setCards(st.tableCards.dealer, st.tableCards.player)

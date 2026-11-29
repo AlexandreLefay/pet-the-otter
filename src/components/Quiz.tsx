@@ -25,7 +25,7 @@ export function Quiz() {
         <span>Vrai ou faux ?</span>
         <button className="link-inline" onClick={() => answer(null)}>passer</button>
       </div>
-      <div className="quiz__claim">{f.claim}</div>
+      <div className="quiz__claim">{quiz.truth ? f.yes : f.no}</div>
       <div className="quiz__row">
         <button className="quiz__btn" onClick={() => answer(true)}>vrai</button>
         <button className="quiz__btn" onClick={() => answer(false)}>faux</button>

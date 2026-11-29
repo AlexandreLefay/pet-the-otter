@@ -93,7 +93,7 @@ interface GameState extends SavedState {
   /** cartes visibles sur la table (le panneau de jeu les publie, la scène les pose) */
   tableCards: { dealer: { rank: string; suit: string; hidden?: boolean }[]; player: { rank: string; suit: string }[] }
   /** quiz vrai / faux en cours (non sauvegardé) */
-  quiz: { id: string; until: number } | null
+  quiz: { id: string; until: number; truth: boolean } | null
   /** ajoute un fait au carnet et l'affiche (« Le saviez-vous ? ») */
   learnFact: (id: string, delayMs?: number) => void
   /** propose un quiz vrai / faux */
@@ -377,7 +377,8 @@ export const useGame = create<GameState>((set, get) => ({
     const fresh = FACTS.filter(f => !s.facts.includes(f.id))
     const pool = fresh.length ? fresh : FACTS
     const f = pool[Math.floor(Math.random() * pool.length)]
-    set({ quiz: { id: f.id, until: Date.now() + 25000 }, stats: { ...s.stats, quizzes: s.stats.quizzes + 1 } })
+    // une fois sur deux l'affirmation vraie, sinon la fausse
+    set({ quiz: { id: f.id, until: Date.now() + 25000, truth: Math.random() < 0.5 }, stats: { ...s.stats, quizzes: s.stats.quizzes + 1 } })
   },
 
   answerQuiz: answer => {
@@ -387,7 +388,7 @@ export const useGame = create<GameState>((set, get) => ({
     const f = FACTS.find(x => x.id === q.id)!
     set({ quiz: null, facts: s.facts.includes(f.id) ? s.facts : [...s.facts, f.id] })
     if (answer === null) return // le quiz a expiré : on ne dit rien
-    if (answer === f.truth) {
+    if (answer === q.truth) {
       // bonne réponse : environ 45 s de revenu (au moins 100 galets), dans la limite de la flaque
       const reward = Math.max(0, Math.min(Math.max(100, perSecond(s) * 45), capacity(s) - s.galets))
       const st = get().stats
@@ -396,7 +397,7 @@ export const useGame = create<GameState>((set, get) => ({
       get().notify(`Bonne réponse ! +${fmt(reward)} galets. ${f.text}`, 9000)
     } else {
       sound.nope()
-      get().notify(`Raté : c’était ${f.truth ? 'vrai' : 'faux'}. ${f.text}`, 9000)
+      get().notify(`Raté : c’était ${q.truth ? 'vrai' : 'faux'}. ${f.text}`, 9000)
     }
     checkAchievements()
     save(get())

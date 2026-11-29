@@ -102,12 +102,20 @@ export function Hint() {
   )
 }
 
+/** Le son : un clic sur « son » le coupe ou le remet, le curseur règle le volume. */
 export function SoundToggle() {
   const muted = useSyncExternalStore(sound.subscribe, () => sound.muted)
+  const volume = useSyncExternalStore(sound.subscribe, () => sound.volume)
+  const shown = muted ? 0 : volume
   return (
-    <button className="sound-toggle" onClick={() => sound.setMuted(!muted)} aria-pressed={!muted}>
-      son : {muted ? 'coupé' : 'oui'}
-    </button>
+    <div className="sound">
+      <button className="sound-toggle" onClick={() => sound.setMuted(!muted)} aria-pressed={!muted}>
+        son : {muted ? 'coupé' : `${Math.round(volume * 100)} %`}
+      </button>
+      <input className="sound__range" type="range" min={0} max={100} step={5} value={Math.round(shown * 100)} aria-label="Volume"
+        style={{ '--v': `${shown * 100}%` } as React.CSSProperties}
+        onChange={e => sound.setVolume(Number(e.target.value) / 100)} />
+    </div>
   )
 }
 

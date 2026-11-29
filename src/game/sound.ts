@@ -2,6 +2,9 @@
 // Le contexte audio n'est créé qu'au premier geste de l'utilisateur (règle des navigateurs).
 
 const MUTE_KEY = 'loutre-muted'
+const VOLUME_KEY = 'loutre-volume'
+/** gain de la sortie à volume plein (les sons sont réglés pour ce niveau) */
+const FULL = 0.55
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
@@ -10,6 +13,15 @@ let muted = (() => {
     return localStorage.getItem(MUTE_KEY) === '1'
   } catch {
     return false
+  }
+})()
+/** volume choisi au curseur, de 0 à 1 */
+let volume = (() => {
+  try {
+    const v = Number(localStorage.getItem(VOLUME_KEY))
+    return localStorage.getItem(VOLUME_KEY) !== null && v >= 0 && v <= 1 ? v : 1
+  } catch {
+    return 1
   }
 })()
 const listeners = new Set<(m: boolean) => void>()
@@ -21,7 +33,7 @@ function audio() {
     if (!AC) return null
     ctx = new AC()
     master = ctx.createGain()
-    master.gain.value = 0.55
+    master.gain.value = FULL * volume
     master.connect(ctx.destination)
   }
   if (ctx.state === 'suspended') void ctx.resume()
@@ -87,6 +99,21 @@ export const sound = {
 
   get muted() {
     return muted
+  },
+  get volume() {
+    return volume
+  },
+  /** Volume de 0 à 1 (le curseur) ; le remonter au-dessus de 0 remet le son s'il était coupé. */
+  setVolume(v: number) {
+    volume = Math.max(0, Math.min(1, v))
+    try {
+      localStorage.setItem(VOLUME_KEY, String(volume))
+    } catch {
+      /* stockage indisponible */
+    }
+    if (master && ctx) master.gain.setTargetAtTime(FULL * volume, ctx.currentTime, 0.03)
+    if (volume > 0 && muted) sound.setMuted(false)
+    else listeners.forEach(f => f(muted))
   },
   setMuted(m: boolean) {
     muted = m

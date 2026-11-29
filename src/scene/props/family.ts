@@ -15,7 +15,7 @@ export const FAMILY: Record<string, PropDef> = {
     cap: 24,
     build({ kit: { inkMat }, otters, scene }, i) {
       const look = lookFor(11 + i * 5)
-      const o = otters.makeOtter(11 + i * 5, look, i >= 2)
+      const o = otters.makeOtter(11 + i * 5, look, i >= 2, true)
       o.root.scale.setScalar(0.78 * look.size)
       // au-delà des six premières, pas d'ombre portée : la mare reste fluide
       if (i >= 6) o.root.traverse(c => { c.castShadow = false })

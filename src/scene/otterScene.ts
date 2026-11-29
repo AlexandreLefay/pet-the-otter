@@ -17,6 +17,7 @@
 import * as THREE from 'three'
 import type { TableCard, Venue } from '../game/casino'
 import { buildAmbience } from './ambience'
+import { bake, batch } from './bake'
 import { createBattleFx } from './battle/fx'
 import { createFlight, type FlightInput } from './flight'
 import { createBand } from './band'
@@ -30,6 +31,7 @@ import { buildPlateau } from './plateau'
 import { capOf, createProps } from './props'
 import { layCards, rollDice, spinRoulette, updateCasino, venueFocus } from './props/casino'
 import type { Prop, PropCtx, SceneState, StageView } from './props/types'
+import { createQuality, isSoftware } from './quality'
 import { createRipples } from './ripples'
 import { disposeCardTextures } from './textures'
 import { createTide } from './tide'
@@ -57,7 +59,8 @@ const growthFor = (owned: Record<string, number>) =>
 
 export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: OtterSceneOptions = {}) {
   // ——— rendu
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true })
+  const software = isSoftware()
+  const renderer = new THREE.WebGLRenderer({ antialias: !software, alpha: true, stencil: true, powerPreference: 'high-performance' })
   // téléphones et tablettes : résolution et ombres réduites, pour rester fluide
   const lowPower = window.matchMedia('(pointer: coarse)').matches
   renderer.setPixelRatio(Math.min(lowPower ? 1.5 : 2, window.devicePixelRatio || 1))
@@ -126,10 +129,16 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   }
   const items = createProps(ctx)
   const water0 = new Set<THREE.Object3D>(ambience.pools)
+  const isDecor = (o: THREE.Object3D) => !water0.has(o) && !((o as THREE.Mesh).geometry instanceof THREE.PlaneGeometry)
+  // le décor en quelques appels de dessin (les roseaux, qui se balancent, à part)
+  ambience.reeds.forEach(r => bake(kit, r))
+  const decor = batch(kit, scene, spreadList.map(s => s.o).filter(o => isDecor(o) && !(ambience.reeds as THREE.Object3D[]).includes(o)))
+  const quality = createQuality(el, renderer, rig, sun, software)
+  let decorMoves = false
   const tide = createTide(kit, scene, renderer, rig, {
     props, mom: mother.rig,
     // tout le décor, sauf l'eau de la mare et ses reflets
-    decor: () => spreadList.map(s => s.o).filter(o => !water0.has(o) && !((o as THREE.Mesh).geometry instanceof THREE.PlaneGeometry)),
+    decor: () => spreadList.map(s => s.o).filter(isDecor),
     size: () => state.G,
     losePup: () => mother.showPup(false, false),
   })
@@ -139,6 +148,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const applyGrowth = () => {
     const G = state.G
     spreadList.forEach(({ o, x, z }) => o.position.set(x * G, o.position.y, z * G))
+    decor.flush()
     ambience.pools.forEach(m => m.scale.set(G, G, 1))
     plateau.scale.set(G, 1, G)
     ctx.places.river?.scale.set(G, 1, G)
@@ -170,7 +180,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
 
   // ——— le pointeur
   const unbind = bindPointer(el, renderer.domElement, rig, {
-    pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))],
+    pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))].map(o => o.userData.hit as THREE.Object3D),
     placeAt(hit) {
       const { casino, games, arena, plane } = ctx.places
       if (!onVenue) return false
@@ -201,6 +211,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   let raf = 0, last = performance.now(), nextRip = 0
   const loop = (t: number) => {
     const dt = Math.min(0.05, (t - last) / 1000)
+    quality.frame(t - last)
     last = t
     clock = t
     mother.update(state, props, gaze, t, dt)
@@ -216,6 +227,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     band.update(props.amie ?? [], mother.rig.root, state.heading, state.G, t, dt)
     items.animate(t, dt)
     tide.update(t, dt)
+    // la vague emporte le décor, puis il repousse : on met le lot à jour (et une fois après)
+    if (tide.active || decorMoves) { decor.flush(); decorMoves = tide.active }
     ctx.battleFx.update(t)
     if (t > nextRip) { if (!ripples.busy()) ripple(false); nextRip = t + 900 + Math.random() * 2200 }
     ripples.update(dt)
@@ -230,7 +243,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   }
   raf = requestAnimationFrame(loop)
   // trait qui tremble : on re-tire l'épaisseur du contour toutes les 140 ms
-  const boil = setInterval(kit.boil, 140)
+  const boil = setInterval(() => { if (!document.hidden) kit.boil() }, 140)
 
   return {
     sync,

@@ -44,35 +44,48 @@ export type Otters = ReturnType<typeof createOtters>
 export function createOtters(kit: Kit) {
   const { add, addPeb, black, tone, toon, feather, stoneTones, petalGeo } = kit
 
-  // le torse : un profil de révolution, un peu cabossé pour un trait vivant
-  const prof = new THREE.SplineCurve(
-    [[0, -0.8], [0.22, -0.76], [0.35, -0.6], [0.42, -0.35], [0.46, -0.05], [0.45, 0.22], [0.4, 0.45], [0.31, 0.64], [0.17, 0.76], [0, 0.8]].map(([x, y]) => new THREE.Vector2(x, y)),
-  ).getPoints(40)
-  prof[0].x = 0
-  prof[prof.length - 1].x = 0
-  const torsoGeo = new THREE.LatheGeometry(prof, 40)
-  const tp = torsoGeo.attributes.position
-  for (let i = 0; i < tp.count; i++) {
-    const x = tp.getX(i), y = tp.getY(i), z = tp.getZ(i)
-    const k = 1 + 0.035 * Math.sin(y * 9 + Math.atan2(z, x) * 3) + 0.025 * Math.sin(y * 17)
-    tp.setXYZ(i, x * k, y, z * k * 0.92)
+  /** Les géométries, plus ou moins fines : `q` = 1 de près, moins pour les loutres de la bande. */
+  const shapes = (q: number) => {
+    const n = (k: number) => Math.max(5, Math.round(k * q))
+    // le torse : un profil de révolution, un peu cabossé pour un trait vivant
+    const prof = new THREE.SplineCurve(
+      [[0, -0.8], [0.22, -0.76], [0.35, -0.6], [0.42, -0.35], [0.46, -0.05], [0.45, 0.22], [0.4, 0.45], [0.31, 0.64], [0.17, 0.76], [0, 0.8]].map(([x, y]) => new THREE.Vector2(x, y)),
+    ).getPoints(n(40))
+    prof[0].x = 0
+    prof[prof.length - 1].x = 0
+    const torsoGeo = new THREE.LatheGeometry(prof, n(40))
+    const tp = torsoGeo.attributes.position
+    for (let i = 0; i < tp.count; i++) {
+      const x = tp.getX(i), y = tp.getY(i), z = tp.getZ(i)
+      const k = 1 + 0.035 * Math.sin(y * 9 + Math.atan2(z, x) * 3) + 0.025 * Math.sin(y * 17)
+      tp.setXYZ(i, x * k, y, z * k * 0.92)
+    }
+    torsoGeo.computeVertexNormals()
+    return {
+      torsoGeo,
+      waterlineGeo: new THREE.CapsuleGeometry(0.44, 0.8, n(6), n(24)),
+      tailGeo: new THREE.CapsuleGeometry(0.15, 0.62, n(6), n(16)),
+      tailLineGeo: new THREE.CapsuleGeometry(0.2, 0.62, n(6), n(16)),
+      bibGeo: new THREE.SphereGeometry(0.33, n(22), n(16)),
+      footGeo: new THREE.SphereGeometry(0.15, n(16), n(12)),
+      pawGeo: new THREE.SphereGeometry(0.085, n(14), n(10)),
+      armGeo: new THREE.CapsuleGeometry(0.07, 0.16, n(6), n(12)),
+      headGeo: new THREE.SphereGeometry(0.34, n(28), n(20)),
+      muzzleGeo: new THREE.SphereGeometry(0.12, n(20), n(14)),
+      earGeo: new THREE.SphereGeometry(0.07, n(12), n(10)),
+      noseGeo: new THREE.SphereGeometry(0.075, n(14), n(10)),
+      dotGeo: new THREE.SphereGeometry(0.036, n(10), n(8)),
+      eyeGeo: new THREE.SphereGeometry(0.052, n(14), n(10)),
+    }
   }
-  torsoGeo.computeVertexNormals()
-  const waterlineGeo = new THREE.CapsuleGeometry(0.44, 0.8, 6, 24)
-  const tailGeo = new THREE.CapsuleGeometry(0.15, 0.62, 6, 16)
-  const footGeo = new THREE.SphereGeometry(0.15, 16, 12)
+  const FINE = shapes(1), FAR = shapes(0.6)
   const toeGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.16, 4)
-  const pawGeo = new THREE.SphereGeometry(0.085, 14, 10)
-  const armGeo = new THREE.CapsuleGeometry(0.07, 0.16, 6, 12)
-  const headGeo = new THREE.SphereGeometry(0.34, 28, 20)
-  const muzzleGeo = new THREE.SphereGeometry(0.12, 20, 14)
-  const earGeo = new THREE.SphereGeometry(0.07, 12, 10)
-  const noseGeo = new THREE.SphereGeometry(0.075, 14, 10)
   const arc = new THREE.TorusGeometry(0.045, 0.008, 4, 12, Math.PI)
   const whiskerGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 0.26, 4)
-  const dotGeo = new THREE.SphereGeometry(0.036, 10, 8)
-  const eyeGeo = new THREE.SphereGeometry(0.052, 14, 10)
   const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff })
+  // forme simple, jamais dessinée : le clic vise elle plutôt que des milliers de triangles
+  const hitGeo = new THREE.CapsuleGeometry(0.56, 1.5, 3, 10).rotateZ(Math.PI / 2)
+  const hitMat = new THREE.MeshBasicMaterial()
   /** patte de la mère, et des bébés */
   const pawMat = toon(0x75716a)
 
@@ -90,7 +103,8 @@ export function createOtters(kit: Kit) {
    * Tête de loutre de mer (face vers +z) : large et un peu aplatie, petites oreilles basses,
    * deux gros coussinets de moustaches, une truffe sombre, des yeux petits et écartés.
    */
-  const makeHead = (parent: THREE.Object3D, look: Look, seed: number, light = false) => {
+  const makeHead = (parent: THREE.Object3D, look: Look, seed: number, light = false, geos = FINE) => {
+    const { headGeo, earGeo, muzzleGeo, dotGeo, eyeGeo, noseGeo } = geos
     const head = new THREE.Group()
     parent.add(head)
     const mat = tone(look.pale), paw = tone(look.paw)
@@ -141,8 +155,10 @@ export function createOtters(kit: Kit) {
     return head
   }
 
-  /** light : sans les touffes de fourrure, pour les loutres du fond (moins d'objets à dessiner). */
-  const makeOtter = (seed: number, look: Look = MOM_LOOK, light = false): OtterRig => {
+  /** light : sans les touffes de fourrure ; far : géométries allégées (loutres de la bande). */
+  const makeOtter = (seed: number, look: Look = MOM_LOOK, light = false, far = false): OtterRig => {
+    const geos = far ? FAR : FINE
+    const { torsoGeo, waterlineGeo, tailGeo, tailLineGeo, bibGeo, footGeo, pawGeo, armGeo } = geos
     const fur = tone(look.fur), pale = tone(look.pale), pawTone = tone(look.paw)
     const root = new THREE.Group()
     const body = new THREE.Group()
@@ -152,10 +168,10 @@ export function createOtters(kit: Kit) {
     add(torsoGeo, fur, body, [0, 0.05, 0], [0, 0, -Math.PI / 2])
     add(waterlineGeo, black, body, [0, -0.112, 0], [0, 0, Math.PI / 2], [0.04, 1, 0.95], false).userData.waterline = true
     // plastron clair : le cou et le haut de la poitrine, comme la tête
-    add(new THREE.SphereGeometry(0.33, 22, 16), pale, body, [0.7, 0.18, 0], null, [0.95, 0.75, 0.9])
+    add(bibGeo, pale, body, [0.7, 0.18, 0], null, [0.95, 0.75, 0.9])
     // queue plate
     add(tailGeo, fur, body, [-1.15, -0.04, 0], [0, 0, Math.PI / 2 + 0.12], [0.42, 1, 1.15])
-    add(new THREE.CapsuleGeometry(0.2, 0.62, 6, 16), black, body, [-1.15, -0.112, 0], [0, 0, Math.PI / 2], [0.04, 1, 1], false).userData.waterline = true
+    add(tailLineGeo, black, body, [-1.15, -0.112, 0], [0, 0, Math.PI / 2], [0.04, 1, 1], false).userData.waterline = true
     // pieds palmés dressés hors de l'eau
     ;[-1, 1].forEach(sd => {
       const foot = new THREE.Group()
@@ -185,7 +201,7 @@ export function createOtters(kit: Kit) {
     chest.position.set(0.18, 0.5, 0)
     body.add(chest)
 
-    const head = makeHead(body, look, seed, light)
+    const head = makeHead(body, look, seed, light, geos)
     head.position.set(0.97, 0.4, 0)
     if (look.extra === 'scarf') {
       // écharpe tricotée autour du cou
@@ -204,11 +220,17 @@ export function createOtters(kit: Kit) {
       tuft(body, p, n, Math.PI + (rnd() - 0.5) * 0.8)
     }
     for (let i = 0; i < 5; i++) tuft(body, new THREE.Vector3(-0.92 - i * 0.12, 0.03, (rnd() - 0.5) * 0.1), new THREE.Vector3(0, 1, 0), Math.PI)
+    const hit = new THREE.Mesh(hitGeo, hitMat)
+    hit.position.set(0.02, 0.32, 0)
+    hit.visible = false
+    root.add(hit)
+    root.userData.hit = hit
     return { root, body, head, paws, chest }
   }
 
   /** Bébé couché sur le ventre (la tête vers +x), endormi. `inner` sert à respirer et à arriver. */
   const pupFur = toon(0xc9c4bb), pupPale = toon(0xf1ede5)
+  const { earGeo, noseGeo } = FINE
   const makePup = (fur: THREE.Material = pupFur, pale: THREE.Material = pupPale) => {
     const g = new THREE.Group()
     const inner = new THREE.Group()

@@ -5,6 +5,7 @@ export function BoilFilters() {
   useEffect(() => {
     let i = 0
     const id = setInterval(() => {
+      if (document.hidden) return
       i = (i + 1) % 3
       document.documentElement.style.setProperty('--boil', `url(#boil${i})`)
     }, 140)

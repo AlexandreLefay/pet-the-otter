@@ -112,6 +112,12 @@ export class CameraRig {
     cam.updateProjectionMatrix()
   }
 
+  /** Après un changement de résolution : on redimensionne le canevas. */
+  refresh() {
+    this.lastW = 0
+    this.resize()
+  }
+
   /** Cadre un point du sol avec un zoom donné, ou revient au plateau (pt = null). */
   focus(pt: THREE.Vector3 | null, zoom = this.focusZoom, lift = 0, elevationDeg?: number) {
     this.focusTarget = pt ? 1 : 0

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { bake } from './bake'
 import type { Kit } from './kit'
 import type { Otters } from './otter'
 import type { Prop, SceneState } from './props/types'
@@ -15,6 +16,7 @@ export function createMother(kit: Kit, otters: Otters, scene: THREE.Scene) {
   const pup = otters.makePup()
   pup.g.visible = false
   rig.chest.add(pup.g)
+  bake(kit, rig.root, [rig.body, rig.head, ...rig.paws, rig.chest, favPebble, pup.g, pup.inner, pup.head])
 
   // dérive : elle nage vers un point au hasard, s'y repose, puis repart
   const pos = new THREE.Vector2(0, 0), tgt = new THREE.Vector2(0, 0), d = new THREE.Vector2()

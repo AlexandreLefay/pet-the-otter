@@ -130,6 +130,8 @@ export function buildAmbience(kit: Kit, water: Water, scene: THREE.Scene, spread
   }
 
   return {
+    /** ils se balancent : dessinés à part du reste du décor */
+    reeds,
     /** surfaces d'eau à étirer avec la mare */
     pools,
     /** les roseaux se balancent doucement */

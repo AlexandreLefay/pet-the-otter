@@ -1,22 +1,31 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createOtterScene } from '../scene/otterScene'
 import { useGame } from '../game/store'
 import { hideBoot } from '../boot'
+import { LogoMark } from './Boil'
 import { gameBus } from './casinoBus'
 
 export function SceneView() {
   const ref = useRef<HTMLDivElement>(null)
   const scene = useRef<ReturnType<typeof createOtterScene> | null>(null)
+  // WebGL absent ou bloqué (pilote, réglage du navigateur…) : le jeu reste jouable sans la 3D
+  const [flat, setFlat] = useState(false)
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const s = createOtterScene(el, {
+    let s: ReturnType<typeof createOtterScene>
+    try { s = createOtterScene(el, {
       onPet: (x, y) => useGame.getState().pet(x, y),
       onReady: hideBoot,
       // clic sur le casino, puis sur une de ses tables : la scène zoome, le panneau s'ouvre
       // l'arène ouvre un combat (vagues d'ennemis)
       onVenue: v => (v === 'arene' ? useGame.getState().openBattle('arena') : useGame.setState({ venue: v })),
-    })
+    }) } catch (err) {
+      console.warn('[scène] la 3D ne démarre pas, version dessinée à la place', err)
+      hideBoot()
+      const id = window.setTimeout(() => setFlat(true), 0)
+      return () => window.clearTimeout(id)
+    }
     scene.current = s
     // la scène affiche ce qui a été acheté
     s.sync(useGame.getState().owned)
@@ -54,6 +63,10 @@ export function SceneView() {
   return (
     <>
       <div ref={ref} className="scene" />
+      {flat && <div className="flat">
+        <button className="flat__otter" aria-label="caresser la loutre" onClick={e => useGame.getState().pet(e.clientX, e.clientY)}><LogoMark size={220} /></button>
+        <div className="flat__note">La 3D n’est pas disponible dans ce navigateur (accélération matérielle coupée ?). La loutre se caresse quand même.</div>
+      </div>}
       <div className="rotate" aria-label="Tourner le plateau">
         <button className="rotate__btn" onClick={() => scene.current?.rotate(-1)} title="tourner à gauche (Q)">⟲</button>
         <button className="rotate__btn" onClick={() => scene.current?.rotate(1)} title="tourner à droite (E)">⟳</button>

@@ -9,7 +9,9 @@ export function hideBoot() {
   const el = document.getElementById('boot')
   if (!el) return
   const wait = Math.max(0, MIN_MS - performance.now())
-  Promise.all([document.fonts?.ready, new Promise(r => setTimeout(r, wait))]).then(() => {
+  // les polices ne doivent jamais bloquer le jeu (réseau lent, bloqueur)
+  const fonts = Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 2500))])
+  Promise.all([fonts, new Promise(r => setTimeout(r, wait))]).then(() => {
     el.classList.add('boot--done')
     setTimeout(() => el.remove(), 500)
   })

@@ -333,6 +333,7 @@ export function createTide(kit: Kit, scene: THREE.Scene, renderer: THREE.WebGLRe
     },
     stop,
     release,
+    get active() { return active },
     /** Avance la vague (après l'animation des achats et de la mère). */
     update(t: number, dt: number) {
       if (!active || !wave || !curtain) return

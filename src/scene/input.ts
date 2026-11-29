@@ -10,7 +10,7 @@ export const OTTER_HOVER_ATTR = 'data-otter-hover'
 const PET_THROTTLE_MS = 140
 
 export interface PointerHandlers {
-  /** objets qu'on peut caresser */
+  /** formes simples des loutres qu'on peut caresser */
   pettable(): THREE.Object3D[]
   /** un lieu sous le pointeur ? (on y va au clic) */
   placeAt(hit: (o: THREE.Object3D) => boolean): boolean
@@ -30,7 +30,7 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
   }
   const overOtter = (e: PointerEvent) => {
     aimAt(e)
-    return raycaster.intersectObjects(h.pettable(), true).length > 0
+    return raycaster.intersectObjects(h.pettable(), false).length > 0
   }
 
   let lastPet = 0, dragging = false, turning = false, turnX = 0, steering = false
@@ -63,7 +63,13 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     dragging = true
     if (overOtter(e)) pet(e, true)
   }
+  // la souris envoie jusqu'à 1 000 événements par seconde : on n'en traite qu'un par image
+  let pending: PointerEvent | null = null, frame = 0
   const onMove = (e: PointerEvent) => {
+    pending = e
+    frame ||= requestAnimationFrame(() => { frame = 0; if (pending) move(pending); pending = null })
+  }
+  const move = (e: PointerEvent) => {
     if (steering) { stickAt(e); return }
     if (h.steer?.active()) return
     if (turning) {
@@ -79,13 +85,14 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     pet(e, false)
   }
   const onUp = () => {
+    pending = null
     if (steering) { steering = false; h.steer?.set(null) }
     dragging = false
     if (turning) rig.snap()
     turning = false
   }
   const noMenu = (e: Event) => e.preventDefault()
-  const onLeave = () => document.documentElement.removeAttribute(OTTER_HOVER_ATTR)
+  const onLeave = () => { pending = null; document.documentElement.removeAttribute(OTTER_HOVER_ATTR) }
 
   el.addEventListener('pointerdown', onDown)
   el.addEventListener('pointermove', onMove)
@@ -95,6 +102,7 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
   window.addEventListener('pointercancel', onUp)
 
   return () => {
+    cancelAnimationFrame(frame)
     el.removeEventListener('pointerdown', onDown)
     el.removeEventListener('pointermove', onMove)
     el.removeEventListener('pointerleave', onLeave)

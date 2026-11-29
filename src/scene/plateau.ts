@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { INK, type Kit } from './kit'
 import { SLAB } from './layout'
@@ -25,8 +26,9 @@ export function buildPlateau(kit: Kit) {
   plateau.add(slabInk)
   // traits de terre sur les quatre tranches
   const streakMat = new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.45 })
+  const streaks: THREE.BufferGeometry[] = []
   for (let i = 0; i < 36; i++) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5 + (i % 3) * 0.3, 0.02), streakMat)
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5 + (i % 3) * 0.3, 0.02))
     const along = -SLAB / 2 + 1 + ((i * 7.3) % (SLAB - 2))
     const face = i % 4
     const y = -0.3 - (i % 3) * 0.15
@@ -34,8 +36,10 @@ export function buildPlateau(kit: Kit) {
     else if (face === 1) { m.position.set(SLAB / 2 + 0.01, y, along); m.rotation.y = Math.PI / 2 }
     else if (face === 2) { m.position.set(along, y, -SLAB / 2 - 0.01); m.rotation.y = Math.PI }
     else { m.position.set(-SLAB / 2 - 0.01, y, along); m.rotation.y = -Math.PI / 2 }
-    plateau.add(m)
+    m.updateMatrix()
+    streaks.push(m.geometry.applyMatrix4(m.matrix))
   }
+  plateau.add(new THREE.Mesh(mergeGeometries(streaks), streakMat))
   // capteur d'ombres posé sur le plateau (et sur l'eau) : des ombres franches, comme les
   // ombres dures de l'interface, quelle que soit la lumière ambiante
   const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(SLAB, SLAB), new THREE.ShadowMaterial({ color: INK, opacity: 0.28 }))

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { makeHero, makeEnemy } from '../battle/models'
 import { blend, GUARD, makeWeapon, RAISED, REST, setPose, STRUCK } from '../battle/weapons'
 import { makeSlash } from '../battle/fx'
+import { bake } from '../bake'
 import { ARENA_AT } from '../layout'
 import type { PropCtx, PropDef, StageUnit, StageView } from './types'
 
@@ -212,6 +213,7 @@ function syncFighters(ctx: PropCtx, stage: THREE.Group, fighters: Map<string, Fi
       const hero = u.side === 'hero'
       const made = hero ? makeHero(ctx.kit, ctx.otters, u.model) : { root: makeEnemy(ctx.kit, u.model), rig: undefined }
       const root = new THREE.Group()
+      bake(ctx.kit, made.root, made.rig ? [made.rig.head] : [])
       root.add(made.root)
       made.root.rotation.y = hero ? HERO_YAW : ENEMY_YAW
       root.scale.setScalar(0.82) // un peu plus petits que dans la mare : l'arène est étroite
@@ -223,6 +225,7 @@ function syncFighters(ctx: PropCtx, stage: THREE.Group, fighters: Map<string, Fi
         shoulder.rotation.y = Math.PI / 2 // +z de l'épaule = vers l'adversaire
         root.add(shoulder)
         weapon = makeWeapon(ctx.kit, u.model)
+        bake(ctx.kit, weapon)
         setPose(weapon, REST)
         shoulder.add(weapon)
         slash = makeSlash(u.model === 'mere' ? 1.25 : 1.0)

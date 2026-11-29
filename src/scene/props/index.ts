@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { bake } from '../bake'
 import { ARENA } from './arena'
 import { CASINO } from './casino'
 import { DECOR } from './decor'
@@ -43,6 +44,7 @@ export function createProps(ctx: PropCtx) {
       while (list.length < want) {
         const made = def.build(ctx, list.length, new THREE.Group())
         if (!made) break
+        bake(ctx.kit, made.obj) // moins d'appels de dessin, même rendu
         made.parent.add(made.obj)
         if (!animate) afterAdd()
         list.push({ obj: made.obj, born: animate ? now : -1e9, y0: made.obj.position.y, splash: !animate, water: made.water, i: list.length })

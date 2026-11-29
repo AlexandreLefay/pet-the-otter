@@ -19,13 +19,14 @@ export function Logo() {
 }
 
 export function Counter() {
-  const galets = useGame(s => s.galets)
+  // on s'abonne au texte affiché, pas au nombre : rien à refaire tant qu'il ne change pas
+  const galets = useGame(s => fmt(s.galets))
   const rate = useGame(s => perSecond(s))
   return (
     <div className="counter">
       <div className="counter__row">
         <GaletIcon />
-        <div className="counter__value">{fmt(galets)}</div>
+        <div className="counter__value">{galets}</div>
       </div>
       <div className="counter__rate">+ {fmtRate(rate)} galets / s</div>
       <Reservoir />
@@ -35,23 +36,24 @@ export function Counter() {
 
 /** Jauge de la flaque : combien elle contient encore, et l'objectif du milliard. */
 function Reservoir() {
-  const galets = useGame(s => s.galets)
+  const galets = useGame(s => fmt(s.galets))
   const cap = useGame(s => capacity(s))
-  const full = galets >= cap * 0.999
+  const full = useGame(s => s.galets >= capacity(s) * 0.999)
+  const fill = useGame(s => Math.round(Math.min(1, s.galets / capacity(s)) * 500) / 5)
   return (
     <div className="reservoir" title="au-delà, les galets débordent ; les grandes marées agrandissent la flaque">
       <div className="reservoir__bar">
-        <div className="reservoir__fill" style={{ width: `${Math.min(100, (galets / cap) * 100)}%` }} />
+        <div className="reservoir__fill" style={{ width: `${fill}%` }} />
       </div>
       <div className="reservoir__label">
-        {full ? 'la flaque est pleine' : `flaque ${fmt(galets)} / ${fmt(cap)}`} · objectif {fmt(GOAL)}
+        {full ? 'la flaque est pleine' : `flaque ${galets} / ${fmt(cap)}`} · objectif {fmt(GOAL)}
       </div>
     </div>
   )
 }
 
 export function Mood() {
-  const humeur = useGame(s => s.humeur)
+  const humeur = useGame(s => Math.round(s.humeur * 2) / 2)
   const moodBonus = useGame(s => bonuses(s).mood)
   return (
     <div className="mood">

@@ -227,7 +227,7 @@ export const DECOR: Record<string, PropDef> = {
       g.add(pool)
       const trio: OtterRig[] = []
       ;[[-0.6, 0.2], [0.5, -0.3], [0.2, 0.55]].forEach(([x, z], k) => {
-        const o = otters.makeOtter(201 + k * 7, lookFor(201 + k * 7), true)
+        const o = otters.makeOtter(201 + k * 7, lookFor(201 + k * 7), true, true)
         o.root.scale.setScalar(0.62)
         o.root.position.set(x, 0, z)
         o.root.rotation.y = k * 2.1

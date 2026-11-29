@@ -103,6 +103,7 @@ export const CASINO: Record<string, PropDef> = {
         anchors[k] = a
       })
       g.userData.anchors = anchors
+      g.userData.lanterns = places.lanterns.slice() // elles se balancent : à ne pas fusionner
       g.position.set(CASINO_AT[0], 0, CASINO_AT[1])
       g.rotation.y = Math.PI / 4 // façade ouverte tournée vers la caméra
       g.scale.setScalar(0.82)

@@ -24,11 +24,15 @@ export function createKit() {
 
   // contour encre : la même géométrie, gonflée le long des normales et vue de dos
   const inkU = { value: 0.035 }
-  const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })
-  inkMat.onBeforeCompile = sh => {
-    sh.uniforms.th = inkU
-    sh.vertexShader = 'uniform float th;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * th;')
+  const makeInk = () => {
+    const m = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })
+    m.onBeforeCompile = sh => {
+      sh.uniforms.th = inkU
+      sh.vertexShader = 'uniform float th;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * th;')
+    }
+    return m
   }
+  const inkMat = makeInk()
   /** Trait qui tremble : on re-tire l'épaisseur du contour (appelé toutes les 140 ms). */
   const boil = () => { inkU.value = 0.038 + Math.random() * 0.016 }
 
@@ -75,8 +79,19 @@ export function createKit() {
     return m
   }
 
+  // objets fusionnés (bake.ts) : un matériau par sorte, la couleur est portée par les sommets
+  const merged = (ink: THREE.Material) => ({
+    toon: new THREE.MeshToonMaterial({ gradientMap: grad, vertexColors: true }),
+    basic: new THREE.MeshBasicMaterial({ vertexColors: true }),
+    back: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }),
+    ink,
+  })
+  const baked = merged(inkMat)
+  // le décor dessiné par lots a les siens : un matériau partagé changerait de programme sans cesse
+  const batched = merged(makeInk())
+
   return {
-    grad, toon, tone, black, inkMat, boil, add, addPeb,
+    baked, batched, grad, toon, tone, black, inkMat, boil, add, addPeb,
     stone: toon(0xf4f2ee),
     stoneTones: [0xf4f2ee, 0xe4e1da, 0xd6d2ca].map(c => toon(c)),
     feather: toon(0xffffff),

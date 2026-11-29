@@ -34,6 +34,16 @@ export interface SceneState {
   ballRel: number
   /** lancer de dés en cours */
   roll: { start: number } | null
+  /** le combat en cours dans l'arène (publié par le panneau de combat) */
+  battle: StageView
+}
+
+/** Un combattant de l'arène, tel que la scène le montre. */
+export interface StageUnit { key: string; side: 'hero' | 'enemy'; model: string; hp: number; maxHp: number; broken: boolean; active: boolean }
+/** Les combattants, et le dernier coup à animer (`id` change à chaque coup). */
+export interface StageView {
+  units: StageUnit[]
+  fx: { id: number; actor: string; targets: string[]; kind: 'hit' | 'heal' | 'defend' } | null
 }
 
 /** Un achat posé dans la scène. */
@@ -53,6 +63,7 @@ export interface Prop {
 export interface Places {
   casino: THREE.Object3D | null
   games: Partial<Record<'blackjack' | 'roulette' | 'chohan', THREE.Object3D>>
+  arena: THREE.Object3D | null
   lanterns: THREE.Object3D[]
   river: THREE.Object3D | null
 }

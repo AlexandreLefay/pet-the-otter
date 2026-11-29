@@ -26,7 +26,7 @@ import { createOtters } from './otter'
 import { buildPlateau } from './plateau'
 import { capOf, createProps } from './props'
 import { layCards, rollDice, spinRoulette, updateCasino, venueFocus } from './props/casino'
-import type { Prop, PropCtx, SceneState } from './props/types'
+import type { Prop, PropCtx, SceneState, StageView } from './props/types'
 import { createRipples } from './ripples'
 import { disposeCardTextures } from './textures'
 import { createWater } from './water'
@@ -80,9 +80,17 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const water = createWater(kit)
   const plateau = buildPlateau(kit)
   scene.add(plateau)
+  const state: SceneState = {
+    G: 1, venue: 'none', heading: 0.3, squish: 0, hop: 0, owned: {},
+    tickleUntil: 0, nextTickle: 4000, seatStart: 0, spin: null, ballRel: 0, roll: null, battle: { units: [], fx: null },
+  }
   // objets du décor dont la position s'écarte avec la mare (x, z de départ)
   const spreadList: { o: THREE.Object3D; x: number; z: number }[] = []
-  const spread = (o: THREE.Object3D) => { spreadList.push({ o, x: o.position.x, z: o.position.z }) }
+  const spread = (o: THREE.Object3D) => {
+    spreadList.push({ o, x: o.position.x, z: o.position.z })
+    // à sa place tout de suite, même si on l'achète quand la mare a déjà grandi
+    o.position.set(o.position.x * state.G, o.position.y, o.position.z * state.G)
+  }
   const ambience = buildAmbience(kit, water, scene, spread)
   if (import.meta.env.DEV) checkLayout()
   const otters = createOtters(kit)
@@ -102,14 +110,10 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   }
 
   // ——— les achats
-  const state: SceneState = {
-    G: 1, venue: 'none', heading: 0.3, squish: 0, hop: 0, owned: {},
-    tickleUntil: 0, nextTickle: 4000, seatStart: 0, spin: null, ballRel: 0, roll: null,
-  }
   const props: Record<string, Prop[]> = {}
   const ctx: PropCtx = {
     kit, otters, water, scene, plateau, mom: mother.rig, spread, state, props, gaze, ripple,
-    places: { casino: null, games: {}, lanterns: [], river: null },
+    places: { casino: null, games: {}, arena: null, lanterns: [], river: null },
     swims: band.swims,
   }
   const items = createProps(ctx)
@@ -151,11 +155,12 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const unbind = bindPointer(el, renderer.domElement, rig, {
     pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))],
     placeAt(hit) {
-      const { casino, games } = ctx.places
-      if (!onVenue || !casino) return false
-      // vu du plateau, on entre dans le casino ; dedans, on choisit une table
+      const { casino, games, arena } = ctx.places
+      if (!onVenue) return false
+      // vu du plateau, on entre dans le casino ou dans l'arène ; dans le casino, on choisit une table
       let v: Venue | null = null
-      if (state.venue === 'none') v = hit(casino) ? 'casino' : null
+      if (state.venue === 'none') v = casino && hit(casino) ? 'casino' : arena && hit(arena) ? 'arene' : null
+      else if (state.venue === 'arene' || !casino) v = null
       else v = (['blackjack', 'roulette', 'chohan'] as const).find(k => games[k] && hit(games[k])) ?? null
       if (!v || v === state.venue) return false
       onVenue(v)
@@ -209,7 +214,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       const f = venueFocus(ctx, v, rig.yaw)
       if (v !== 'none' && !f) return
       state.venue = v
-      rig.focus(f?.pt ?? null, f?.zoom)
+      rig.focus(f?.pt ?? null, f?.zoom, f?.lift)
       if (v === 'blackjack') state.seatStart = performance.now()
     },
     /** Lance la roulette : la bille s'arrête sur `n` au bout de `ms`. */
@@ -218,6 +223,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     rollDice: (a: number, b: number) => rollDice(ctx, a, b),
     /** Pose sur le tapis les cartes de la main en cours. */
     setCards: (dealerCards: TableCard[], playerCards: TableCard[]) => layCards(ctx, dealerCards, playerCards),
+    /** Montre le combat en cours dans l'arène (combattants, dernier coup). */
+    setBattle: (stage: StageView) => { state.battle = stage },
     /** Fait tourner la vue d'un quart de tour (dir = 1 ou -1). */
     rotate: (dir: number) => rig.rotate(dir),
     dispose() {

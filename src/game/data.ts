@@ -58,6 +58,7 @@ export const UPGRADES: Upgrade[] = [
   { id: 'blackjack', category: 'decors', name: 'Table de blackjack', desc: 'dans le casino, un croupier loutre · +400 /s', base: 150000, auto: 400, max: 1, requires: 'casino', firstBuy: 'Une table de blackjack sur le plateau. Le croupier est une loutre. Elle ne triche pas, elle n’a pas de manches.' },
   { id: 'chohan', category: 'decors', name: 'Le chō-han', desc: 'le jeu de dés japonais : pair ou impair ? · +700 /s', base: 260000, auto: 700, max: 1, requires: 'casino', firstBuy: 'Le croupier secoue le gobelet. « Chō ou han ? » La loutre réfléchit très fort.' },
   { id: 'roulette', category: 'decors', name: 'La roulette', desc: 'dans le casino, la bille tourne · +1 000 /s', base: 380000, auto: 1000, max: 1, requires: 'casino', firstBuy: 'Une roulette au casino. La bille tourne, la loutre aussi, un peu.' },
+  { id: 'arene', category: 'decors', name: 'L’arène de sable', desc: 'on s’y entraîne contre des vagues de chapardeurs · +900 /s', base: 450000, auto: 900, max: 1, firstBuy: 'Une arène de sable au bord du plateau. Les loutres s’y entraînent. Contre qui, on ne sait pas encore.' },
   { id: 'avion', category: 'decors', name: 'La loutre aviatrice', desc: 'un vieux biplan et sa banderole « I ♥ OTTER » · +1 500 /s', base: 500000, auto: 1500, max: 1, firstBuy: 'Une loutre aviatrice survole le plateau avec une banderole. Personne ne sait qui l’a payée.' },
   { id: 'phare', category: 'decors', name: 'Un phare', desc: 'il éclaire la flaque toute la nuit · +3 200 /s', base: 1200000, auto: 3200, max: 1, firstBuy: 'On a construit un phare. Les bateaux en papier sont soulagés.' },
   { id: 'moulin', category: 'decors', name: 'Un moulin à eau', desc: 'il moud des galets en plus petits galets · +9 000 /s', base: 2e7, auto: 9000, minMarees: 1 },
@@ -82,6 +83,8 @@ export interface GameSnapshot {
   caresses: number
   owned: Record<string, number>
   humeur: number
+  /** le combat final est gagné */
+  finished?: boolean
 }
 
 export interface Achievement {
@@ -176,6 +179,8 @@ export const STORY: Chapter[] = [
     text: 'Le soir, toutes les loutres chantent la berceuse. Elles chantent faux. Les bébés dorment quand même.' },
   { id: 'phare', title: 'Le phare', test: s => owns(s, 'phare'),
     text: 'Un phare éclaire maintenant la flaque toute la nuit. Les loutres dorment avec un masque.' },
+  { id: 'arene', title: 'L’arène', test: s => owns(s, 'arene'),
+    text: 'On a tracé un cercle dans le sable. La loutre, le cousin, la grand-mère et la sainte s’y entraînent. Des mouettes regardent, de loin. Elles prennent des notes.' },
   { id: 'rumeur', title: 'La rumeur', test: s => s.totalGalets >= 100000 || s.marees > 0,
     text: 'La grand-mère avait raison : l’eau monte. Une grande marée se prépare. Elle emportera tout, sauf ce qu’on a appris.' },
   { id: 'pleine', title: 'La flaque est pleine', test: s => s.galets >= 9.9e6,
@@ -198,6 +203,8 @@ export const STORY: Chapter[] = [
     text: 'On raconte qu’elle a vu trois marées. Les castors l’appellent « madame ». Elle n’a toujours rien demandé à personne.' },
   { id: 'arcenciel', title: 'L’arc-en-ciel', test: s => owns(s, 'arcenciel'),
     text: 'Un arc-en-ciel gris s’est posé sur la flaque. Le bébé a essayé de l’attraper. Il a presque réussi.' },
-  { id: 'milliard', title: 'Le milliard', test: s => s.galets >= 1e9,
-    text: 'Un milliard de galets. La loutre les a tous comptés, deux fois, puis elle s’est endormie au milieu. Fin. Elle flotte encore, si vous voulez.' },
+  { id: 'goelands', title: 'Les goélands', test: s => s.galets >= 1e9 || !!s.finished,
+    text: 'Un milliard de galets. La nouvelle a fait le tour de la côte. Le Grand Goéland est arrivé avec ses mouettes : il veut tout. Les loutres se mettent en ligne dans l’arène.' },
+  { id: 'milliard', title: 'Le milliard', test: s => !!s.finished,
+    text: 'Le Grand Goéland est reparti, bredouille et un peu décoiffé. La loutre a recompté son milliard de galets, deux fois, puis elle s’est endormie au milieu. Fin. Elle flotte encore, si vous voulez.' },
 ]

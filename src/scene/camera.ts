@@ -27,6 +27,8 @@ export class CameraRig {
   private focusTarget = 0
   private focusZoom = 5.4
   private curZoom = 5.4
+  /** le lieu cadré remonte de cette fraction de l'écran (un panneau occupe le bas) */
+  private lift = 0
   private readonly focusPt = new THREE.Vector3()
   // point et zoom effectivement cadrés : ils glissent vers focusPt / focusZoom
   private readonly curPt = new THREE.Vector3()
@@ -66,17 +68,19 @@ export class CameraRig {
     const { cam } = this
     cam.left = (-fr * as) / 2
     cam.right = (fr * as) / 2
-    cam.top = fr / 2
-    cam.bottom = -fr / 2
+    const dy = -this.lift * e * fr
+    cam.top = fr / 2 + dy
+    cam.bottom = -fr / 2 + dy
     cam.updateProjectionMatrix()
   }
 
   /** Cadre un point du sol avec un zoom donné, ou revient au plateau (pt = null). */
-  focus(pt: THREE.Vector3 | null, zoom = this.focusZoom) {
+  focus(pt: THREE.Vector3 | null, zoom = this.focusZoom, lift = 0) {
     this.focusTarget = pt ? 1 : 0
     if (pt) {
       this.focusPt.copy(pt)
       this.focusZoom = zoom
+      this.lift = lift
     }
   }
 

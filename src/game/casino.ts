@@ -1,7 +1,7 @@
 // ——— Règles du casino, partagées par les panneaux de jeu et la scène 3D.
 
-/** Où l'on est : sur le plateau, à l'entrée du casino, ou à une table. */
-export type Venue = 'none' | 'casino' | 'blackjack' | 'roulette' | 'chohan'
+/** Où l'on est : sur le plateau, à l'entrée du casino, à une table, ou dans l'arène. */
+export type Venue = 'none' | 'casino' | 'blackjack' | 'roulette' | 'chohan' | 'arene'
 /** Une carte posée sur le tapis de blackjack (dans la scène). */
 export interface TableCard { rank: string; suit: string; hidden?: boolean }
 

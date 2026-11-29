@@ -14,7 +14,8 @@ export function SceneView() {
       onPet: (x, y) => useGame.getState().pet(x, y),
       onReady: hideBoot,
       // clic sur le casino, puis sur une de ses tables : la scène zoome, le panneau s'ouvre
-      onVenue: v => useGame.setState({ venue: v }),
+      // l'arène ouvre un combat (vagues d'ennemis)
+      onVenue: v => (v === 'arene' ? useGame.getState().openBattle('arena') : useGame.setState({ venue: v })),
     })
     scene.current = s
     // la scène affiche ce qui a été acheté
@@ -23,6 +24,7 @@ export function SceneView() {
       if (st.owned !== prev.owned) s.sync(st.owned)
       if (st.venue !== prev.venue) s.setVenue(st.venue)
       if (st.tableCards !== prev.tableCards) s.setCards(st.tableCards.dealer, st.tableCards.player)
+      if (st.battleStage !== prev.battleStage) s.setBattle(st.battleStage)
     })
     // les jeux du casino animent la scène (roulette, dés)
     gameBus.spin = n => s.spinRoulette(n)

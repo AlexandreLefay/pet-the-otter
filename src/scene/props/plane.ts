@@ -77,7 +77,9 @@ export const PLANE: Record<string, PropDef> = {
       Object.assign(g.userData, { plane, prop, scarf, pilot, banner: bannerGeo, base: bannerGeo.attributes.position.array.slice() })
       return { obj: g, parent: scene, water: false }
     },
-    animate({ state: { G }, gaze }, pr, t) {
+    animate({ state: { G, venue }, gaze }, pr, t) {
+      // pendant un combat, l'avion s'éloigne : il passerait devant l'arène
+      pr.obj.visible = venue !== 'arene'
       const { plane, prop, scarf, pilot, banner, base } = pr.obj.userData as {
         plane: THREE.Object3D; prop: THREE.Object3D; scarf: THREE.Object3D; pilot: THREE.Object3D; banner: THREE.PlaneGeometry; base: Float32Array
       }

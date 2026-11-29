@@ -75,6 +75,8 @@ export function DebugMenu() {
         <button className="debug__btn" onClick={() => set({ chapters: STORY.map(c => c.id) })}>toute l’histoire</button>
         <button className="debug__btn" onClick={() => set({ unlocked: ACHIEVEMENTS.map(a => a.id) })}>tous les succès</button>
         <button className="debug__btn" onClick={() => set({ ending: true })}>écran de fin</button>
+        <button className="debug__btn" onClick={() => get().openBattle('arena')}>combat d’arène</button>
+        <button className="debug__btn" onClick={() => get().openBattle('finale')}>combat final</button>
       </div>
 
       <div className="debug__label">partie</div>

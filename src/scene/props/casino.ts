@@ -328,13 +328,21 @@ export const CASINO: Record<string, PropDef> = {
 // ——— Ce que les panneaux de jeu demandent à la scène
 
 /** Le lieu à cadrer pour `v` (point du sol et zoom), ou null s'il n'existe pas (pas encore acheté). */
-export function venueFocus(ctx: PropCtx, v: Venue, yaw: number): { pt: THREE.Vector3; zoom: number } | null {
+export function venueFocus(ctx: PropCtx, v: Venue, yaw: number): { pt: THREE.Vector3; zoom: number; lift?: number } | null {
   if (v === 'none') return null
+  if (v === 'arene') {
+    if (!ctx.places.arena) return null
+    // l'arène se cadre dans le haut de l'écran : le panneau de combat occupe le bas
+    ctx.places.arena.updateWorldMatrix(true, false) // tout juste construite : pas encore dessinée
+    return { pt: ctx.places.arena.getWorldPosition(new THREE.Vector3()), zoom: 7, lift: 0.13 }
+  }
   const target = v === 'casino' ? ctx.places.casino : ctx.places.games[v]
   if (!target) return null
   // dans le casino, on vise le centre de la salle (la roulette), pas le bâtiment entier ;
   // à une table, le lieu se cadre dans le haut de l'écran (le panneau occupe le bas)
-  const pt = (v === 'casino' ? anchorFor(ctx, 'roulette') : target).getWorldPosition(new THREE.Vector3())
+  const spot = v === 'casino' ? anchorFor(ctx, 'roulette') : target
+  spot.updateWorldMatrix(true, false)
+  const pt = spot.getWorldPosition(new THREE.Vector3())
   const ahead = v === 'casino' ? 0.1 : -0.95
   pt.x += Math.sin(yaw) * ahead
   pt.z += Math.cos(yaw) * ahead

@@ -7,6 +7,7 @@ import { Counter, Gains, Hint, Logo, Mood, OnlineCount, SoundToggle, Toast } fro
 import { Achievements, Notebook, Shop, Stats, Story, Tabs, type TabId } from './components/Panels'
 import { Quiz } from './components/Quiz'
 import { Blackjack } from './components/Blackjack'
+import { BattlePanel } from './components/Battle'
 import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
 import { BlessingChooser, Ending, TidePanel } from './components/Tide'
 import { DebugMenu } from './components/DebugMenu'
@@ -53,6 +54,7 @@ export default function App() {
       <CasinoPanel />
       <Roulette />
       <ChoHan />
+      <BattlePanel />
       <Toast />
       <Gains />
       <BlessingChooser />

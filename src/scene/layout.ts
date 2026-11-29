@@ -8,6 +8,8 @@ export const SLAB = 16.5
 
 /** Le casino occupe le fond du plateau. */
 export const CASINO_AT: [number, number] = [-1.5, -5.2]
+/** L'arène de sable, devant à droite du casino. */
+export const ARENA_AT: [number, number] = [3.2, -5.6]
 /** Parasols plantés autour de la mare. */
 export const PARASOLS: [number, number][] = [[-3.9, -1.0], [4.3, 4.0], [-6.2, 3.6], [6.2, -0.9], [-4.6, 6.0], [-1.2, 4.4]]
 /** Rochers achetés, au bord de la flaque (x, z, rayon). */
@@ -18,7 +20,7 @@ export const PADS: [number, number][] = [[2.3, 0.9], [-2.5, -0.3], [0.9, -1.8], 
 
 /** Emplacements occupés par les constructions (nom, x, z, rayon). */
 const RESERVED: [string, number, number, number][] = [
-  ['casino', CASINO_AT[0], CASINO_AT[1], 2.5], ['phare', 4.8, -2.3, 0.8], ['moulin', -4.7, 1.0, 1.1], ['voisins', 1.4, 4.9, 1.6],
+  ['casino', CASINO_AT[0], CASINO_AT[1], 2.5], ['phare', 4.8, -2.3, 0.8], ['moulin', -4.7, 1.0, 1.1], ['voisins', 1.4, 4.9, 1.6], ['arene', ARENA_AT[0], ARENA_AT[1], 1.7],
   ...PARASOLS.map(([x, z]): [string, number, number, number] => ['parasol', x, z, 0.8]),
 ]
 

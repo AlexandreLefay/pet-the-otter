@@ -64,8 +64,11 @@ export interface Stats {
   /** quiz vrai / faux : réponses justes, et quiz proposés */
   quizRight: number
   quizzes: number
+  /** meilleure vague atteinte à l'arène, et combats gagnés */
+  bestWave: number
+  fights: number
 }
-const EMPTY_STATS: Stats = { allGalets: 0, playSec: 0, buys: 0, pearlsEarned: 0, crits: 0, bestRate: 0, startedAt: 0, finishedAt: 0, quizRight: 0, quizzes: 0 }
+const EMPTY_STATS: Stats = { allGalets: 0, playSec: 0, buys: 0, pearlsEarned: 0, crits: 0, bestRate: 0, startedAt: 0, finishedAt: 0, quizRight: 0, quizzes: 0, bestWave: 0, fights: 0 }
 
 interface GameState extends SavedState {
   humeur: number
@@ -97,6 +100,13 @@ interface GameState extends SavedState {
   venue: Venue
   /** cartes visibles sur la table (le panneau de jeu les publie, la scène les pose) */
   tableCards: { dealer: TableCard[]; player: TableCard[] }
+  /** combat en cours (non sauvegardé) : à l'arène, ou le combat final contre les goélands */
+  battle: { mode: 'arena' | 'finale' } | null
+  /** ce que la scène montre du combat (le panneau le publie) */
+  battleStage: BattleStage
+  openBattle: (mode: 'arena' | 'finale') => void
+  /** quitte le combat ; `won` : pour le combat final, la fin du jeu */
+  closeBattle: (outcome?: 'won' | 'lost' | 'fled') => void
   /** quiz vrai / faux en cours (non sauvegardé) */
   quiz: { id: string; until: number; truth: boolean } | null
   /** ajoute un fait au carnet et l'affiche (« Le saviez-vous ? ») */
@@ -123,6 +133,14 @@ export const multiplier = (humeur: number, moodBonus = 2) => (humeur >= 80 ? moo
 export const moodLabel = (humeur: number) => MOODS.find(m => humeur >= m.min)!.label
 export const cost = (u: Upgrade, owned: Record<string, number>, mult = 1) =>
   Math.ceil(u.base * Math.pow(COST_GROWTH, count(owned, u.id)) * mult)
+/** Un combattant tel que la scène l'affiche. */
+export interface StageUnit { key: string; side: 'hero' | 'enemy'; model: string; hp: number; maxHp: number; broken: boolean; active: boolean }
+/** Le combat vu par la scène : les combattants, et le dernier coup à animer. */
+export interface BattleStage {
+  units: StageUnit[]
+  fx: { id: number; actor: string; targets: string[]; kind: 'hit' | 'heal' | 'defend' } | null
+}
+
 /** Quantité choisie dans la boutique. */
 export type BuyAmount = 1 | 10 | 100 | 'max'
 export const BUY_AMOUNTS: BuyAmount[] = [1, 10, 100, 'max']
@@ -264,6 +282,27 @@ export const useGame = create<GameState>((set, get) => ({
   venue: 'none',
   tableCards: { dealer: [], player: [] },
   quiz: null,
+  battle: null,
+  battleStage: { units: [], fx: null },
+  openBattle: mode => {
+    const s = get()
+    if (s.battle) return
+    // on se bat dans l'arène : pour le combat final (ou un essai), les loutres en tracent une
+    const owned = !s.owned.arene ? { ...s.owned, arene: 1 } : s.owned
+    set({ battle: { mode }, venue: 'arene', owned, quiz: null })
+  },
+  closeBattle: outcome => {
+    const s = get()
+    if (!s.battle) return
+    const finale = s.battle.mode === 'finale'
+    set({ battle: null, venue: 'none', battleStage: { units: [], fx: null } })
+    if (finale && outcome === 'won') {
+      set({ finished: true, ending: true, stats: { ...get().stats, finishedAt: Date.now() } })
+      sound.chapter()
+      checkStory()
+    } else if (finale) finaleSnooze = Date.now() + 90_000 // on lui laisse le temps de se refaire
+    save(get())
+  },
   buyAmount: savedBuyAmount(),
   setBuyAmount: n => {
     set({ buyAmount: n })
@@ -352,7 +391,7 @@ export const useGame = create<GameState>((set, get) => ({
     } catch {
       /* rien */
     }
-    set({ galets: 0, totalGalets: 0, caresses: 0, owned: {}, unlocked: [], chapters: [], perles: 0, marees: 0, blessings: [], skills: [], pending: null, finished: false, stats: { ...EMPTY_STATS }, facts: [], quiz: null, ending: false, venue: 'none', humeur: 0, gains: [], toast: null })
+    set({ galets: 0, totalGalets: 0, caresses: 0, owned: {}, unlocked: [], chapters: [], perles: 0, marees: 0, blessings: [], skills: [], pending: null, finished: false, stats: { ...EMPTY_STATS }, facts: [], quiz: null, ending: false, battle: null, venue: 'none', humeur: 0, gains: [], toast: null })
   },
 
   tide: () => {
@@ -448,13 +487,16 @@ function checkAchievements() {
   checkGoal()
 }
 
-/** Le milliard : la fin du jeu (on peut continuer à flotter ensuite). */
+/**
+ * Le milliard : le Grand Goéland vient voler les galets, c'est le combat final. Gagné, c'est la
+ * fin du jeu (on peut continuer à flotter ensuite) ; perdu, il repart avec une partie du butin
+ * et revient quand la flaque est de nouveau pleine.
+ */
+let finaleSnooze = 0
 function checkGoal() {
   const s = useGame.getState()
-  if (s.finished || s.galets < GOAL) return
-  useGame.setState({ finished: true, ending: true, stats: { ...s.stats, finishedAt: Date.now() } })
-  sound.chapter()
-  save(useGame.getState())
+  if (s.finished || s.galets < GOAL || s.battle || s.ending || Date.now() < finaleSnooze) return
+  s.openBattle('finale')
 }
 
 /** Un nouveau chapitre reste affiché plus longtemps qu'un succès, avec son propre son. */

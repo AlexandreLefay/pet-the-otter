@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { ARENA } from './arena'
 import { CASINO } from './casino'
 import { DECOR } from './decor'
 import { FAMILY } from './family'
@@ -9,7 +10,7 @@ import { WEARABLES } from './wearables'
 // ——— Tous les achats visibles, et leur cycle de vie : apparition (chute avec rebond et
 // grande onde), animation à chaque image, disparition quand l'achat est retiré.
 
-const ALL: Record<string, PropDef> = { ...WEARABLES, ...DECOR, ...FAMILY, ...CASINO, ...PLANE }
+const ALL: Record<string, PropDef> = { ...WEARABLES, ...DECOR, ...FAMILY, ...CASINO, ...PLANE, ...ARENA }
 
 /**
  * Ordre de construction : le casino passe avant ses tables (elles s'installent dedans),
@@ -17,7 +18,7 @@ const ALL: Record<string, PropDef> = { ...WEARABLES, ...DECOR, ...FAMILY, ...CAS
  */
 const ORDER = ['rocher', 'nenuphar', 'galet', 'amie', 'plume', 'riviere', 'noeud', 'lunettes', 'cousin', 'echarpe', 'couronne', 'collier',
   'bateau', 'parasol', 'cascade', 'avion', 'casino', 'blackjack', 'roulette', 'chohan', 'phare', 'jumeau', 'grandmere', 'sainte',
-  'berceuse', 'cape', 'monocle', 'moulin', 'arcenciel', 'voisins']
+  'berceuse', 'cape', 'monocle', 'moulin', 'arcenciel', 'voisins', 'arene']
 
 /** Nombre affiché au plus pour chaque achat. */
 export const capOf = (kind: string) => ALL[kind]?.cap ?? 0
@@ -54,6 +55,7 @@ export function createProps(ctx: PropCtx) {
         for (const k of ['blackjack', 'roulette', 'chohan'] as const) if (places.games[k] === pr.obj) delete places.games[k]
         if (places.casino === pr.obj) { places.casino = null; places.lanterns.length = 0 }
         if (places.river === pr.obj) places.river = null
+        if (places.arena === pr.obj) places.arena = null
       }
     }
   }

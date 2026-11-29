@@ -11,7 +11,7 @@
 // Ces valeurs ne sont pas secrètes : une configuration Firebase « web » est faite pour être
 // publique. Ce sont les règles de la base (database.rules.json) qui protègent les données.
 
-export const PRESENCE_CONFIG = {
+const PRESENCE_CONFIG = {
   apiKey: 'AIzaSyAwbvzZhqS0nG3bbhp5YV1M6OQgj1G4MFI',
   authDomain: 'pet-the-otter.firebaseapp.com',
   databaseURL: 'https://pet-the-otter-default-rtdb.europe-west1.firebasedatabase.app',

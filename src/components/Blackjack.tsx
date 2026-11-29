@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { capacity, useGame } from '../game/store'
+import { useGame } from '../game/store'
+import { pay, take } from '../game/wallet'
+import { useBets } from './useBets'
 import { fmt } from '../game/format'
 import { sound } from '../game/sound'
 
@@ -45,8 +47,7 @@ type Phase = 'bet' | 'play' | 'done'
 /** La table : mises, cartes, et le croupier loutre (la scène zoome dessus). */
 export function Blackjack() {
   const atTable = useGame(s => s.venue === 'blackjack')
-  const galets = useGame(s => s.galets)
-  const [bet, setBet] = useState(0)
+  const { amount, chips, galets } = useBets()
   const [player, setPlayer] = useState<Card[]>([])
   const [dealer, setDealer] = useState<Card[]>([])
   const [phase, setPhase] = useState<Phase>('bet')
@@ -60,18 +61,6 @@ export function Blackjack() {
   }, [dealer, player, phase])
 
   if (!atTable) return null
-
-  const minBet = 10
-  const choices = [0.01, 0.05, 0.1, 0.25].map(k => Math.max(minBet, Math.floor(galets * k)))
-  const amount = bet || choices[1]
-
-  // paie (ou non) en galets, dans la limite de la flaque
-  const pay = (n: number) => {
-    const s = useGame.getState()
-    const room = Math.max(0, capacity(s) - s.galets)
-    const kept = Math.min(n, room)
-    useGame.setState({ galets: s.galets + kept })
-  }
 
   const finish = (p: Card[], d: Card[], wager: number) => {
     const pv = value(p), dv = value(d)
@@ -90,9 +79,7 @@ export function Blackjack() {
   }
 
   const deal = () => {
-    const s = useGame.getState()
-    if (s.galets < amount) return
-    useGame.setState({ galets: s.galets - amount })
+    if (!take(amount)) return
     const p = [draw(), draw()], d = [draw(), draw()]
     setStake(amount)
     setPlayer(p)
@@ -116,9 +103,7 @@ export function Blackjack() {
   }
   const stand = () => dealerPlays(player, stake)
   const double = () => {
-    const s = useGame.getState()
-    if (s.galets < stake) return
-    useGame.setState({ galets: s.galets - stake })
+    if (!take(stake)) return
     const p = [...player, draw()]
     setPlayer(p)
     setStake(stake * 2)
@@ -161,14 +146,7 @@ export function Blackjack() {
         </div>
       ) : (
         <>
-          <div className="bj__row bj__bets">
-            <span className="bj__who">mise</span>
-            {choices.map((c, i) => (
-              <button key={i} className={'bj__chip' + (amount === c ? ' bj__chip--on' : '')} onClick={() => setBet(c)} disabled={galets < c}>
-                {fmt(c)}
-              </button>
-            ))}
-          </div>
+          {chips}
           <div className="bj__row">
             <button className="quiz__btn" onClick={deal} disabled={galets < amount}>
               {phase === 'done' ? 'rejouer' : 'distribuer'} · {fmt(amount)} galets

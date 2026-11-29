@@ -1,44 +1,16 @@
 import { useState } from 'react'
-import { capacity, useGame } from '../game/store'
+import { useGame } from '../game/store'
+import { GREYS } from '../game/casino'
+import { pay, take } from '../game/wallet'
 import { fmt } from '../game/format'
 import { sound } from '../game/sound'
 import { gameBus } from './casinoBus'
+import { useBets } from './useBets'
 
 // ——— Le casino : choisir un jeu, puis la roulette et le chō-han.
 // Les mises se prennent dans la réserve de galets ; les gains sont limités par la flaque.
 
 type Game = 'blackjack' | 'roulette' | 'chohan'
-
-const pay = (n: number) => {
-  const s = useGame.getState()
-  const kept = Math.min(n, Math.max(0, capacity(s) - s.galets))
-  useGame.setState({ galets: s.galets + kept })
-}
-const take = (n: number) => {
-  const s = useGame.getState()
-  if (s.galets < n) return false
-  useGame.setState({ galets: s.galets - n })
-  return true
-}
-
-/** Mises proposées : 1 %, 5 %, 10 % et 25 % de la réserve (10 galets au minimum). */
-function useBets() {
-  const galets = useGame(s => s.galets)
-  const [pick, setPick] = useState(1)
-  const choices = [0.01, 0.05, 0.1, 0.25].map(k => Math.max(10, Math.floor(galets * k)))
-  const amount = choices[pick]
-  const chips = (
-    <div className="bj__row bj__bets">
-      <span className="bj__who">mise</span>
-      {choices.map((c, i) => (
-        <button key={i} className={'bj__chip' + (pick === i ? ' bj__chip--on' : '')} onClick={() => setPick(i)} disabled={galets < c}>
-          {fmt(c)}
-        </button>
-      ))}
-    </div>
-  )
-  return { amount, chips, galets }
-}
 
 /** Vue de l'entrée du casino : les jeux achetés, et ceux qui restent à acheter. */
 export function CasinoPanel() {
@@ -73,7 +45,6 @@ export function CasinoPanel() {
 }
 
 // ——— Roulette européenne (37 cases). Les cases « grises » remplacent le rouge (noir et blanc).
-const GREYS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])
 type RBet = { kind: 'gris' | 'noir' | 'pair' | 'impair' | 'manque' | 'passe' | 'plein'; n?: number }
 const LABEL: Record<RBet['kind'], string> = { gris: 'gris', noir: 'noir', pair: 'pair', impair: 'impair', manque: '1–18', passe: '19–36', plein: 'numéro' }
 const wins = (b: RBet, n: number) => {

@@ -11,7 +11,7 @@ export const TIDE_THRESHOLD = 100_000
 /** L'objectif du jeu. */
 export const GOAL = 1_000_000_000
 /** Contenance de la flaque avant toute marée. */
-export const FLAQUE_BASE = 10_000_000
+const FLAQUE_BASE = 10_000_000
 
 export interface Blessing {
   id: string

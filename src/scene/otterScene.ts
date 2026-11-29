@@ -3,9 +3,11 @@
 // Le conteneur doit avoir une taille ; le canvas le remplit et suit ses redimensionnements.
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { WHEEL, type TableCard, type Venue } from '../game/casino'
+import { MAX_BOATS, placeBoat } from './boats'
+import { bannerTexture, cardTexture, DICE_UP, disposeCardTextures, feltTexture, signTexture, diceMaterials, rouletteLayoutTexture, rouletteTexture, tatamiTexture } from './textures'
 
 /** Une carte posée sur la table de blackjack. */
-export interface TableCard { rank: string; suit: string; hidden?: boolean }
 
 export interface OtterSceneOptions {
   /** appelé à chaque caresse, avec la position écran (clientX / clientY) */
@@ -17,7 +19,6 @@ export interface OtterSceneOptions {
 }
 
 /** Où regarde la caméra : le plateau, l'entrée du casino, ou une de ses tables. */
-export type Venue = 'none' | 'casino' | 'blackjack' | 'roulette' | 'chohan'
 
 
 type V3 = [number, number, number]
@@ -647,7 +648,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   type Prop = { obj: THREE.Object3D; born: number; y0: number; splash: boolean; water: boolean; i: number }
   const props: Record<string, Prop[]> = {}
   let clock = 0 // ms, mis à jour par la boucle
-  const CAP: Record<string, number> = { rocher: 12, nenuphar: 12, galet: 3, amie: 24, plume: 1, riviere: 1, noeud: 1, lunettes: 1, cousin: 1, echarpe: 1, couronne: 1, collier: 1, bateau: 6, parasol: 6, cascade: 1, avion: 1, casino: 1, blackjack: 1, roulette: 1, chohan: 1, phare: 1, jumeau: 1, grandmere: 1, sainte: 1, berceuse: 1, cape: 1, monocle: 1, moulin: 1, arcenciel: 1, voisins: 1 }
+  const CAP: Record<string, number> = { rocher: 12, nenuphar: 12, galet: 3, amie: 24, plume: 1, riviere: 1, noeud: 1, lunettes: 1, cousin: 1, echarpe: 1, couronne: 1, collier: 1, bateau: MAX_BOATS, parasol: 6, cascade: 1, avion: 1, casino: 1, blackjack: 1, roulette: 1, chohan: 1, phare: 1, jumeau: 1, grandmere: 1, sainte: 1, berceuse: 1, cape: 1, monocle: 1, moulin: 1, arcenciel: 1, voisins: 1 }
 
   // ——— la bande : la première amie tient la patte de la mère ; les autres forment de petits
   // groupes (2 à 4) qui dérivent chacun à leur rythme autour d'elle, sans ordre précis
@@ -1034,20 +1035,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         // poutre et enseigne au-dessus de l'entrée
         const lid: THREE.Object3D[] = [...frontPillars] // façade, toit et rideau : masqués quand on entre
         lid.push(add(new THREE.BoxGeometry(W + 0.3, 0.18, 0.2), dark, g, [0, 2.5, D / 2]))
-        const signCv = document.createElement('canvas')
-        signCv.width = 256; signCv.height = 96
-        const sx = signCv.getContext('2d')!
-        const signTex = new THREE.CanvasTexture(signCv)
-        signTex.colorSpace = THREE.SRGBColorSpace
-        const paintSign = () => {
-          sx.fillStyle = '#f6f2ea'; sx.fillRect(0, 0, 256, 96)
-          sx.strokeStyle = '#1b1a18'; sx.lineWidth = 6; sx.strokeRect(3, 3, 250, 90)
-          sx.fillStyle = '#1b1a18'; sx.font = '700 52px serif'; sx.textAlign = 'center'; sx.textBaseline = 'middle'
-          sx.fillText('カジノ', 128, 50)
-          signTex.needsUpdate = true
-        }
-        paintSign()
-        document.fonts?.ready.then(paintSign)
+        const signTex = signTexture()
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.45), new THREE.MeshBasicMaterial({ map: signTex }))
         sign.position.set(0, 2.85, D / 2 + 0.12)
         g.add(sign)
@@ -1200,50 +1188,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         g.add(table)
         add(new THREE.CylinderGeometry(1.25, 1.25, 0.12, 48, 1, false, -Math.PI / 2, Math.PI), wood, table, [0, 0.78, 0])
         // le tapis imprimé : arcs, cases de mise, « blackjack paie 3 pour 2 »
-        const feltCv = document.createElement('canvas')
-        feltCv.width = feltCv.height = 512
-        const fx = feltCv.getContext('2d')!
-        const feltTex = new THREE.CanvasTexture(feltCv)
-        feltTex.colorSpace = THREE.SRGBColorSpace
-        const paintFelt = () => {
-          fx.setTransform(1, 0, 0, 1, 0, 0)
-          fx.fillStyle = '#a39e95'
-          fx.fillRect(0, 0, 512, 512)
-          // le côté du joueur (le bord arrondi) est à droite du canevas (cf. UV du cylindre)
-          fx.translate(256, 256)
-          fx.rotate(-Math.PI / 2)
-          fx.strokeStyle = '#1b1a18'
-          fx.fillStyle = '#1b1a18'
-          fx.lineWidth = 5
-          fx.beginPath(); fx.arc(0, 0, 175, 0.15, Math.PI - 0.15); fx.stroke()
-          fx.lineWidth = 3
-          fx.beginPath(); fx.arc(0, 0, 120, 0.35, Math.PI - 0.35); fx.stroke()
-          // cinq cases de mise
-          for (let k = 0; k < 5; k++) {
-            const a = 0.45 + (k / 4) * (Math.PI - 0.9)
-            fx.beginPath(); fx.arc(Math.cos(a) * 205, Math.sin(a) * 205, 22, 0, Math.PI * 2); fx.stroke()
-          }
-          // textes en arc
-          const arcText = (txt: string, r: number, size: number) => {
-            fx.font = `700 ${size}px "Space Mono", monospace`
-            fx.textAlign = 'center'
-            fx.textBaseline = 'middle'
-            const span = txt.length * size * 0.62 / r
-            for (let k = 0; k < txt.length; k++) {
-              const a = Math.PI / 2 + span / 2 - (k + 0.5) * (span / txt.length)
-              fx.save()
-              fx.translate(Math.cos(a) * r, Math.sin(a) * r)
-              fx.rotate(a - Math.PI / 2)
-              fx.fillText(txt[k], 0, 0)
-              fx.restore()
-            }
-          }
-          arcText('BLACKJACK PAIE 3 POUR 2', 148, 19)
-          arcText('LE CROUPIER S’ARRÊTE À 17', 96, 14)
-          feltTex.needsUpdate = true
-        }
-        paintFelt()
-        document.fonts?.ready.then(paintFelt)
+        const feltTex = feltTexture()
         const feltTop = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.06, 48, 1, false, -Math.PI / 2, Math.PI), [toon(0xa39e95), new THREE.MeshToonMaterial({ map: feltTex, gradientMap: grad }), toon(0xa39e95)])
         feltTop.position.set(0, 0.86, 0.02)
         feltTop.receiveShadow = true
@@ -1341,28 +1286,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         plane.add(scarf)
         add(new THREE.BoxGeometry(0.6, 0.04, 0.12), tone(0xd6d1c6), scarf, [-0.3, 0, 0.06])
         // la banderole : deux faces (texte lisible des deux côtés), qui ondulent
-        const cv = document.createElement('canvas')
-        cv.width = 640
-        cv.height = 128
-        const ctx = cv.getContext('2d')!
-        const tex = new THREE.CanvasTexture(cv)
-        tex.colorSpace = THREE.SRGBColorSpace
-        tex.anisotropy = 4
-        const paint = () => {
-          ctx.fillStyle = '#fbfaf8'
-          ctx.fillRect(0, 0, 640, 128)
-          ctx.strokeStyle = '#1b1a18'
-          ctx.lineWidth = 8
-          ctx.strokeRect(4, 4, 632, 120)
-          ctx.fillStyle = '#1b1a18'
-          ctx.font = '700 76px "Space Mono", monospace'
-          ctx.textAlign = 'center'
-          ctx.textBaseline = 'middle'
-          ctx.fillText('I ♥ OTTER', 320, 68)
-          tex.needsUpdate = true
-        }
-        paint()
-        document.fonts?.ready.then(paint)
+        const tex = bannerTexture()
         const bannerGeo = new THREE.PlaneGeometry(3.2, 0.64, 24, 1)
         const banner = new THREE.Group()
         banner.position.set(-3.6, 0.0, 0)
@@ -1539,218 +1463,15 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     holder.scale.setScalar(0.55)
     return { holder, rig: o }
   }
-  // roulette européenne : ordre des numéros sur la roue, cases « grises » (le rouge, en noir et blanc)
-  const WHEEL = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
-  const GREYS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])
-  let rouletteTex: THREE.Texture | null = null
-  const rouletteTexture = () => {
-    if (rouletteTex) return rouletteTex
-    const cv = document.createElement('canvas')
-    cv.width = cv.height = 256
-    const x = cv.getContext('2d')!
-    const step = (Math.PI * 2) / 37
-    WHEEL.forEach((n, i) => {
-      x.beginPath(); x.moveTo(128, 128)
-      x.arc(128, 128, 126, i * step, (i + 1) * step)
-      x.fillStyle = n === 0 ? '#ffffff' : GREYS.has(n) ? '#9a958d' : '#1b1a18'
-      x.fill()
-    })
-    x.fillStyle = '#5f5b55'; x.beginPath(); x.arc(128, 128, 64, 0, Math.PI * 2); x.fill()
-    x.strokeStyle = '#1b1a18'; x.lineWidth = 3; x.stroke()
-    rouletteTex = new THREE.CanvasTexture(cv)
-    rouletteTex.colorSpace = THREE.SRGBColorSpace
-    return rouletteTex
-  }
-  /** Tapis de roulette : zéro, grille 3 × 12 (gris = « rouge »), douzaines et chances simples. */
-  const rouletteLayoutTexture = () => {
-    const cv = document.createElement('canvas')
-    cv.width = 640; cv.height = 460
-    const x = cv.getContext('2d')!
-    x.fillStyle = '#a39e95'; x.fillRect(0, 0, 640, 460)
-    x.strokeStyle = '#1b1a18'; x.lineWidth = 3
-    const cw = 42, ch = 70, ox = 70, oy = 30
-    x.font = '700 22px "Space Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'
-    // zéro
-    x.fillStyle = '#ffffff'; x.fillRect(ox - 50, oy, 50, ch * 3); x.strokeRect(ox - 50, oy, 50, ch * 3)
-    x.fillStyle = '#1b1a18'; x.fillText('0', ox - 25, oy + ch * 1.5)
-    for (let c = 0; c < 12; c++) for (let r = 0; r < 3; r++) {
-      const n = c * 3 + (3 - r)
-      const X = ox + c * cw, Y = oy + r * ch
-      x.fillStyle = GREYS.has(n) ? '#8f8a83' : '#1b1a18'
-      x.fillRect(X, Y, cw, ch); x.strokeRect(X, Y, cw, ch)
-      x.fillStyle = GREYS.has(n) ? '#1b1a18' : '#ffffff'
-      x.save(); x.translate(X + cw / 2, Y + ch / 2); x.rotate(-Math.PI / 2); x.fillText(String(n), 0, 0); x.restore()
-    }
-    // douzaines et chances simples
-    x.font = '700 18px "Space Mono", monospace'
-    ;['1re 12', '2e 12', '3e 12'].forEach((t, i) => { const X = ox + i * cw * 4; x.strokeRect(X, oy + ch * 3, cw * 4, 50); x.fillStyle = '#1b1a18'; x.fillText(t, X + cw * 2, oy + ch * 3 + 25) })
-    ;['1–18', 'PAIR', '◆', '◆', 'IMPAIR', '19–36'].forEach((t, i) => {
-      const X = ox + i * cw * 2, Y = oy + ch * 3 + 50
-      x.strokeRect(X, Y, cw * 2, 50)
-      x.fillStyle = t === '◆' ? (i === 2 ? '#8f8a83' : '#1b1a18') : '#1b1a18'
-      x.font = t === '◆' ? '700 34px serif' : '700 16px "Space Mono", monospace'
-      x.fillText(t, X + cw, Y + 26)
-    })
-    const tex = new THREE.CanvasTexture(cv)
-    tex.colorSpace = THREE.SRGBColorSpace
-    tex.anisotropy = 4
-    return tex
-  }
-  /** Tatami : brins de paille et bordure noire (heri). */
-  const tatamiTexture = () => {
-    const cv = document.createElement('canvas')
-    cv.width = 256; cv.height = 192
-    const x = cv.getContext('2d')!
-    x.fillStyle = '#ddd5c4'; x.fillRect(0, 0, 256, 192)
-    x.strokeStyle = 'rgba(27,26,24,0.18)'; x.lineWidth = 1
-    for (let k = 0; k < 256; k += 4) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k, 192); x.stroke() }
-    x.fillStyle = '#1b1a18'
-    x.fillRect(0, 0, 256, 12); x.fillRect(0, 180, 256, 12)
-    x.fillStyle = '#6b6863'
-    for (let k = 6; k < 256; k += 16) { x.fillRect(k, 4, 6, 4); x.fillRect(k, 184, 6, 4) }
-    const tex = new THREE.CanvasTexture(cv)
-    tex.colorSpace = THREE.SRGBColorSpace
-    return tex
-  }
   let spin: { start: number; ms: number; from: number; to: number; ballTo: number } | null = null
   let ballRel = 0
-  // dés : une texture de points par face (dessinée une fois)
-  let diceMats: THREE.Material[] | null = null
-  const diceMaterials = () => {
-    if (diceMats) return diceMats
-    const PIPS: Record<number, [number, number][]> = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] }
-    // ordre des faces d'une BoxGeometry : +x, −x, +y, −y, +z, −z
-    diceMats = [3, 4, 1, 6, 2, 5].map(n => {
-      const cv = document.createElement('canvas')
-      cv.width = cv.height = 64
-      const x = cv.getContext('2d')!
-      x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64)
-      x.fillStyle = '#1b1a18'
-      PIPS[n].forEach(([i, j]) => { x.beginPath(); x.arc(14 + i * 18, 14 + j * 18, 6, 0, Math.PI * 2); x.fill() })
-      const tex = new THREE.CanvasTexture(cv)
-      tex.colorSpace = THREE.SRGBColorSpace
-      return new THREE.MeshBasicMaterial({ map: tex })
-    })
-    return diceMats
-  }
-  // rotation d'un dé pour montrer la face `n` vers le haut
-  const DICE_UP: Record<number, [number, number, number]> = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2] }
   let roll: { start: number } | null = null
-  // cartes à jouer : une texture par carte (dessinée une fois), à l'encre sur blanc
   const cardGeo = new THREE.PlaneGeometry(0.18, 0.25)
-  const cardTex = new Map<string, THREE.Texture>()
-  const cardTexture = (c: TableCard) => {
-    const key = c.hidden ? 'dos' : c.rank + c.suit
-    let tex = cardTex.get(key)
-    if (tex) return tex
-    const cv = document.createElement('canvas')
-    cv.width = 144
-    cv.height = 200
-    const x = cv.getContext('2d')!
-    x.fillStyle = '#ffffff'
-    x.fillRect(0, 0, 144, 200)
-    x.strokeStyle = '#1b1a18'
-    x.lineWidth = 8
-    x.strokeRect(4, 4, 136, 192)
-    if (c.hidden) {
-      // dos de carte : hachures
-      x.lineWidth = 4
-      for (let k = -200; k < 200; k += 16) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 200, 200); x.stroke() }
-      x.lineWidth = 8
-      x.strokeRect(4, 4, 136, 192)
-    } else {
-      const soft = c.suit === '♥' || c.suit === '♦'
-      x.fillStyle = soft ? '#6b6863' : '#1b1a18'
-      x.font = '700 44px "Space Mono", monospace'
-      x.textAlign = 'left'
-      x.textBaseline = 'top'
-      x.fillText(c.rank, 14, 10)
-      x.font = '700 84px serif'
-      x.textAlign = 'center'
-      x.textBaseline = 'middle'
-      x.fillText(c.suit, 72, 118)
-    }
-    tex = new THREE.CanvasTexture(cv)
-    tex.colorSpace = THREE.SRGBColorSpace
-    cardTex.set(key, tex)
-    return tex
-  }
   let seatStart = 0
-  // ——— le voyage des bateaux en papier. Avec la cascade, chacun descend la rivière (ou, sans
-  // rivière, apparaît au fond de la mare), fait un tour de mare, file vers le ruisseau, tombe
-  // de la chute d'eau, puis revient par la rivière. Sans cascade, ils tournent dans la mare.
-  let boatOwned: Record<string, number> = {}
-  let boatRoute: { key: string; curve: THREE.CatmullRomCurve3; len: number } | null = null
-  const BOAT_SPEED = 0.55 // unités par seconde
-  const routeFor = () => {
-    const hasRiver = (boatOwned.riviere || 0) > 0
-    const key = `${G.toFixed(3)}|${hasRiver}`
-    if (boatRoute?.key === key) return boatRoute
-    const pts: THREE.Vector3[] = []
-    const ellipse = (a: number) => new THREE.Vector3(Math.cos(a) * 2.5 * G, 0, Math.sin(a) * 1.75 * G)
-    // départ : le haut de la rivière, ou le fond de la mare
-    let a0: number
-    if (hasRiver) {
-      ;[[-8.25, -5.4], [-7.2, -4.85], [-6.0, -4.2], [-4.7, -3.3], [-3.4, -2.5], [-2.4, -1.75]].forEach(([x, z]) => pts.push(new THREE.Vector3(x * G, 0, z * G)))
-      a0 = Math.atan2(-1.75 / 1.75, -2.4 / 2.5)
-    } else a0 = -Math.PI / 2 - 0.6
-    // un tour et demi de mare, dans le sens de la montre vu d'en haut
-    const a1 = Math.atan2(0.6 / 1.75, 2.4 / 2.5) + Math.PI * 2
-    let end = a1
-    while (end - a0 < Math.PI * 2.2) end += Math.PI * 2
-    while (end - a0 > Math.PI * 4.2) end -= Math.PI * 2
-    const n = Math.ceil((end - a0) / 0.35)
-    for (let k = hasRiver ? 1 : 0; k <= n; k++) pts.push(ellipse(a0 + ((end - a0) * k) / n))
-    // puis le ruisseau jusqu'au bord du plateau
-    ;[[3.6, 1.15], [4.8, 1.8], [6.0, 2.7], [6.9, 3.6], [7.7, 4.25], [8.25, 4.6]].forEach(([x, z]) => pts.push(new THREE.Vector3(x * G, 0, z * G)))
-    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal')
-    boatRoute = { key, curve, len: curve.getLength() }
-    return boatRoute
-  }
-  const bp = new THREE.Vector3(), bt = new THREE.Vector3()
-  const boatStep = (pr: Prop, t: number) => {
-    const o = pr.obj
-    const bob = Math.sin(t / 600 + pr.i) * 0.02
-    if (!(boatOwned.cascade || 0)) {
-      // les bateaux font le tour de la mare, chacun à son rythme
-      const a = t / (14000 + pr.i * 3000) + pr.i * 2.1
-      const rx = (2.4 + (pr.i % 3) * 0.3) * G, rz = (1.6 + (pr.i % 3) * 0.2) * G
-      o.position.set(Math.cos(a) * rx, 0.02 + bob, Math.sin(a) * rz)
-      o.rotation.set(Math.sin(t / 700 + pr.i) * 0.08, -a - Math.PI / 2, Math.sin(t / 900) * 0.06)
-      o.scale.setScalar(1)
-      o.visible = true
-      return
-    }
-    const r = routeFor()
-    const travel = (r.len / BOAT_SPEED) * 1000, fallMs = 1800, pause = 2500
-    const cycle = travel + fallMs + pause
-    const count = Math.max(1, Math.min(CAP.bateau, boatOwned.bateau || 0))
-    const local = (t + (pr.i / count) * cycle + pr.i * 977) % cycle
-    // un léger décalage de côté, pour qu'ils ne suivent pas tous exactement la même ligne
-    const side = ((pr.i % 3) - 1) * 0.22
-    if (local < travel) {
-      const u = local / travel
-      r.curve.getPointAt(u, bp)
-      r.curve.getTangentAt(u, bt)
-      o.position.set(bp.x - bt.z * side, 0.02 + bob, bp.z + bt.x * side)
-      o.rotation.set(Math.sin(t / 700 + pr.i) * 0.08, Math.atan2(-bt.z, bt.x), Math.sin(t / 900) * 0.06)
-      // il apparaît en douceur, en haut de la rivière ou au fond de la mare
-      o.scale.setScalar(Math.min(1, local / 900))
-      o.visible = true
-    } else if (local < travel + fallMs) {
-      // la chute : il bascule par-dessus le bord et tombe le long de la cascade
-      const k = (local - travel) / fallMs
-      r.curve.getPointAt(1, bp)
-      r.curve.getTangentAt(1, bt)
-      const fwd = 0.25 + k * 0.35
-      o.position.set(bp.x + bt.x * fwd, 0.02 - k * k * 9, bp.z + bt.z * fwd)
-      o.rotation.set(k * 2.4, Math.atan2(-bt.z, bt.x), -k * 3.2)
-      o.scale.setScalar(1 - k * 0.3)
-      o.visible = true
-    } else o.visible = false
-  }
+  // achats actuels, lus par les animations (bateaux)
+  let ownedNow: Record<string, number> = {}
   const syncProps = (owned: Record<string, number>, animate: boolean) => {
-    boatOwned = owned
+    ownedNow = owned
     gTarget = growthFor(owned)
     if (!animate) { G = gTarget; applyGrowth() }
     for (const kind of Object.keys(CAP)) {
@@ -1935,7 +1656,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
             break
           }
           case 'bateau': {
-            boatStep(pr, t)
+            placeBoat(pr.obj, pr.i, t, G, ownedNow)
             break
           }
           case 'cape': {
@@ -2299,7 +2020,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         Object.values(m).forEach(v => { if (v instanceof THREE.Texture) v.dispose() })
         m.dispose()
       })
-      cardTex.forEach(t => t.dispose())
+      disposeCardTextures()
       grad.dispose()
       renderer.dispose()
       renderer.domElement.remove()

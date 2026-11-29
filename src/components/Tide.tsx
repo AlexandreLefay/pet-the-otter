@@ -5,7 +5,7 @@ import { BLESSINGS, GOAL, SKILLS, SKILL_BRANCHES, TIDE_THRESHOLD, capacity, pear
 import { fmt } from '../game/format'
 
 /** Une perle : rond blanc cerné d'encre, avec un reflet. */
-export function PearlIcon({ size = 16 }: { size?: number }) {
+function PearlIcon({ size = 16 }: { size?: number }) {
   return (
     <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden style={{ overflow: 'visible', flex: 'none' }}>
       <g style={{ filter: 'var(--boil)' }} stroke="#1b1a18" strokeWidth={1.8}>

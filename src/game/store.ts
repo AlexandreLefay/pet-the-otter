@@ -4,6 +4,7 @@ import { fmt } from './format'
 import { sound } from './sound'
 import { FACTS } from './facts'
 import { GOAL, SKILLS, bonuses, capacity, drawBlessings, pearlGain, startingState, type PrestigeState } from './prestige'
+import type { TableCard, Venue } from './casino'
 
 const SAVE_KEY = 'loutre-save-v2'
 
@@ -64,7 +65,7 @@ export interface Stats {
   quizRight: number
   quizzes: number
 }
-export const EMPTY_STATS: Stats = { allGalets: 0, playSec: 0, buys: 0, pearlsEarned: 0, crits: 0, bestRate: 0, startedAt: 0, finishedAt: 0, quizRight: 0, quizzes: 0 }
+const EMPTY_STATS: Stats = { allGalets: 0, playSec: 0, buys: 0, pearlsEarned: 0, crits: 0, bestRate: 0, startedAt: 0, finishedAt: 0, quizRight: 0, quizzes: 0 }
 
 interface GameState extends SavedState {
   humeur: number
@@ -89,9 +90,9 @@ interface GameState extends SavedState {
   /** l'écran de fin est affiché */
   ending: boolean
   /** lieu regardé : le plateau, l'entrée du casino ou une de ses tables (non sauvegardé) */
-  venue: 'none' | 'casino' | 'blackjack' | 'roulette' | 'chohan'
+  venue: Venue
   /** cartes visibles sur la table (le panneau de jeu les publie, la scène les pose) */
-  tableCards: { dealer: { rank: string; suit: string; hidden?: boolean }[]; player: { rank: string; suit: string }[] }
+  tableCards: { dealer: TableCard[]; player: TableCard[] }
   /** quiz vrai / faux en cours (non sauvegardé) */
   quiz: { id: string; until: number; truth: boolean } | null
   /** ajoute un fait au carnet et l'affiche (« Le saviez-vous ? ») */
@@ -105,7 +106,7 @@ interface GameState extends SavedState {
 export const count = (owned: Record<string, number>, id: string) => owned[id] || 0
 export { bonuses }
 /** Galets par caresse (améliorations × bonus de prestige), sans l'humeur. */
-export const perClick = (s: PrestigeState) => {
+const perClick = (s: PrestigeState) => {
   const b = bonuses(s)
   return (1 + UPGRADES.reduce((t, u) => t + (u.click || 0) * count(s.owned, u.id), 0)) * b.click * b.global
 }

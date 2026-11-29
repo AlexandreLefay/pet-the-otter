@@ -173,6 +173,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       onVenue(v)
       return true
     },
+    steer: { active: () => state.venue === 'avion' && flight.active, set: (x, y) => flight.steer(x, y) },
     pet(e, strong) {
       if (strong) {
         state.hop = 1

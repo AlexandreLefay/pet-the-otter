@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { startGameLoops, useGame } from './game/store'
+import { ambience } from './game/ambience'
 import { BoilFilters } from './components/Boil'
 import { SceneView } from './components/SceneView'
 import { HandCursor } from './components/HandCursor'
@@ -19,6 +20,17 @@ export default function App() {
   // aux commandes du biplan : la scène prend tout l'écran
   const flying = useGame(s => s.venue === 'avion')
   useEffect(() => startGameLoops(), [])
+  // l'ambiance sonore démarre au premier geste (les navigateurs l'exigent)
+  useEffect(() => {
+    const go = () => ambience.start()
+    window.addEventListener('pointerdown', go, { once: true })
+    window.addEventListener('keydown', go, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', go)
+      window.removeEventListener('keydown', go)
+      ambience.stop()
+    }
+  }, [])
 
   // confirmation intégrée (pas de confirm() natif : bloqué dans certains cadres)
   const [confirming, setConfirming] = useState(false)

@@ -5,6 +5,8 @@ import { SLAB } from './layout'
 // Une caméra en perspective, placée à la place de la pilote, regarde par-dessus le capot.
 // Le biplan avance tout seul ; on tourne (il s'incline dans le virage), on monte, on descend,
 // on accélère. Il ne peut pas sortir du ciel du plateau : au bord, il fait demi-tour tout seul.
+// À la souris : bouton maintenu (droit ou gauche), le biplan suit le pointeur — plus il est loin
+// du centre de l'écran, plus il tourne, monte ou descend.
 
 export interface FlightInput { left: boolean; right: boolean; up: boolean; down: boolean; boost: boolean }
 
@@ -31,6 +33,8 @@ export function createFlight() {
   const pos = new THREE.Vector3(0, 5, 0)
   let yaw = 0, pitch = 0, roll = 0, speed = SPEED
   let active = false
+  /** pilotage à la souris : écart du pointeur au centre (−1 à 1), ou null */
+  let stick: { x: number; y: number } | null = null
 
   const onKey = (down: boolean) => (e: KeyboardEvent) => {
     if (!active) return
@@ -62,11 +66,14 @@ export function createFlight() {
     },
     stop() {
       active = false
+      stick = null
       Object.keys(input).forEach(k => { input[k as keyof FlightInput] = false })
     },
     /** Fait voler le biplan (G : taille de la mare, pour la limite du ciel). */
     update(plane: THREE.Object3D, dt: number, G: number) {
-      const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0)
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v))
+      const turn = clamp((input.right ? 1 : 0) - (input.left ? 1 : 0) + (stick ? stick.x * 1.4 : 0))
+      const climb = clamp((input.up ? 1 : 0) - (input.down ? 1 : 0) + (stick ? -stick.y * 1.4 : 0))
       yaw -= turn * TURN * dt
       // au bord du plateau, il revient doucement vers le centre
       const limit = (SLAB / 2) * G * 0.95
@@ -77,7 +84,7 @@ export function createFlight() {
         d = Math.atan2(Math.sin(d), Math.cos(d))
         yaw += d * Math.min(1, dt * 1.2 * (dist - limit + 0.5))
       }
-      pitch += (((input.up ? 1 : 0) - (input.down ? 1 : 0)) * 0.45 - pitch) * Math.min(1, dt * 3)
+      pitch += (climb * 0.45 - pitch) * Math.min(1, dt * 3)
       roll += (turn * 0.6 - roll) * Math.min(1, dt * 4)
       speed += ((input.boost ? BOOST : SPEED) - speed) * Math.min(1, dt * 2)
       pos.x += Math.cos(yaw) * Math.cos(pitch) * speed * dt
@@ -91,10 +98,10 @@ export function createFlight() {
     /** Place la caméra à la place de la pilote, qui regarde par-dessus le capot. */
     place(plane: THREE.Object3D, aspect: number) {
       plane.updateMatrixWorld(true)
-      // juste au-dessus de l'aile du haut, à l'aplomb du capot : les ailes filent sur les côtés,
-      // et le regard, qui plonge un peu, voit le plateau
-      plane.localToWorld(eye.set(0.05, 0.78, 0))
-      plane.localToWorld(ahead.set(4.4, -0.45, 0))
+      // au-dessus du capot, l'aile du haut effacée : seul le bout de l'hélice reste
+      // en bas de l'image ; le regard plonge un peu pour voir le plateau
+      plane.localToWorld(eye.set(0.45, 0.72, 0))
+      plane.localToWorld(ahead.set(4.4, -0.55, 0))
       up.set(0, 1, 0).transformDirection(plane.matrixWorld)
       cam.position.copy(eye)
       cam.up.copy(up)
@@ -104,6 +111,8 @@ export function createFlight() {
         cam.updateProjectionMatrix()
       }
     },
+    /** Pilotage à la souris : écart du pointeur au centre de l'écran (−1 à 1), null pour lâcher. */
+    steer(x: number | null, y = 0) { stick = x === null ? null : { x, y } },
     dispose() {
       window.removeEventListener('keydown', keyDown)
       window.removeEventListener('keyup', keyUp)

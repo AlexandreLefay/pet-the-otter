@@ -28,6 +28,12 @@ function audio() {
   return ctx
 }
 
+/** Le contexte audio et la sortie principale (pour l'ambiance), ou null si le son est coupé. */
+export function audioOut(): { ctx: AudioContext; out: GainNode } | null {
+  const c = audio()
+  return c && master ? { ctx: c, out: master } : null
+}
+
 /** Une note : oscillateur + enveloppe percussive, avec glissement de hauteur optionnel. */
 function note(type: OscillatorType, from: number, to: number, start: number, dur: number, vol: number) {
   const c = audio()
@@ -90,6 +96,7 @@ export const sound = {
       /* stockage indisponible */
     }
     if (m && ctx) void ctx.suspend()
+    else if (!m && ctx) void ctx.resume()
     listeners.forEach(f => f(m))
   },
   subscribe(f: (m: boolean) => void) {

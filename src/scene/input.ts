@@ -16,6 +16,8 @@ export interface PointerHandlers {
   placeAt(hit: (o: THREE.Object3D) => boolean): boolean
   /** une caresse : forte au clic, légère en glissant */
   pet(e: PointerEvent, strong: boolean): void
+  /** aux commandes du biplan : le pointeur pilote (x, y de −1 à 1 ; null pour lâcher) */
+  steer?: { active(): boolean; set(x: number | null, y?: number): void }
 }
 
 export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: CameraRig, h: PointerHandlers) {
@@ -31,12 +33,23 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     return raycaster.intersectObjects(h.pettable(), true).length > 0
   }
 
-  let lastPet = 0, dragging = false, turning = false, turnX = 0
+  let lastPet = 0, dragging = false, turning = false, turnX = 0, steering = false
+  const stickAt = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect()
+    h.steer?.set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1)
+  }
   const pet = (e: PointerEvent, strong: boolean) => {
     lastPet = performance.now()
     h.pet(e, strong)
   }
   const onDown = (e: PointerEvent) => {
+    // en vol, un bouton maintenu (droit ou gauche) pilote le biplan
+    if (h.steer?.active()) {
+      steering = true
+      stickAt(e)
+      e.preventDefault()
+      return
+    }
     if (e.button === 0) {
       aimAt(e)
       if (h.placeAt(o => raycaster.intersectObject(o, true).length > 0)) return
@@ -51,6 +64,8 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     if (overOtter(e)) pet(e, true)
   }
   const onMove = (e: PointerEvent) => {
+    if (steering) { stickAt(e); return }
+    if (h.steer?.active()) return
     if (turning) {
       rig.drag(e.clientX - turnX)
       turnX = e.clientX
@@ -64,6 +79,7 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     pet(e, false)
   }
   const onUp = () => {
+    if (steering) { steering = false; h.steer?.set(null) }
     dragging = false
     if (turning) rig.snap()
     turning = false

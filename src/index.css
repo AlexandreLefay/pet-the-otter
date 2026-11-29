@@ -217,8 +217,8 @@ button { font: inherit; color: inherit; }
 .quiz__row { display: flex; gap: 10px; }
 .quiz__btn { flex: 1; padding: 8px 10px; font-family: var(--font-display); font-weight: 700; font-size: 13px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; }
 .quiz__btn:active { transform: translate(3px, 3px); box-shadow: none; }
-.quiz__time { height: 3px; background: var(--pencil); }
-.quiz__time > div { height: 100%; background: var(--ink); transition: width 1s linear; }
+.quiz__time { height: 3px; background: var(--pencil); overflow: hidden; }
+.quiz__time > div { height: 100%; max-width: 100%; background: var(--ink); transition: width 250ms linear; }
 
 /* ——— Blackjack (table zoomée dans la scène, cartes à l'encre) */
 .bj { position: absolute; left: calc((100% - var(--side)) / 2); bottom: 24px; transform: translateX(-50%); z-index: 25; width: min(460px, calc(100vw - var(--side) - 32px)); display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); animation: fade-in 400ms ease-out; }
@@ -248,6 +248,8 @@ button { font: inherit; color: inherit; }
 .game--flying .scene { inset: 0; }
 .game--flying .panel, .game--flying .tabs, .game--flying .mood, .game--flying .extras, .game--flying .rotate, .game--flying .hint, .game--flying .menu-btn, .game--flying .online { display: none; }
 .game--flying .counter { left: 50%; }
+/* en vol, les messages passent en haut, sous le compteur : ils ne chevauchent plus le rappel des commandes */
+.game--flying .toast { left: 50%; top: 112px; bottom: auto; max-width: min(640px, calc(100vw - 32px)); }
 /* le rappel des commandes s'efface après quelques secondes : il ne cache pas la vue */
 @keyframes fly-help { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 .fly__help { animation: fly-help 8s ease-out forwards; }

@@ -458,7 +458,8 @@ export const useGame = create<GameState>((set, get) => ({
 
   askQuiz: () => {
     const s = get()
-    if (s.quiz || s.pending || s.ending) return
+    // pas de quiz pendant un jeu, un combat ou un vol : il passerait par-dessus
+    if (s.quiz || s.pending || s.ending || s.venue !== 'none') return
     // de préférence un fait pas encore découvert
     const fresh = FACTS.filter(f => !s.facts.includes(f.id))
     const pool = fresh.length ? fresh : FACTS

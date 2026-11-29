@@ -1,0 +1,181 @@
+import * as THREE from 'three'
+import { INK } from '../kit'
+import type { PropDef } from './types'
+
+// ——— Ce que porte la mère (et ce qui flotte autour d'elle) : nœud papillon, lunettes,
+// écharpe, couronne d'algues, collier, monocle, cape, la plume qui la chatouille, les galets
+// qu'elle jongle et la berceuse au-dessus des bébés.
+
+export const WEARABLES: Record<string, PropDef> = {
+  noeud: {
+    cap: 1,
+    build({ kit: { add, bowMat }, mom }, _i, g) {
+      ;[-1, 1].forEach(sd => add(new THREE.ConeGeometry(0.08, 0.15, 12), bowMat, g, [sd * 0.08, 0, 0], [0, 0, sd * Math.PI / 2]))
+      add(new THREE.SphereGeometry(0.04, 10, 8), bowMat, g, [0, 0, 0.01])
+      g.position.set(0, -0.31, 0.12)
+      return { obj: g, parent: mom.head, water: false }
+    },
+  },
+
+  lunettes: {
+    cap: 1,
+    build({ kit: { add, black }, mom }, _i, g) {
+      const lensGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.03, 20)
+      ;[-1, 1].forEach(sd => add(lensGeo, black, g, [sd * 0.13, 0, 0], [Math.PI / 2, 0, 0], [0.9, 1, 0.9], false))
+      add(new THREE.BoxGeometry(0.08, 0.02, 0.02), black, g, [0, 0.02, 0], null, null, false)
+      g.position.set(0, 0.06, 0.31)
+      return { obj: g, parent: mom.head, water: false }
+    },
+  },
+
+  plume: {
+    cap: 1,
+    build({ kit: { add, black, feather }, mom }, _i, g) {
+      add(new THREE.SphereGeometry(0.1, 14, 10), feather, g, [0, 0.18, 0], null, [0.55, 2.1, 0.18])
+      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.006, 0.55, 5), black)
+      spine.position.y = 0.16
+      g.add(spine)
+      g.position.set(0.3, 1.4, 0.6)
+      return { obj: g, parent: mom.root, water: false }
+    },
+    animate({ state, ripple }, pr, t, dt) {
+      // de temps en temps la plume descend lui chatouiller le ventre (plus souvent avec plusieurs plumes)
+      if (t > state.nextTickle) {
+        state.tickleUntil = t + 900
+        state.nextTickle = t + 900 + 4500 / (1 + 0.2 * ((state.owned.plume || 1) - 1))
+        ripple(false)
+      }
+      const o = pr.obj
+      const tick = t < state.tickleUntil
+      const tx = tick ? 0.35 : 0.3, ty = tick ? 0.75 + Math.sin(t / 45) * 0.05 : 1.4 + Math.sin(t / 700) * 0.12
+      const k = Math.min(1, dt * 6)
+      o.position.x += (tx - o.position.x) * k
+      o.position.y += (ty - o.position.y) * k
+      o.position.z += ((tick ? 0.1 : 0.6) - o.position.z) * k
+      o.rotation.set(tick ? Math.sin(t / 40) * 0.5 : 0.3, t / 1500, tick ? 1.2 : 0.4 + Math.sin(t / 900) * 0.3)
+      if (tick) state.squish = Math.max(state.squish, 0.5 + Math.random() * 0.5)
+    },
+  },
+
+  galet: {
+    cap: 3,
+    build({ kit: { addPeb, stoneTones }, mom }, i, g) {
+      addPeb(i % 5, stoneTones[(i + 1) % 3], g, [0, 0, 0], [0, i, 0], [0.62, 0.56, 0.6])
+      g.position.set(0.2, 0.7, 0)
+      return { obj: g, parent: mom.body, water: false }
+    },
+    animate({ props }, pr, t) {
+      // elle jongle au-dessus de son ventre (le bébé dort plus haut, sur la poitrine) :
+      // chaque galet monte en arc d'une patte à l'autre, puis redescend
+      const n = props.galet.length
+      const a = ((t / 1500 + pr.i / n) % 1) * Math.PI * 2
+      pr.obj.position.set(-0.3 + Math.cos(a) * 0.2, 0.62 + Math.max(0, Math.sin(a)) * 0.85, Math.cos(a) * 0.18)
+      pr.obj.rotation.set(a * 1.5, a, a * 2)
+    },
+  },
+
+  echarpe: {
+    cap: 1,
+    build({ kit: { add, tone }, mom }, _i, g) {
+      // écharpe tricotée autour du cou de la mère, un pan qui pend
+      add(new THREE.TorusGeometry(0.27, 0.07, 8, 24), tone(0xd6d1c6), g, [0, 0, 0], [0, Math.PI / 2, 0.3], [1, 1, 0.8])
+      add(new THREE.CapsuleGeometry(0.06, 0.22, 4, 8), tone(0xd6d1c6), g, [-0.05, 0.12, 0.25], [0.3, 0, 1.2])
+      g.position.set(0.84, 0.36, 0)
+      return { obj: g, parent: mom.body, water: false }
+    },
+  },
+
+  couronne: {
+    cap: 1,
+    build({ kit: { add, tone }, mom }, _i, g) {
+      // couronne d'algues : un anneau et des brins dressés
+      const algae = tone(0xb9b4aa)
+      add(new THREE.TorusGeometry(0.22, 0.035, 6, 20), algae, g, [0, 0, 0], [Math.PI / 2, 0, 0])
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2
+        add(new THREE.ConeGeometry(0.04, 0.17, 6), algae, g, [Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2], [Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25])
+      }
+      g.position.set(0, 0.31, -0.04)
+      g.rotation.x = -0.3
+      return { obj: g, parent: mom.head, water: false }
+    },
+  },
+
+  collier: {
+    cap: 1,
+    build({ kit: { add, tone, petalGeo }, mom }, _i, g) {
+      // collier de coquillages sous le menton
+      for (let k = 0; k < 5; k++) {
+        const a = -1.1 + (k / 4) * 2.2
+        add(petalGeo, tone(0xefe9dd), g, [Math.sin(a) * 0.3, -Math.cos(a) * 0.09, Math.cos(a) * 0.08], null, [0.8, 0.65, 0.6])
+      }
+      g.position.set(0, -0.29, 0.1)
+      return { obj: g, parent: mom.head, water: false }
+    },
+  },
+
+  berceuse: {
+    cap: 1,
+    build({ mom }, _i, g) {
+      // notes de musique qui montent au-dessus des bébés
+      for (let k = 0; k < 4; k++) {
+        const n = new THREE.Group()
+        const m = new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0 })
+        const headN = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), m)
+        headN.scale.set(1.3, 0.9, 0.6)
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 5), m)
+        stem.position.set(0.07, 0.11, 0)
+        n.add(headN, stem)
+        n.userData.phase = k / 4
+        n.userData.mat = m
+        g.add(n)
+      }
+      return { obj: g, parent: mom.root, water: false }
+    },
+    animate(_ctx, pr, t) {
+      pr.obj.children.forEach((n, k) => {
+        const ph = (t / 3200 + (n.userData.phase as number)) % 1
+        n.position.set(0.2 + Math.sin(ph * 6 + k) * 0.25, 0.9 + ph * 1.3, Math.cos(ph * 5 + k) * 0.2)
+        n.rotation.z = Math.sin(ph * 8) * 0.3
+        ;(n.userData.mat as THREE.MeshBasicMaterial).opacity = Math.sin(ph * Math.PI) * 0.85
+      })
+    },
+  },
+
+  cape: {
+    cap: 1,
+    build({ kit: { add, tone, stoneTones }, mom }, _i, g) {
+      // une cape sombre qui flotte à la surface, attachée au cou, et ondule derrière elle
+      const sh = new THREE.Shape()
+      sh.moveTo(0.85, 0.22)
+      sh.bezierCurveTo(0.2, 0.75, -0.9, 0.95, -1.5, 0.75)
+      sh.bezierCurveTo(-1.7, 0.2, -1.7, -0.2, -1.5, -0.75)
+      sh.bezierCurveTo(-0.9, -0.95, 0.2, -0.75, 0.85, -0.22)
+      sh.lineTo(0.85, 0.22)
+      const cloth = new THREE.Mesh(new THREE.ShapeGeometry(sh, 24), tone(0x45433f))
+      cloth.rotation.x = -Math.PI / 2
+      cloth.position.y = 0.05
+      cloth.receiveShadow = true
+      g.add(cloth)
+      add(new THREE.SphereGeometry(0.06, 10, 8), stoneTones[0], mom.body, [0.84, 0.5, 0])
+      g.userData.cloth = cloth
+      return { obj: g, parent: mom.root, water: true }
+    },
+    animate(_ctx, pr, t) {
+      ;(pr.obj.userData.cloth as THREE.Mesh).scale.set(1 + Math.sin(t / 900) * 0.03, 1 + Math.sin(t / 650) * 0.06, 1)
+    },
+  },
+
+  monocle: {
+    cap: 1,
+    build({ kit: { add, black, ringGeo }, mom }, _i, g) {
+      add(ringGeo, black, g, [0, 0, 0], null, [2.5, 2.5, 1], false)
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.32, 4), black)
+      chain.position.set(0.1, -0.17, -0.02)
+      chain.rotation.z = 0.5
+      g.add(chain)
+      g.position.set(0.125, 0.055, 0.315)
+      return { obj: g, parent: mom.head, water: false }
+    },
+  },
+}

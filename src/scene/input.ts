@@ -1,0 +1,90 @@
+import * as THREE from 'three'
+import type { CameraRig } from './camera'
+
+// ——— Le pointeur : clic ou glisser sur une loutre pour la caresser, clic sur un lieu
+// (casino, table), clic droit ou molette glissés pour faire tourner le plateau.
+
+/** Posé sur <html> quand le pointeur survole la loutre (le curseur main se met à caresser). */
+export const OTTER_HOVER_ATTR = 'data-otter-hover'
+/** une caresse au plus toutes les 140 ms en glissant */
+const PET_THROTTLE_MS = 140
+
+export interface PointerHandlers {
+  /** objets qu'on peut caresser */
+  pettable(): THREE.Object3D[]
+  /** un lieu sous le pointeur ? (on y va au clic) */
+  placeAt(hit: (o: THREE.Object3D) => boolean): boolean
+  /** une caresse : forte au clic, légère en glissant */
+  pet(e: PointerEvent, strong: boolean): void
+}
+
+export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: CameraRig, h: PointerHandlers) {
+  const raycaster = new THREE.Raycaster()
+  const ndc = new THREE.Vector2()
+  const aimAt = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect()
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+    raycaster.setFromCamera(ndc, rig.cam)
+  }
+  const overOtter = (e: PointerEvent) => {
+    aimAt(e)
+    return raycaster.intersectObjects(h.pettable(), true).length > 0
+  }
+
+  let lastPet = 0, dragging = false, turning = false, turnX = 0
+  const pet = (e: PointerEvent, strong: boolean) => {
+    lastPet = performance.now()
+    h.pet(e, strong)
+  }
+  const onDown = (e: PointerEvent) => {
+    if (e.button === 0) {
+      aimAt(e)
+      if (h.placeAt(o => raycaster.intersectObject(o, true).length > 0)) return
+    }
+    if (e.button === 1 || e.button === 2) {
+      turning = true
+      turnX = e.clientX
+      e.preventDefault()
+      return
+    }
+    dragging = true
+    if (overOtter(e)) pet(e, true)
+  }
+  const onMove = (e: PointerEvent) => {
+    if (turning) {
+      rig.drag(e.clientX - turnX)
+      turnX = e.clientX
+      return
+    }
+    const over = overOtter(e)
+    el.style.cursor = over ? (dragging ? 'grabbing' : 'grab') : 'default'
+    document.documentElement.toggleAttribute(OTTER_HOVER_ATTR, over)
+    if (!dragging || !over) return
+    if (performance.now() - lastPet < PET_THROTTLE_MS) return
+    pet(e, false)
+  }
+  const onUp = () => {
+    dragging = false
+    if (turning) rig.snap()
+    turning = false
+  }
+  const noMenu = (e: Event) => e.preventDefault()
+  const onLeave = () => document.documentElement.removeAttribute(OTTER_HOVER_ATTR)
+
+  el.addEventListener('pointerdown', onDown)
+  el.addEventListener('pointermove', onMove)
+  el.addEventListener('pointerleave', onLeave)
+  el.addEventListener('contextmenu', noMenu)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+
+  return () => {
+    el.removeEventListener('pointerdown', onDown)
+    el.removeEventListener('pointermove', onMove)
+    el.removeEventListener('pointerleave', onLeave)
+    el.removeEventListener('contextmenu', noMenu)
+    onLeave()
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+  }
+}

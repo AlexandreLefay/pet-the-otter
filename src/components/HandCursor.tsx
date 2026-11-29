@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { OTTER_HOVER_ATTR } from '../scene/otterScene'
+import { OTTER_HOVER_ATTR } from '../scene/input'
 import { useGame } from '../game/store'
 
 // Centre du coussin de la paume dans le viewBox du dessin : c'est le point de clic (1 unité = 1 px).

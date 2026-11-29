@@ -281,13 +281,20 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   // Tout est placé en dehors de la mare (ellipse 3,4 × 2,6) et s'écarte quand elle grandit.
   // le casino occupe le fond du plateau : le décor d'ambiance l'évite
   const CASINO_AT: [number, number] = [-1.5, -5.2]
+  // emplacements occupés par les constructions (x, z, rayon) : le décor d'ambiance les évite,
+  // et en développement on vérifie qu'aucune ne se chevauche ni ne tombe dans la mare
+  const RESERVED: [string, number, number, number][] = [
+    ['casino', CASINO_AT[0], CASINO_AT[1], 2.5], ['phare', 4.8, -2.3, 0.8], ['moulin', -4.7, 1.0, 1.1], ['voisins', 1.4, 4.9, 1.6],
+    ['parasol', -3.9, -1.0, 0.8], ['parasol', 4.3, 4.0, 0.8], ['parasol', -6.2, 3.6, 0.8], ['parasol', 6.2, -0.9, 0.8], ['parasol', -4.6, 6.0, 0.8], ['parasol', -1.2, 4.4, 0.8],
+  ]
+  const isFree = (x: number, z: number, pad = 0.3) => RESERVED.every(([, rx, rz, r]) => Math.hypot(x - rx, z - rz) > r + pad)
   const outsidePond = (x: number, z: number, margin = 0.5) => (x / (3.4 + margin)) ** 2 + (z / (2.6 + margin)) ** 2 > 1
   const rAmb = seeded(321)
   const spot = (rMin: number, rMax: number, margin = 0.5): [number, number] => {
     for (let k = 0; k < 40; k++) {
       const a = rAmb() * Math.PI * 2, r = rMin + rAmb() * (rMax - rMin)
       const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.85
-      if (outsidePond(x, z, margin) && Math.abs(x) < 7.6 && Math.abs(z) < 7.6 && Math.hypot(x - CASINO_AT[0], z - CASINO_AT[1]) > 3.3) return [x, z]
+      if (outsidePond(x, z, margin) && Math.abs(x) < 7.6 && Math.abs(z) < 7.6 && isFree(x, z)) return [x, z]
     }
     return [6.5, 0]
   }
@@ -361,6 +368,14 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     f.position.set(x, 0, z)
     scene.add(f)
     spreadAdd(f)
+  }
+
+  if (import.meta.env.DEV) {
+    // garde-fou : deux constructions ne doivent pas se chevaucher, ni être dans la mare
+    RESERVED.forEach(([a, ax, az, ar], i) => {
+      if (!outsidePond(ax, az, 0)) console.warn(`[plateau] ${a} est dans la mare`)
+      RESERVED.slice(i + 1).forEach(([b, bx, bz, br]) => { if (Math.hypot(ax - bx, az - bz) < ar + br) console.warn(`[plateau] ${a} chevauche ${b}`) })
+    })
   }
 
   // ——— loutre de mer : sur le dos, tête claire, pattes sur la poitrine, pieds hors de l'eau.
@@ -712,7 +727,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       pr.obj.position.z = st.z
     })
   }
-  const PARASOLS: [number, number][] = [[-3.7, -1.9], [3.5, 2.1], [-5.6, 2.4], [5.2, -2.6], [2.2, 5.8], [-1.2, 4.4]]
+  const PARASOLS: [number, number][] = [[-3.9, -1.0], [4.3, 4.0], [-6.2, 3.6], [6.2, -0.9], [-4.6, 6.0], [-1.2, 4.4]]
   const paperMat = toon(0xffffff), shellMat = toon(0xefe9dd), algaeMat = toon(0xb9b4aa)
   // bateau en papier : coque trapézoïdale et voile triangulaire, extrudées
   const boatShape = new THREE.Shape([new THREE.Vector2(-0.32, 0.1), new THREE.Vector2(0.32, 0.1), new THREE.Vector2(0.2, -0.04), new THREE.Vector2(-0.2, -0.04)])
@@ -723,8 +738,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   sailGeo.translate(0, 0, -0.01)
   const noteMat = () => new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0 })
   // rochers « embauchés », au bord de la flaque
-  const ROCKS: [number, number, number][] = [[-4.3, 0.7, 0.42], [4.5, -0.5, 0.36], [1.6, -3.4, 0.3], [2.6, 2.8, 0.34],
-    [-6.6, -1.8, 0.5], [6.4, 1.6, 0.46], [-3.2, 4.6, 0.38], [7.0, -5.8, 0.4], [-7.6, 1.6, 0.34], [7.4, -2.8, 0.36], [0.8, 6.2, 0.42], [5.6, -6.0, 0.44]]
+  const ROCKS: [number, number, number][] = [[-6.6, 0.4, 0.42], [4.5, -0.5, 0.36], [1.6, -3.4, 0.3], [2.6, 2.8, 0.34],
+    [-6.6, -1.8, 0.5], [6.4, 1.6, 0.46], [-3.2, 4.6, 0.38], [7.0, -5.8, 0.4], [-7.6, 1.6, 0.34], [7.4, -2.8, 0.36], [3.6, 6.6, 0.42], [5.6, -6.0, 0.44]]
   // nénuphars, sur l'eau
   const PADS: [number, number][] = [[2.3, 0.9], [-2.5, -0.3], [0.9, -1.8], [-1.1, 1.7], [2.7, -1.1], [-2.1, 1.1], [1.6, 1.9], [-1.7, -1.6], [2.9, 0.1], [-2.9, 0.6], [0.2, 2.2], [0.4, -2.2]]
   const padMat = toon(0xedeae3)
@@ -975,7 +990,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
           g.add(cloud)
         })
         g.rotation.y = Math.PI / 4
-        g.position.set(-3.2, 0, -3.2)
+        g.position.set(0, 0, 0) // il enjambe la mare, face à la caméra
         spreadAdd(g)
         return { obj: g, parent: scene, water: false }
       }

@@ -11,6 +11,7 @@ import { BattlePanel } from './components/Battle'
 import { FlightHud } from './components/FlightHud'
 import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
 import { BlessingChooser, Ending, TidePanel } from './components/Tide'
+import { TideStory } from './components/TideStory'
 import { DebugMenu } from './components/DebugMenu'
 import { Leaderboard } from './components/Leaderboard'
 import { useLeaderboardSync } from './components/useLeaderboardSync'
@@ -64,6 +65,7 @@ export default function App() {
       <FlightHud />
       <Toast />
       <Gains />
+      <TideStory />
       <BlessingChooser />
       <Ending />
       <DebugMenu />

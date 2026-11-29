@@ -136,8 +136,8 @@ export function BlessingChooser() {
   if (!pending || tiding) return null
   return (
     <div className="chooser" role="dialog" aria-label="Choisir une bénédiction">
-      <div className="chooser__title">La marée est passée.</div>
-      <div className="chooser__sub">Choisis une bénédiction. Elle te suivra pour toutes les marées à venir.</div>
+      <div className="chooser__title">La survivante a trouvé quelque chose dans la vase.</div>
+      <div className="chooser__sub">C’est une bénédiction. Choisis-en une : elle te suivra pour toutes les marées à venir.</div>
       <div className="chooser__cards">
         {pending.map(id => {
           const b = BLESSINGS.find(x => x.id === id)!

@@ -1,9 +1,12 @@
-// ——— Le déroulé de la grande marée (ms), partagé par le store et la scène.
+// ——— Le déroulé de la grande marée (ms), partagé par le store, la scène et le récit.
 
-/** la vague a recouvert tout l'écran */
-export const TIDE_COVER_MS = 3100
-/** elle reste un instant : la partie repart de zéro dessous, au milieu de ce temps */
-export const TIDE_HOLD_MS = 600
-export const TIDE_RESET_MS = TIDE_COVER_MS + TIDE_HOLD_MS / 2
-/** elle s'est retirée : on choisit sa bénédiction */
-export const TIDE_MS = 6200
+/** la caméra a reculé : la vague entre par la droite */
+export const TIDE_START_MS = 800
+/** la crête atteint le bord gauche du plateau */
+export const TIDE_CROSS_MS = 4700
+/** toute la vague est tombée dans le vide */
+export const TIDE_OUT_MS = 6300
+/** la partie repart de zéro (il ne reste plus rien à voir sur le plateau) */
+export const TIDE_RESET_MS = 7000
+/** le décor a repoussé : on choisit sa bénédiction */
+export const TIDE_MS = 8800

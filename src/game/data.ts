@@ -186,7 +186,7 @@ export const STORY: Chapter[] = [
   { id: 'pleine', title: 'La flaque est pleine', test: s => s.galets >= 9.9e6,
     text: 'La flaque est pleine. Les galets en trop roulent dans l’herbe. Il faudrait plus de place, ou beaucoup plus d’eau.' },
   { id: 'maree', title: 'La grande marée', test: s => s.marees >= 1,
-    text: 'La marée est passée. Tout est à refaire. La loutre flotte de nouveau, seule, mais elle a gardé une perle dans sa poche.' },
+    text: 'La vague est passée, de droite à gauche, et elle a tout pris. Une seule loutre est restée : elle flottait déjà. On l’appelle la survivante, elle préfère « madame ». Les autres ont dérivé quelque part ; ils reviendront, ils ont laissé leurs affaires. Elle a gardé une perle dans sa poche.' },
   { id: 'retour', title: 'Le retour', test: s => s.marees >= 1 && owns(s, 'bebe'),
     text: 'Le bébé est revenu. Il a grandi pendant la marée. Il dit maintenant deux mots : « encore galet ».' },
   { id: 'cape', title: 'La cape', test: s => owns(s, 'cape'),

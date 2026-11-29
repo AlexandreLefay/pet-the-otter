@@ -125,7 +125,14 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     swims: band.swims,
   }
   const items = createProps(ctx)
-  const tide = createTide(kit, scene, rig)
+  const water0 = new Set<THREE.Object3D>(ambience.pools)
+  const tide = createTide(kit, scene, renderer, rig, {
+    props, mom: mother.rig,
+    // tout le décor, sauf l'eau de la mare et ses reflets
+    decor: () => spreadList.map(s => s.o).filter(o => !water0.has(o) && !((o as THREE.Mesh).geometry instanceof THREE.PlaneGeometry)),
+    size: () => state.G,
+    losePup: () => mother.showPup(false, false),
+  })
 
   // ——— la mare grandit : décor écarté, plateau et rivière étirés, caméra et ombres reculées
   let gTarget = 1
@@ -148,7 +155,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   /** Met la scène en accord avec les achats (appelé à chaque changement de `owned`). */
   const sync = (owned: Record<string, number>) => {
     const prev = state.owned
-    tide.release() // sous la vague : ce qui reste retrouve sa place
+    tide.release() // après la vague : ce qui reste retrouve sa place, le décor repousse
     state.owned = owned
     gTarget = growthFor(owned)
     if (!synced) { state.G = gTarget; applyGrowth() }
@@ -208,7 +215,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     }
     band.update(props.amie ?? [], mother.rig.root, state.heading, state.G, t, dt)
     items.animate(t, dt)
-    tide.update(t, props)
+    tide.update(t)
     ctx.battleFx.update(t)
     if (t > nextRip) { ripple(false); nextRip = t + 900 + Math.random() * 2200 }
     ripples.update(dt)

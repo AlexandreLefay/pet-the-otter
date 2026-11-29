@@ -92,12 +92,12 @@ export const sound = {
     ;[523, 659, 784, 1047].forEach((f, i) => note('triangle', f, f, i * 0.085, 0.3, 0.12))
   },
 
-  /** La grande marée : un grondement d'eau qui enfle, déferle, puis se retire (6 s). */
+  /** La grande marée : un grondement d'eau qui enfle, déferle, puis se retire (8 s). */
   tide() {
     const c = audio()
     if (!c || !master) return
     const t = c.currentTime
-    const buf = c.createBuffer(1, c.sampleRate * 6, c.sampleRate)
+    const buf = c.createBuffer(1, c.sampleRate * 8, c.sampleRate)
     const d = buf.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
     const src = c.createBufferSource()
@@ -105,15 +105,15 @@ export const sound = {
     const f = c.createBiquadFilter()
     f.type = 'lowpass'
     f.frequency.setValueAtTime(120, t)
-    f.frequency.exponentialRampToValueAtTime(1500, t + 2.9)
-    f.frequency.exponentialRampToValueAtTime(220, t + 5.9)
+    f.frequency.exponentialRampToValueAtTime(1500, t + 3.4)
+    f.frequency.exponentialRampToValueAtTime(220, t + 7.4)
     const g = c.createGain()
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.32, t + 2.8)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 6)
+    g.gain.exponentialRampToValueAtTime(0.3, t + 3.2)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 7.6)
     src.connect(f).connect(g).connect(master)
     src.start(t)
-    src.stop(t + 6)
+    src.stop(t + 8)
   },
 
   /** Nouveau chapitre de l'histoire : accord doux, comme une page qu'on tourne. */

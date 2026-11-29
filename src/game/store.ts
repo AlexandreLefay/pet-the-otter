@@ -442,7 +442,7 @@ export const useGame = create<GameState>((set, get) => ({
     const s = get()
     if (pearlGain(s.totalGalets, s.blessings, s.skills) < 1 || s.pending || s.tiding || s.battle) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { applyTide(); return }
-    // la vague arrive ; tout repart de zéro quand elle a recouvert le plateau, puis elle se retire
+    // la vague traverse le plateau ; tout repart de zéro quand elle a fini de tout emporter
     set({ tiding: true, venue: 'none', quiz: null })
     sound.tide()
     tideTimers = [

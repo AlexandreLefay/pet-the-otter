@@ -13,6 +13,9 @@ const AIM = 0.85
 /** hauteur du cadre (unités du monde) pour un plateau de taille 1 */
 const FRAME = 11.2
 
+/** de quoi voir le plateau entier (diagonale, et hauteur avec la vague), pour une mare de taille 1 */
+const WHOLE_W = 25, WHOLE_H = 21
+
 /** Courbe douce 0 → 1 (smoothstep). */
 const ease = (k: number) => k * k * (3 - 2 * k)
 
@@ -48,7 +51,12 @@ export class CameraRig {
   private cineYaw = 0
   private cineYawTarget = 0
   private shakeAmp = 0
+  /** plan large : tout le plateau à l'écran (la grande marée), de 0 à 1 */
+  private wideK = 0
+  private wideTarget = 0
   private readonly shakeOff = new THREE.Vector3()
+  private lastW = 0
+  private lastH = 0
   private readonly el: HTMLElement
   private readonly renderer: THREE.WebGLRenderer
 
@@ -83,12 +91,18 @@ export class CameraRig {
   resize = () => {
     const W = this.el.clientWidth, H = this.el.clientHeight
     if (!W || !H) return
-    this.renderer.setSize(W, H)
+    // (redimensionner le canevas coûte cher : seulement quand sa taille a vraiment changé)
+    if (W !== this.lastW || H !== this.lastH) {
+      this.renderer.setSize(W, H)
+      this.lastW = W
+      this.lastH = H
+    }
     const as = W / H
     const e = ease(this.focusK)
     const zoom = FRAME * this.scale * (1 - e) + this.curZoom * (1 + (this.cineZoom - 1) * ease(this.cineK)) * e
     this.aim()
-    const fr = as < 1 ? zoom * Math.min(1.9, 1.15 / as) : zoom
+    const base = as < 1 ? zoom * Math.min(1.9, 1.15 / as) : zoom
+    const fr = base + (Math.max(base, (WHOLE_W * this.scale) / as, WHOLE_H * this.scale) - base) * ease(this.wideK)
     const { cam } = this
     cam.left = (-fr * as) / 2
     cam.right = (fr * as) / 2
@@ -122,6 +136,8 @@ export class CameraRig {
     this.cineZoomTarget = pt ? zoom : 1
     this.cineYawTarget = pt ? yaw : 0
   }
+  /** Plan large sur le plateau entier, ou retour à la vue habituelle. */
+  wide(on: boolean) { this.wideTarget = on ? 1 : 0 }
   /** Secousse d'impact (amplitude en unités du monde). */
   shake(amount: number) { this.shakeAmp = Math.max(this.shakeAmp, amount) }
 
@@ -153,6 +169,10 @@ export class CameraRig {
     if (Math.abs(this.yawTarget - this.yaw) > 0.0005) {
       this.yaw += (this.yawTarget - this.yaw) * Math.min(1, dt * 7)
       this.aim()
+    }
+    if (this.wideK !== this.wideTarget) {
+      this.wideK = THREE.MathUtils.clamp(this.wideK + Math.sign(this.wideTarget - this.wideK) * dt * 0.9, 0, 1)
+      this.resize()
     }
     // cinéma : tout glisse vite (plans courts), la secousse s'amortit
     const cineMoving = Math.abs(this.cineKTarget - this.cineK) > 0.001 || this.cineK > 0 || Math.abs(this.elev - this.focusElev) > 0.0005 || this.shakeAmp > 0

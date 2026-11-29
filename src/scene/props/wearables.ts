@@ -35,11 +35,35 @@ export const WEARABLES: Record<string, PropDef> = {
 
   plume: {
     cap: 1,
-    build({ kit: { add, black, feather }, mom }, _i, g) {
-      add(new THREE.SphereGeometry(0.1, 14, 10), feather, g, [0, 0.18, 0], null, [0.55, 2.1, 0.18])
-      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.006, 0.55, 5), black)
-      spine.position.y = 0.16
-      g.add(spine)
+    build({ kit: { black, grad }, mom }, _i, g) {
+      // une plume d'oie dessinée à l'encre : un étendard blanc un peu courbé, asymétrique,
+      // la tige au milieu, quelques barbes, et le tuyau nu en bas
+      const L = 0.62
+      const bend = (y: number) => 0.1 * (y / L) ** 2 // la plume se courbe vers l'arrière
+      const vane = new THREE.Shape()
+      vane.moveTo(0, 0.06)
+      vane.bezierCurveTo(0.1, 0.16, 0.1, 0.46, 0.012, L)
+      vane.bezierCurveTo(-0.055, 0.5, -0.068, 0.22, 0, 0.06)
+      const geo = new THREE.ShapeGeometry(vane, 20)
+      const pos = geo.attributes.position
+      for (let k = 0; k < pos.count; k++) pos.setZ(k, bend(pos.getY(k)))
+      geo.computeVertexNormals()
+      const leaf = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, side: THREE.DoubleSide }))
+      leaf.castShadow = true
+      g.add(leaf)
+      // tube d'encre le long d'une suite de points (contour, tige, barbes)
+      const stroke = (pts: THREE.Vector3[], r: number, closed = false) =>
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), pts.length * 3, r, 3, closed), black))
+      stroke(vane.getPoints(24).slice(0, -1).map(v => new THREE.Vector3(v.x, v.y, bend(v.y))), 0.0055, true)
+      stroke([-0.12, 0.06, 0.3, L].map((y, k) => new THREE.Vector3(k === 3 ? 0.012 : 0, y, bend(y))), 0.009)
+      // barbes : de fins traits obliques qui partent de la tige
+      for (let k = 0; k < 6; k++) {
+        const y = 0.14 + k * 0.075
+        const w = Math.sin((y / L) * Math.PI) * 0.75
+        ;[[0.08 * w, 0.06], [-0.05 * w, 0.05]].forEach(([dx, dy]) =>
+          stroke([new THREE.Vector3(0, y, bend(y)), new THREE.Vector3(dx, y + dy, bend(y + dy))], 0.0035))
+      }
+      g.scale.setScalar(1.15)
       g.position.set(0.3, 1.4, 0.6)
       return { obj: g, parent: mom.root, water: false }
     },

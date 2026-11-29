@@ -65,7 +65,12 @@ export function createMother(kit: Kit, otters: Otters, scene: THREE.Scene) {
     // avec le jumeau, le premier bébé se décale ; la mère serre ses petits dans ses pattes
     pup.g.position.z += ((props.jumeau?.length ? 0.2 : 0) - pup.g.position.z) * Math.min(1, dt * 4)
     hug += ((pup.g.visible ? 1 : 0) - hug) * Math.min(1, dt * 4)
-    rig.paws.forEach((a, i) => { a.rotation.x = (i ? 1 : -1) * (0.9 + 0.55 * hug) })
+    // quand elle jongle, chaque patte lance à son tour (un petit coup vers le haut)
+    const juggling = !!props.galet?.length
+    rig.paws.forEach((a, i) => {
+      a.rotation.x = (i ? 1 : -1) * (0.9 + 0.55 * hug)
+      a.rotation.z = 1.25 + (juggling ? Math.max(0, Math.sin((t / 750 + i * 0.5) * Math.PI * 2)) * 0.18 : 0)
+    })
     favPebble.position.set(0.1 - 0.42 * hug, 0.06, 0)
     // quand elle jongle, son galet préféré fait partie du lot
     favPebble.visible = !props.galet?.length

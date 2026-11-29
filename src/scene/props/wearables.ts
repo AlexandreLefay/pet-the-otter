@@ -6,6 +6,11 @@ import type { PropDef } from './types'
 // écharpe, couronne d'algues, collier, monocle, cape, la plume qui la chatouille, les galets
 // qu'elle jongle et la berceuse au-dessus des bébés.
 
+// position d'une patte avant (le coussinet), dans le repère du corps de la mère
+const pawA = new THREE.Vector3(), pawB = new THREE.Vector3()
+const pawPoint = (arm: THREE.Object3D, body: THREE.Object3D, out: THREE.Vector3) =>
+  body.worldToLocal(arm.localToWorld(out.set(0, 0.24, 0)))
+
 export const WEARABLES: Record<string, PropDef> = {
   noeud: {
     cap: 1,
@@ -64,12 +69,21 @@ export const WEARABLES: Record<string, PropDef> = {
       g.position.set(0.2, 0.7, 0)
       return { obj: g, parent: mom.body, water: false }
     },
-    animate({ props }, pr, t) {
-      // elle jongle au-dessus de son ventre (le bébé dort plus haut, sur la poitrine) :
-      // chaque galet monte en arc d'une patte à l'autre, puis redescend
+    animate({ props, mom }, pr, t) {
+      // elle jongle juste au-dessus de ses pattes (et du bébé qu'elle serre) : chaque galet
+      // monte en arc d'une patte à l'autre, puis revient plus bas, comme une « douche » de jongleur
       const n = props.galet.length
-      const a = ((t / 1500 + pr.i / n) % 1) * Math.PI * 2
-      pr.obj.position.set(-0.3 + Math.cos(a) * 0.2, 0.62 + Math.max(0, Math.sin(a)) * 0.85, Math.cos(a) * 0.18)
+      const ph = (t / 1500 + pr.i / n) % 1
+      pawPoint(mom.paws[0], mom.body, pawA)
+      pawPoint(mom.paws[1], mom.body, pawB)
+      const high = ph < 0.5
+      const u = high ? ph * 2 : (ph - 0.5) * 2
+      const [from, to] = high ? [pawA, pawB] : [pawB, pawA]
+      pr.obj.position.lerpVectors(from, to, u)
+      // assez haut pour passer au-dessus du bébé, un peu plus écarté que les pattes
+      pr.obj.position.y += 0.32 + Math.sin(u * Math.PI) * (high ? 0.5 : 0.08)
+      pr.obj.position.z *= 1.5
+      const a = ph * Math.PI * 2
       pr.obj.rotation.set(a * 1.5, a, a * 2)
     },
   },

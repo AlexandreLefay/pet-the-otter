@@ -4,10 +4,15 @@ import { audioOut, sound } from './sound'
 //   - l'eau qui clapote (un bruit sourd qui va et vient) et un souffle de vent léger ;
 //   - de temps en temps, une loutre qui couine, une mouette au loin, une goutte qui tombe ;
 //   - aux commandes du biplan, le ronron du moteur et le vent de la vitesse.
-// Elle démarre au premier geste du joueur (règle des navigateurs) et se tait avec le bouton muet.
+// Elle ne joue qu'en vol (en vue du dessus, seuls les sons du jeu restent) et se tait avec le
+// bouton muet.
 
 let started = false
+/** l'ambiance est voulue (on vole) : si le son était coupé, elle démarre quand on le remet */
+let wanted = false
 let timers: number[] = []
+/** le fond (eau, vent) : on le fait taire en douceur en quittant le vol */
+let bed: { gain: GainNode; sources: AudioScheduledSourceNode[] } | null = null
 let engine: { gain: GainNode; motor: OscillatorNode; wind: GainNode; stop: () => void } | null = null
 
 /** Un tampon de bruit (blanc, ou « brun » : plus doux, plus grave) qu'on joue en boucle. */
@@ -75,11 +80,17 @@ function chirp(ctx: AudioContext, out: AudioNode, type: OscillatorType, from: nu
 export const ambience = {
   /** Lance l'ambiance (au premier geste ; sans effet si elle tourne déjà ou si le son est coupé). */
   start() {
+    wanted = true
     if (started) return
     const a = audioOut()
     if (!a) return
     started = true
-    const { ctx, out } = a
+    const ctx = a.ctx
+    // tout le fond passe par un gain qui monte en douceur (et redescend à l'arrêt)
+    const out = ctx.createGain()
+    out.gain.setValueAtTime(0.0001, ctx.currentTime)
+    out.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 1.5)
+    out.connect(a.out)
     // l'eau qui clapote : bruit brun, filtré grave, qui monte et descend doucement
     const water = noise(ctx, true)
     const wf = ctx.createBiquadFilter()
@@ -102,6 +113,7 @@ export const ambience = {
     lfo(ctx, 0.05, 0.004, bg.gain)
     wind.connect(bf).connect(bg).connect(out)
     wind.start()
+    bed = { gain: out, sources: [water, wind] }
     // une loutre qui couine : deux petits cris aigus
     every(9, 22, (c, o) => {
       const f = 1100 + Math.random() * 500
@@ -172,12 +184,23 @@ export const ambience = {
   },
 
   stop() {
+    wanted = false
+    started = false
     timers.forEach(clearTimeout)
     timers = []
     ambience.engine(false)
+    if (bed) {
+      const { gain, sources } = bed
+      const t = gain.context.currentTime
+      gain.gain.cancelScheduledValues(t)
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.8)
+      sources.forEach(s => s.stop(t + 0.9))
+      bed = null
+    }
   },
 }
 
 // le bouton muet coupe tout (le contexte est suspendu) ; si l'ambiance n'avait pas pu démarrer
-// parce que le son était coupé, elle démarre quand on le remet
-sound.subscribe(m => { if (!m) ambience.start() })
+// en vol parce que le son était coupé, elle démarre quand on le remet
+sound.subscribe(m => { if (!m && wanted) ambience.start() })

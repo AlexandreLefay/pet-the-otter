@@ -28,6 +28,8 @@ export function FlightHud() {
   // Échap : on rend les commandes ; le moteur ronronne pendant le vol (plus fort avec Maj)
   useEffect(() => {
     if (!flying) return
+    // en vol seulement : l'ambiance du plateau et le moteur
+    ambience.start()
     ambience.engine(true)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') land()
@@ -38,7 +40,7 @@ export function FlightHud() {
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keyup', onKey)
-      ambience.engine(false)
+      ambience.stop()
     }
   }, [flying])
   if (!flying) return null

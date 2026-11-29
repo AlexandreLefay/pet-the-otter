@@ -16,7 +16,7 @@ l'onglet est caché ou fermé ; export / import par code `LOUTRE-…` dans le me
 - `src/game/facts.ts` — le carnet : 51 vrais faits sur les loutres (texte + une affirmation vraie et une fausse, tirées au hasard au quiz) ; débloqués au premier achat lié (`item`), au fil du jeu (« Le saviez-vous ? ») et par le quiz vrai/faux (bonne réponse ≈ 45 s de revenu). Vérifier l'exactitude avant d'en ajouter
 - `src/game/presence.ts` — compteur « N loutres en ligne » (Firebase Realtime Database, projet `pet-the-otter`, offre gratuite Spark, 100 connexions max) ; configuré le 29/11 ; règles dans `database.rules.json`, mise en place dans `docs/joueurs-en-ligne.md`
 - `src/game/sound.ts` — sons synthétisés (Web Audio) : caresse, achat, succès, chapitre ; bouton muet (`loutre-muted`)
-- `src/game/ambience.ts` — ambiance sonore discrète, synthétisée : clapotis, vent, couinements de loutre, mouette au loin, gouttes ; moteur du biplan en vol (`ambience.engine`) ; démarre au premier geste (App.tsx), se tait avec le bouton muet
+- `src/game/ambience.ts` — ambiance sonore discrète, synthétisée : clapotis, vent, couinements de loutre, mouette au loin, gouttes ; moteur du biplan (`ambience.engine`) ; uniquement en vol (démarrée et arrêtée par FlightHud) : en vue du dessus, seuls les sons du jeu (demande d'Alexandre) ; se tait avec le bouton muet
 - `src/game/store.ts` — état + boucle : caresse, achat, revenu passif (tick 100 ms), humeur (−7/s, ≥80 → ×2), succès, notifications, sauvegarde 2 s
 - `src/scene/` — la scène three.js, un module par sujet (plan détaillé en tête de `otterScene.ts`) :
   - `otterScene.ts` — assemblage et boucle ; API `sync(owned)`, `setVenue`, `spinRoulette`, `rollDice`, `setCards`, `rotate`, `dispose` (appelée par SceneView)

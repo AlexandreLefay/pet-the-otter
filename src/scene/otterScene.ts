@@ -1320,13 +1320,26 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         plane.add(prop)
         add(new THREE.BoxGeometry(0.03, 0.85, 0.08), black, prop, [0, 0, 0], null, null, false)
         add(new THREE.SphereGeometry(0.07, 10, 8), trim, prop, [0.02, 0, 0])
-        // la pilote : une tête de loutre avec ses lunettes d'aviatrice, une écharpe au vent
+        // le poste de pilotage, ouvert, derrière les ailes : vu d'en haut, la pilote n'est
+        // plus cachée par l'aile supérieure
+        const pit = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 20), black)
+        pit.rotation.x = Math.PI / 2
+        pit.position.set(-0.5, 0.25, 0)
+        plane.add(pit)
+        add(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 16), tone(0x2a2826), plane, [-0.5, 0.24, 0], null, null, false)
+        // la pilote : épaules dans le poste, tête de loutre tournée vers l'avant, lunettes d'aviatrice
+        add(new THREE.SphereGeometry(0.2, 14, 10), tone(MOM_LOOK.fur), plane, [-0.5, 0.3, 0], null, [1, 0.6, 1.15])
         const pilot = makeHead(plane, { ...MOM_LOOK, eyes: 'open' }, 77, true)
-        pilot.position.set(-0.1, 0.36, 0)
-        pilot.scale.setScalar(0.62)
+        pilot.position.set(-0.48, 0.56, 0)
+        pilot.rotation.y = Math.PI / 2
+        pilot.scale.setScalar(0.66)
         ;[-1, 1].forEach(sd => add(ringGeo, black, pilot, [sd * 0.125, 0.06, 0.3], null, [1.9, 1.9, 1], false))
         add(new THREE.BoxGeometry(0.46, 0.04, 0.04), black, pilot, [0, 0.1, 0.2], null, null, false)
-        const scarf = add(new THREE.BoxGeometry(0.5, 0.05, 0.12), tone(0xd6d1c6), plane, [-0.42, 0.28, 0.12])
+        // l'écharpe flotte derrière elle
+        const scarf = new THREE.Group()
+        scarf.position.set(-0.6, 0.42, 0)
+        plane.add(scarf)
+        add(new THREE.BoxGeometry(0.6, 0.04, 0.12), tone(0xd6d1c6), scarf, [-0.3, 0, 0.06])
         // la banderole : deux faces (texte lisible des deux côtés), qui ondulent
         const cv = document.createElement('canvas')
         cv.width = 640
@@ -1363,10 +1376,11 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         rope.rotation.z = Math.PI / 2
         rope.position.set(-1.55, 0, 0)
         plane.add(rope)
-        plane.scale.setScalar(0.9)
+        plane.scale.setScalar(1.05)
         g.userData.plane = plane
         g.userData.prop = prop
         g.userData.scarf = scarf
+        g.userData.pilot = pilot
         g.userData.banner = bannerGeo
         g.userData.base = bannerGeo.attributes.position.array.slice()
         return { obj: g, parent: scene, water: false }
@@ -1662,7 +1676,81 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     return tex
   }
   let seatStart = 0
+  // ——— le voyage des bateaux en papier. Avec la cascade, chacun descend la rivière (ou, sans
+  // rivière, apparaît au fond de la mare), fait un tour de mare, file vers le ruisseau, tombe
+  // de la chute d'eau, puis revient par la rivière. Sans cascade, ils tournent dans la mare.
+  let boatOwned: Record<string, number> = {}
+  let boatRoute: { key: string; curve: THREE.CatmullRomCurve3; len: number } | null = null
+  const BOAT_SPEED = 0.55 // unités par seconde
+  const routeFor = () => {
+    const hasRiver = (boatOwned.riviere || 0) > 0
+    const key = `${G.toFixed(3)}|${hasRiver}`
+    if (boatRoute?.key === key) return boatRoute
+    const pts: THREE.Vector3[] = []
+    const ellipse = (a: number) => new THREE.Vector3(Math.cos(a) * 2.5 * G, 0, Math.sin(a) * 1.75 * G)
+    // départ : le haut de la rivière, ou le fond de la mare
+    let a0: number
+    if (hasRiver) {
+      ;[[-8.25, -5.4], [-7.2, -4.85], [-6.0, -4.2], [-4.7, -3.3], [-3.4, -2.5], [-2.4, -1.75]].forEach(([x, z]) => pts.push(new THREE.Vector3(x * G, 0, z * G)))
+      a0 = Math.atan2(-1.75 / 1.75, -2.4 / 2.5)
+    } else a0 = -Math.PI / 2 - 0.6
+    // un tour et demi de mare, dans le sens de la montre vu d'en haut
+    const a1 = Math.atan2(0.6 / 1.75, 2.4 / 2.5) + Math.PI * 2
+    let end = a1
+    while (end - a0 < Math.PI * 2.2) end += Math.PI * 2
+    while (end - a0 > Math.PI * 4.2) end -= Math.PI * 2
+    const n = Math.ceil((end - a0) / 0.35)
+    for (let k = hasRiver ? 1 : 0; k <= n; k++) pts.push(ellipse(a0 + ((end - a0) * k) / n))
+    // puis le ruisseau jusqu'au bord du plateau
+    ;[[3.6, 1.15], [4.8, 1.8], [6.0, 2.7], [6.9, 3.6], [7.7, 4.25], [8.25, 4.6]].forEach(([x, z]) => pts.push(new THREE.Vector3(x * G, 0, z * G)))
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal')
+    boatRoute = { key, curve, len: curve.getLength() }
+    return boatRoute
+  }
+  const bp = new THREE.Vector3(), bt = new THREE.Vector3()
+  const boatStep = (pr: Prop, t: number) => {
+    const o = pr.obj
+    const bob = Math.sin(t / 600 + pr.i) * 0.02
+    if (!(boatOwned.cascade || 0)) {
+      // les bateaux font le tour de la mare, chacun à son rythme
+      const a = t / (14000 + pr.i * 3000) + pr.i * 2.1
+      const rx = (2.4 + (pr.i % 3) * 0.3) * G, rz = (1.6 + (pr.i % 3) * 0.2) * G
+      o.position.set(Math.cos(a) * rx, 0.02 + bob, Math.sin(a) * rz)
+      o.rotation.set(Math.sin(t / 700 + pr.i) * 0.08, -a - Math.PI / 2, Math.sin(t / 900) * 0.06)
+      o.scale.setScalar(1)
+      o.visible = true
+      return
+    }
+    const r = routeFor()
+    const travel = (r.len / BOAT_SPEED) * 1000, fallMs = 1800, pause = 2500
+    const cycle = travel + fallMs + pause
+    const count = Math.max(1, Math.min(CAP.bateau, boatOwned.bateau || 0))
+    const local = (t + (pr.i / count) * cycle + pr.i * 977) % cycle
+    // un léger décalage de côté, pour qu'ils ne suivent pas tous exactement la même ligne
+    const side = ((pr.i % 3) - 1) * 0.22
+    if (local < travel) {
+      const u = local / travel
+      r.curve.getPointAt(u, bp)
+      r.curve.getTangentAt(u, bt)
+      o.position.set(bp.x - bt.z * side, 0.02 + bob, bp.z + bt.x * side)
+      o.rotation.set(Math.sin(t / 700 + pr.i) * 0.08, Math.atan2(-bt.z, bt.x), Math.sin(t / 900) * 0.06)
+      // il apparaît en douceur, en haut de la rivière ou au fond de la mare
+      o.scale.setScalar(Math.min(1, local / 900))
+      o.visible = true
+    } else if (local < travel + fallMs) {
+      // la chute : il bascule par-dessus le bord et tombe le long de la cascade
+      const k = (local - travel) / fallMs
+      r.curve.getPointAt(1, bp)
+      r.curve.getTangentAt(1, bt)
+      const fwd = 0.25 + k * 0.35
+      o.position.set(bp.x + bt.x * fwd, 0.02 - k * k * 9, bp.z + bt.z * fwd)
+      o.rotation.set(k * 2.4, Math.atan2(-bt.z, bt.x), -k * 3.2)
+      o.scale.setScalar(1 - k * 0.3)
+      o.visible = true
+    } else o.visible = false
+  }
   const syncProps = (owned: Record<string, number>, animate: boolean) => {
+    boatOwned = owned
     gTarget = growthFor(owned)
     if (!animate) { G = gTarget; applyGrowth() }
     for (const kind of Object.keys(CAP)) {
@@ -1771,6 +1859,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   // ——— boucle
   const gUp = new THREE.Vector3(), gFwd = new THREE.Vector3(), gq = new THREE.Quaternion(), gp = new THREE.Vector3()
   /** Oriente une tête : face à nous, légèrement inclinée vers le ciel et vers l'avant. */
+  const pilotQ = new THREE.Quaternion(), pilotE = new THREE.Euler()
   const gaze = (h: THREE.Object3D) => {
     h.parent!.getWorldQuaternion(gq)
     gUp.set(0, 1, 0).applyQuaternion(gq)
@@ -1846,11 +1935,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
             break
           }
           case 'bateau': {
-            // les bateaux font le tour de la mare, chacun à son rythme
-            const a = t / (14000 + pr.i * 3000) + pr.i * 2.1
-            const rx = (2.4 + (pr.i % 3) * 0.3) * G, rz = (1.6 + (pr.i % 3) * 0.2) * G
-            pr.obj.position.set(Math.cos(a) * rx, 0.02 + Math.sin(t / 600 + pr.i) * 0.02, Math.sin(a) * rz)
-            pr.obj.rotation.set(Math.sin(t / 700 + pr.i) * 0.08, -a - Math.PI / 2, Math.sin(t / 900) * 0.06)
+            boatStep(pr, t)
             break
           }
           case 'cape': {
@@ -1923,6 +2008,12 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
             plane.rotateX(-0.28) // inclinaison vers l'intérieur du virage
             ;(pr.obj.userData.prop as THREE.Object3D).rotation.x = t / 25
             ;(pr.obj.userData.scarf as THREE.Object3D).rotation.y = Math.sin(t / 90) * 0.3
+            // la pilote regarde devant elle, la tête à moitié tournée vers nous pour faire coucou
+            const pilot = pr.obj.userData.pilot as THREE.Object3D
+            pr.obj.updateMatrixWorld(true)
+            gaze(pilot)
+            pilotQ.setFromEuler(pilotE.set(0, Math.PI / 2, 0))
+            pilot.quaternion.slerp(pilotQ, 0.45)
             // la banderole ondule
             const geo = pr.obj.userData.banner as THREE.PlaneGeometry
             const base = pr.obj.userData.base as Float32Array

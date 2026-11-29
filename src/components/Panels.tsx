@@ -73,6 +73,7 @@ function ShopItems({ category }: { category: Category }) {
         const seen = isSeen(u, { galets, owned })
         const full = maxed(u, owned)
         const locked = blocked(u, owned)
+        const needed = locked ? UPGRADES.find(x => x.id === u.requires)?.name.toLowerCase() : ''
         const early = tooEarly(u, marees)
         const can = seen && !full && !locked && !early && galets >= c
         const n = count(owned, u.id)
@@ -84,7 +85,7 @@ function ShopItems({ category }: { category: Category }) {
             <div className="card__cost">
               {early
                 ? `après ${u.minMarees} grande${(u.minMarees ?? 0) > 1 ? 's' : ''} marée${(u.minMarees ?? 0) > 1 ? 's' : ''}`
-                : full ? 'adopté' : locked ? 'il faut d’abord le bébé' : `${fmt(c)} galets`}
+                : full ? 'adopté' : locked ? `il faut d’abord : ${needed}` : `${fmt(c)} galets`}
             </div>
           </button>
         )

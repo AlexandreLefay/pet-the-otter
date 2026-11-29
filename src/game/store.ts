@@ -88,8 +88,8 @@ interface GameState extends SavedState {
   closeEnding: () => void
   /** l'écran de fin est affiché */
   ending: boolean
-  /** assis à la table de blackjack (non sauvegardé) */
-  atTable: boolean
+  /** lieu regardé : le plateau, l'entrée du casino ou une de ses tables (non sauvegardé) */
+  venue: 'none' | 'casino' | 'blackjack' | 'roulette' | 'chohan'
   /** cartes visibles sur la table (le panneau de jeu les publie, la scène les pose) */
   tableCards: { dealer: { rank: string; suit: string; hidden?: boolean }[]; player: { rank: string; suit: string }[] }
   /** quiz vrai / faux en cours (non sauvegardé) */
@@ -147,6 +147,8 @@ function sanitize(raw: unknown): SavedState {
   if (o.owned && typeof o.owned === 'object') {
     for (const [k, v] of Object.entries(o.owned as Record<string, unknown>)) if (num(v) > 0) owned[k] = Math.floor(num(v))
   }
+  // la table de blackjack s'installe désormais dans le casino : offert aux anciennes parties qui l'ont
+  if (owned.blackjack && !owned.casino) owned.casino = 1
   return {
     galets: num(o.galets),
     totalGalets: num(o.totalGalets),
@@ -226,7 +228,7 @@ export const useGame = create<GameState>((set, get) => ({
   gains: [],
   petTick: 0,
   ending: false,
-  atTable: false,
+  venue: 'none',
   tableCards: { dealer: [], player: [] },
   quiz: null,
 
@@ -312,7 +314,7 @@ export const useGame = create<GameState>((set, get) => ({
     } catch {
       /* rien */
     }
-    set({ galets: 0, totalGalets: 0, caresses: 0, owned: {}, unlocked: [], chapters: [], perles: 0, marees: 0, blessings: [], skills: [], pending: null, finished: false, stats: { ...EMPTY_STATS }, facts: [], quiz: null, ending: false, humeur: 0, gains: [], toast: null })
+    set({ galets: 0, totalGalets: 0, caresses: 0, owned: {}, unlocked: [], chapters: [], perles: 0, marees: 0, blessings: [], skills: [], pending: null, finished: false, stats: { ...EMPTY_STATS }, facts: [], quiz: null, ending: false, venue: 'none', humeur: 0, gains: [], toast: null })
   },
 
   tide: () => {

@@ -119,7 +119,7 @@ export function OnlineCount() {
   return (
     <div className="online" title="joueurs connectés en ce moment">
       <span className="online__dot" />
-      {n} loutre{n > 1 ? 's' : ''} en ligne
+      {n}<span className="online__word"> loutre{n > 1 ? 's' : ''}</span> en ligne
     </div>
   )
 }

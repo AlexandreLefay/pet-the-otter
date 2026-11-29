@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { createOtterScene } from '../scene/otterScene'
 import { useGame } from '../game/store'
 import { hideBoot } from '../boot'
+import { gameBus } from './casinoBus'
 
 export function SceneView() {
   const ref = useRef<HTMLDivElement>(null)
@@ -12,17 +13,20 @@ export function SceneView() {
     const s = createOtterScene(el, {
       onPet: (x, y) => useGame.getState().pet(x, y),
       onReady: hideBoot,
-      // clic sur la table de blackjack : on s'assoit (la scène zoome, la partie s'ouvre)
-      onTable: () => useGame.setState({ atTable: true }),
+      // clic sur le casino, puis sur une de ses tables : la scène zoome, le panneau s'ouvre
+      onVenue: v => useGame.setState({ venue: v }),
     })
     scene.current = s
     // la scène affiche ce qui a été acheté
     s.sync(useGame.getState().owned)
     const unsub = useGame.subscribe((st, prev) => {
       if (st.owned !== prev.owned) s.sync(st.owned)
-      if (st.atTable !== prev.atTable) s.setTable(st.atTable)
+      if (st.venue !== prev.venue) s.setVenue(st.venue)
       if (st.tableCards !== prev.tableCards) s.setCards(st.tableCards.dealer, st.tableCards.player)
     })
+    // les jeux du casino animent la scène (roulette, dés)
+    gameBus.spin = n => s.spinRoulette(n)
+    gameBus.roll = (a, b) => s.rollDice(a, b)
     // Q / E (ou A / E sur clavier AZERTY) : tourner la vue
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
@@ -34,6 +38,7 @@ export function SceneView() {
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
+      gameBus.spin = gameBus.roll = undefined
       unsub()
       s.dispose()
       scene.current = null

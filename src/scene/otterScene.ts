@@ -12,9 +12,13 @@ export interface OtterSceneOptions {
   onPet?: (x: number, y: number) => void
   /** appelé une fois, après la première image dessinée */
   onReady?: () => void
-  /** clic sur la table de blackjack */
-  onTable?: () => void
+  /** clic sur le casino (dehors) ou sur une de ses tables (dedans) */
+  onVenue?: (v: Venue) => void
 }
+
+/** Où regarde la caméra : le plateau, l'entrée du casino, ou une de ses tables. */
+export type Venue = 'none' | 'casino' | 'blackjack' | 'roulette' | 'chohan'
+
 
 type V3 = [number, number, number]
 
@@ -24,11 +28,13 @@ const INK = 0x1b1a18
 export const OTTER_HOVER_ATTR = 'data-otter-hover'
 const PET_THROTTLE_MS = 140
 
-export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: OtterSceneOptions = {}) {
+export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: OtterSceneOptions = {}) {
   let raf = 0
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true })
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))
+  // téléphones et tablettes : résolution et ombres réduites, pour rester fluide
+  const lowPower = window.matchMedia('(pointer: coarse)').matches
+  renderer.setPixelRatio(Math.min(lowPower ? 1.5 : 2, window.devicePixelRatio || 1))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.domElement.style.display = 'block'
@@ -49,12 +55,14 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
   const camDir = new THREE.Vector3()
   const camEye = new THREE.Vector3()
   // zoom sur la table de blackjack : 0 = vue du plateau, 1 = cadré sur la table
-  let focusK = 0, focusTarget = 0
+  let focusK = 0, focusTarget = 0, focusZoom = 5.4, curZoom = 5.4
   const focusPt = new THREE.Vector3()
+  // point et zoom effectivement cadrés : ils glissent vers focusPt / focusZoom (d'un lieu à l'autre)
+  const curPt = new THREE.Vector3()
   const aimCam = () => {
     camEye.set(Math.cos(ELEVATION) * Math.sin(yaw), Math.sin(ELEVATION), Math.cos(ELEVATION) * Math.cos(yaw))
     const e = focusK * focusK * (3 - 2 * focusK)
-    const tx = Math.sin(yaw) * AIM * G * (1 - e) + focusPt.x * e, tz = Math.cos(yaw) * AIM * G * (1 - e) + focusPt.z * e
+    const tx = Math.sin(yaw) * AIM * G * (1 - e) + curPt.x * e, tz = Math.cos(yaw) * AIM * G * (1 - e) + curPt.z * e
     cam.position.set(tx + camEye.x * 30, camEye.y * 30, tz + camEye.z * 30)
     cam.lookAt(tx, 0, tz)
     // direction vers laquelle les têtes se tournent (un peu au-dessus de la caméra)
@@ -69,7 +77,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
     // Sur écran étroit (mobile) on élargit le cadrage pour garder toute la flaque.
     // la caméra recule au même rythme que le plateau grandit : il reste entier à l'écran
     const e = focusK * focusK * (3 - 2 * focusK)
-    const zoom = FR * G * (1 - e) + 5.4 * e
+    const zoom = FR * G * (1 - e) + curZoom * e
     aimCam()
     const fr = as < 1 ? zoom * Math.min(1.9, 1.15 / as) : zoom
     cam.left = (-fr * as) / 2
@@ -101,7 +109,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
   const sun = new THREE.DirectionalLight(0xffffff, 1.9)
   sun.position.set(-8, 13, -1)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048)
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 })
   sun.shadow.bias = -0.0005
   scene.add(sun)
@@ -271,13 +279,15 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
 
   // ——— décor d'ambiance (gratuit) : le plateau n'est jamais vide
   // Tout est placé en dehors de la mare (ellipse 3,4 × 2,6) et s'écarte quand elle grandit.
+  // le casino occupe le fond du plateau : le décor d'ambiance l'évite
+  const CASINO_AT: [number, number] = [-1.5, -5.2]
   const outsidePond = (x: number, z: number, margin = 0.5) => (x / (3.4 + margin)) ** 2 + (z / (2.6 + margin)) ** 2 > 1
   const rAmb = seeded(321)
   const spot = (rMin: number, rMax: number, margin = 0.5): [number, number] => {
     for (let k = 0; k < 40; k++) {
       const a = rAmb() * Math.PI * 2, r = rMin + rAmb() * (rMax - rMin)
       const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.85
-      if (outsidePond(x, z, margin) && Math.abs(x) < 7.6 && Math.abs(z) < 7.6) return [x, z]
+      if (outsidePond(x, z, margin) && Math.abs(x) < 7.6 && Math.abs(z) < 7.6 && Math.hypot(x - CASINO_AT[0], z - CASINO_AT[1]) > 3.3) return [x, z]
     }
     return [6.5, 0]
   }
@@ -622,7 +632,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
   type Prop = { obj: THREE.Object3D; born: number; y0: number; splash: boolean; water: boolean; i: number }
   const props: Record<string, Prop[]> = {}
   let clock = 0 // ms, mis à jour par la boucle
-  const CAP: Record<string, number> = { rocher: 12, nenuphar: 12, galet: 3, amie: 24, plume: 1, riviere: 1, noeud: 1, lunettes: 1, cousin: 1, echarpe: 1, couronne: 1, collier: 1, bateau: 6, parasol: 6, cascade: 1, avion: 1, blackjack: 1, phare: 1, jumeau: 1, grandmere: 1, sainte: 1, berceuse: 1, cape: 1, monocle: 1, moulin: 1, arcenciel: 1, voisins: 1 }
+  const CAP: Record<string, number> = { rocher: 12, nenuphar: 12, galet: 3, amie: 24, plume: 1, riviere: 1, noeud: 1, lunettes: 1, cousin: 1, echarpe: 1, couronne: 1, collier: 1, bateau: 6, parasol: 6, cascade: 1, avion: 1, casino: 1, blackjack: 1, roulette: 1, chohan: 1, phare: 1, jumeau: 1, grandmere: 1, sainte: 1, berceuse: 1, cape: 1, monocle: 1, moulin: 1, arcenciel: 1, voisins: 1 }
 
   // ——— la bande : la première amie tient la patte de la mère ; les autres forment de petits
   // groupes (2 à 4) qui dérivent chacun à leur rythme autour d'elle, sans ordre précis
@@ -702,7 +712,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
       pr.obj.position.z = st.z
     })
   }
-  const PARASOLS: [number, number][] = [[-3.7, -1.9], [3.5, 2.1], [-5.6, 2.4], [5.2, -2.6], [0.6, -4.6], [-1.2, 4.4]]
+  const PARASOLS: [number, number][] = [[-3.7, -1.9], [3.5, 2.1], [-5.6, 2.4], [5.2, -2.6], [2.2, 5.8], [-1.2, 4.4]]
   const paperMat = toon(0xffffff), shellMat = toon(0xefe9dd), algaeMat = toon(0xb9b4aa)
   // bateau en papier : coque trapézoïdale et voile triangulaire, extrudées
   const boatShape = new THREE.Shape([new THREE.Vector2(-0.32, 0.1), new THREE.Vector2(0.32, 0.1), new THREE.Vector2(0.2, -0.04), new THREE.Vector2(-0.2, -0.04)])
@@ -713,8 +723,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
   sailGeo.translate(0, 0, -0.01)
   const noteMat = () => new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0 })
   // rochers « embauchés », au bord de la flaque
-  const ROCKS: [number, number, number][] = [[-4.3, 0.7, 0.42], [4.5, -0.5, 0.36], [-1.4, -3.1, 0.3], [2.6, 2.8, 0.34],
-    [-6.6, -1.8, 0.5], [6.4, 1.6, 0.46], [-3.2, 4.6, 0.38], [3.6, -4.2, 0.4], [-7.6, 1.6, 0.34], [7.4, -2.8, 0.36], [0.8, 6.2, 0.42], [-0.6, -6.4, 0.44]]
+  const ROCKS: [number, number, number][] = [[-4.3, 0.7, 0.42], [4.5, -0.5, 0.36], [1.6, -3.4, 0.3], [2.6, 2.8, 0.34],
+    [-6.6, -1.8, 0.5], [6.4, 1.6, 0.46], [-3.2, 4.6, 0.38], [7.0, -5.8, 0.4], [-7.6, 1.6, 0.34], [7.4, -2.8, 0.36], [0.8, 6.2, 0.42], [5.6, -6.0, 0.44]]
   // nénuphars, sur l'eau
   const PADS: [number, number][] = [[2.3, 0.9], [-2.5, -0.3], [0.9, -1.8], [-1.1, 1.7], [2.7, -1.1], [-2.1, 1.1], [1.6, 1.9], [-1.7, -1.6], [2.9, 0.1], [-2.9, 0.6], [0.2, 2.2], [0.4, -2.2]]
   const padMat = toon(0xedeae3)
@@ -969,6 +979,161 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
         spreadAdd(g)
         return { obj: g, parent: scene, water: false }
       }
+      case 'casino': {
+        // un casino façon temple japonais : plancher en planches, piliers sombres, cloisons
+        // shoji au fond et sur les côtés, façade ouverte, toit à deux pans relevés, lanternes
+        const dark = tone(0x4e4a45), plank = tone(0xc9c1b4), paper = tone(0xf6f2ea), roofMat = tone(0x6f6a62)
+        const W = 5, D = 3.6
+        add(new THREE.BoxGeometry(W + 0.4, 0.3, D + 0.4), tone(0x8f8a83), g, [0, 0.15, 0])
+        add(new THREE.BoxGeometry(W, 0.06, D), plank, g, [0, 0.33, 0])
+        for (let k = 1; k < 10; k++) {
+          const line = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.005, D), black)
+          line.position.set(-W / 2 + (k * W) / 10, 0.365, 0)
+          g.add(line)
+        }
+        // marches devant l'entrée
+        ;[0, 1].forEach(k => add(new THREE.BoxGeometry(1.6 - k * 0.3, 0.1, 0.35), plank, g, [0, 0.05 + k * 0.1, D / 2 + 0.55 - k * 0.3]))
+        // piliers
+        ;[[-W / 2, D / 2], [W / 2, D / 2], [-W / 2, -D / 2], [W / 2, -D / 2], [-0.85, D / 2], [0.85, D / 2]].forEach(([x, z]) =>
+          add(new THREE.BoxGeometry(0.16, 2.1, 0.16), dark, g, [x, 1.4, z]))
+        // cloisons shoji : papier clair et quadrillage d'encre (fond et côtés, façade ouverte)
+        const shoji = (w: number, x: number, z: number, ry: number) => {
+          const panel = new THREE.Group()
+          panel.position.set(x, 1.4, z)
+          panel.rotation.y = ry
+          g.add(panel)
+          add(new THREE.BoxGeometry(w, 2.0, 0.05), paper, panel, [0, 0, 0])
+          for (let k = 1; k < Math.round(w / 0.42); k++) {
+            const v = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.0, 0.06), dark)
+            v.position.x = -w / 2 + (k * w) / Math.round(w / 0.42)
+            panel.add(v)
+          }
+          ;[-0.5, 0.15, 0.75].forEach(y => { const hz = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, 0.06), dark); hz.position.y = y; panel.add(hz) })
+        }
+        shoji(W, 0, -D / 2, 0)
+        shoji(D, -W / 2, 0, Math.PI / 2)
+        shoji(D, W / 2, 0, Math.PI / 2)
+        // poutre et enseigne au-dessus de l'entrée
+        add(new THREE.BoxGeometry(W + 0.3, 0.18, 0.2), dark, g, [0, 2.5, D / 2])
+        const signCv = document.createElement('canvas')
+        signCv.width = 256; signCv.height = 96
+        const sx = signCv.getContext('2d')!
+        const signTex = new THREE.CanvasTexture(signCv)
+        signTex.colorSpace = THREE.SRGBColorSpace
+        const paintSign = () => {
+          sx.fillStyle = '#f6f2ea'; sx.fillRect(0, 0, 256, 96)
+          sx.strokeStyle = '#1b1a18'; sx.lineWidth = 6; sx.strokeRect(3, 3, 250, 90)
+          sx.fillStyle = '#1b1a18'; sx.font = '700 52px serif'; sx.textAlign = 'center'; sx.textBaseline = 'middle'
+          sx.fillText('カジノ', 128, 50)
+          signTex.needsUpdate = true
+        }
+        paintSign()
+        document.fonts?.ready.then(paintSign)
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.45), new THREE.MeshBasicMaterial({ map: signTex }))
+        sign.position.set(0, 2.85, D / 2 + 0.12)
+        g.add(sign)
+        // noren : rideau à fentes sous la poutre de l'entrée
+        const lid: THREE.Object3D[] = [] // toit et rideau : masqués quand on entre, pour voir les tables
+        for (let k = 0; k < 4; k++) lid.push(add(new THREE.BoxGeometry(0.36, 0.5, 0.02), tone(0x3a3935), g, [-0.57 + k * 0.38, 2.15, D / 2 + 0.05]))
+        // toit à deux pans, coins relevés (forme extrudée sur toute la profondeur)
+        const roofShape = new THREE.Shape()
+        roofShape.moveTo(-W / 2 - 0.9, 0.0)
+        roofShape.quadraticCurveTo(-W / 2 + 0.2, 0.25, 0, 1.25)
+        roofShape.quadraticCurveTo(W / 2 - 0.2, 0.25, W / 2 + 0.9, 0.0)
+        roofShape.lineTo(W / 2 + 0.75, -0.14)
+        roofShape.quadraticCurveTo(W / 2 - 0.25, 0.08, 0, 1.06)
+        roofShape.quadraticCurveTo(-W / 2 + 0.25, 0.08, -W / 2 - 0.75, -0.14)
+        roofShape.closePath()
+        const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: D + 1.0, bevelEnabled: false })
+        roofGeo.translate(0, 0, -(D + 1.0) / 2)
+        lid.push(add(roofGeo, roofMat, g, [0, 2.62, 0]))
+        lid.push(add(new THREE.BoxGeometry(0.22, 0.16, D + 1.1), dark, g, [0, 3.86, 0]))
+        g.userData.lid = lid
+        // lanternes en papier suspendues à l'entrée
+        ;[-1.6, 1.6].forEach(x => {
+          const l = new THREE.Group()
+          l.position.set(x, 2.0, D / 2 + 0.2)
+          g.add(l)
+          const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 4), black)
+          cord.position.y = 0.38
+          l.add(cord)
+          add(new THREE.SphereGeometry(0.2, 14, 10), paper, l, [0, 0, 0], null, [1, 1.3, 1])
+          ;[-0.12, 0.12].forEach(y => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.012, 4, 18), black); r.rotation.x = Math.PI / 2; r.position.y = y; l.add(r) })
+          l.userData.sway = x
+          lanterns.push(l)
+        })
+        // emplacements des trois jeux (remplis quand on les achète)
+        const anchors: Record<string, THREE.Group> = {}
+        ;([['blackjack', -1.55, -0.35], ['roulette', 0, -0.55], ['chohan', 1.55, -0.35]] as const).forEach(([k, x, z]) => {
+          const a = new THREE.Group()
+          a.position.set(x, 0.36, z)
+          a.scale.setScalar(0.62)
+          g.add(a)
+          anchors[k] = a
+        })
+        g.userData.anchors = anchors
+        g.position.set(CASINO_AT[0], 0, CASINO_AT[1])
+        g.rotation.y = Math.PI / 4 // façade ouverte tournée vers la caméra
+        g.scale.setScalar(0.82)
+        spreadAdd(g)
+        casinoObj = g
+        return { obj: g, parent: scene, water: false }
+      }
+      case 'roulette': {
+        // la roulette : une table, la cuvette, un plateau numéroté qui tourne et sa bille
+        const table = new THREE.Group()
+        g.add(table)
+        const wood = tone(0x5f5b55)
+        add(new THREE.BoxGeometry(2.0, 0.12, 1.2), wood, table, [0, 0.82, 0.2])
+        ;[[-0.85, -0.3], [0.85, -0.3], [-0.85, 0.7], [0.85, 0.7]].forEach(([x, z]) => add(new THREE.CylinderGeometry(0.05, 0.06, 0.8, 8), wood, table, [x, 0.4, z]))
+        add(new THREE.CylinderGeometry(0.62, 0.55, 0.16, 32), tone(0x3a3935), table, [-0.4, 0.95, 0.2])
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 37), [toon(0x3a3935), new THREE.MeshBasicMaterial({ map: rouletteTexture() }), toon(0x3a3935)])
+        wheel.position.set(-0.4, 1.04, 0.2)
+        table.add(wheel)
+        const ball = add(new THREE.SphereGeometry(0.035, 10, 8), toon(0xffffff), table, [-0.4, 1.09, 0.2])
+        // tapis des mises, à droite de la cuvette
+        add(new THREE.BoxGeometry(0.8, 0.02, 0.9), tone(0xa39e95), table, [0.5, 0.89, 0.25])
+        for (let k = 0; k < 4; k++) { const ln = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.005, 0.012), black); ln.position.set(0.5, 0.905, -0.1 + k * 0.23); table.add(ln) }
+        const dealer = seatOtter(510, { ...lookFor(510), eyes: 'open', extra: 'none' })
+        dealer.holder.position.set(0.1, 0.3, -0.75)
+        dealer.holder.rotation.y = Math.PI / 2
+        table.add(dealer.holder)
+        ;[-1, 1].forEach(sd => add(new THREE.ConeGeometry(0.06, 0.11, 10), bowMat, dealer.rig.head, [sd * 0.06, -0.3, 0.12], [0, 0, sd * Math.PI / 2]))
+        g.userData.wheel = wheel
+        g.userData.ball = ball
+        g.userData.dealer = dealer.rig
+        gameObjs.roulette = g
+        return { obj: g, parent: anchorFor('roulette'), water: false }
+      }
+      case 'chohan': {
+        // le chō-han : une table basse sur un tatami, un croupier loutre, le gobelet et deux dés
+        const table = new THREE.Group()
+        g.add(table)
+        add(new THREE.BoxGeometry(2.1, 0.06, 1.5), tone(0xd8d0bf), table, [0, 0.03, 0.2])
+        for (let k = 1; k < 4; k++) { const ln = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.005, 0.014), black); ln.position.set(0, 0.065, -0.55 + k * 0.38); table.add(ln) }
+        add(new THREE.BoxGeometry(1.2, 0.08, 0.8), tone(0x5f5b55), table, [0, 0.5, 0.25])
+        ;[[-0.5, -0.05], [0.5, -0.05], [-0.5, 0.55], [0.5, 0.55]].forEach(([x, z]) => add(new THREE.BoxGeometry(0.08, 0.45, 0.08), tone(0x5f5b55), table, [x, 0.25, z]))
+        const dice = [0, 1].map(k => {
+          const d = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), diceMaterials())
+          d.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), inkMat))
+          d.position.set(-0.09 + k * 0.18, 0.61, 0.3)
+          table.add(d)
+          return d
+        })
+        const cup = add(new THREE.CylinderGeometry(0.16, 0.2, 0.3, 16, 1, true), tone(0xc9c1b4), table, [0, 0.69, 0.3])
+        ;(cup.material as THREE.Material).side = THREE.DoubleSide
+        const dealer = seatOtter(520, { ...lookFor(520), eyes: 'closed', extra: 'none' })
+        dealer.holder.position.set(0, 0.0, -0.45)
+        dealer.holder.rotation.y = Math.PI / 2
+        table.add(dealer.holder)
+        // le croupier de chō-han a l'épaule dénudée… ici, un simple bandeau sur le front
+        add(new THREE.TorusGeometry(0.3, 0.03, 6, 20), tone(0xffffff), dealer.rig.head, [0, 0.17, 0], [Math.PI / 2 - 0.3, 0, 0])
+        g.userData.dice = dice
+        g.userData.cup = cup
+        g.userData.dealer = dealer.rig
+        gameObjs.chohan = g
+        return { obj: g, parent: anchorFor('chohan'), water: false }
+      }
       case 'blackjack': {
         // une table de blackjack en demi-lune, un croupier loutre derrière, un tabouret devant
         const wood = tone(0x5f5b55), card = tone(0xffffff), leather = tone(0x3a3935)
@@ -1039,21 +1204,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
         const cardsGroup = new THREE.Group()
         table.add(cardsGroup)
         g.userData.cards = cardsGroup
-        // le tabouret du joueur
-        add(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 18), wood, table, [0, 0.52, 1.55])
-        add(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 8), black, table, [0, 0.25, 1.55], null, null, false)
         // le croupier : une loutre assise derrière la table, nœud papillon noir et visière
-        const seat = (seed: number, look: Look) => {
-          const holder = new THREE.Group()
-          const o = makeOtter(seed, look, true)
-          o.root.rotation.z = Math.PI / 2 // debout : la tête en haut, le ventre vers −x
-          o.root.position.y = 1.05
-          // hors de l'eau, le trait de flottaison dessinerait une fente noire dans le dos
-          o.root.traverse(c => { if (c.userData.waterline) c.visible = false })
-          holder.add(o.root)
-          holder.scale.setScalar(0.55)
-          return { holder, rig: o }
-        }
+        const seat = seatOtter
         const dealer = seat(500, { ...lookFor(500), eyes: 'open', extra: 'none' })
         dealer.holder.position.set(0, 0.3, -0.62)
         dealer.holder.rotation.y = Math.PI / 2 // le ventre (−x) tourné vers la table (+z)
@@ -1066,18 +1218,21 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
         visor.rotation.x = 0.35
         // la joueuse : la mère (même apparence), qui arrive de la mare quand on s'assoit
         const player = seat(7, MOM_LOOK)
-        player.holder.rotation.y = -Math.PI / 2 // le ventre tourné vers la table (−z)
         player.holder.visible = false
         table.add(player.holder)
-        table.rotation.y = -Math.PI / 4 // vue de profil : croupier à droite, joueuse à gauche
-        g.position.set(5.0, 0, -0.3)
-        g.scale.setScalar(1.15)
-        spreadAdd(g)
+        // dans le casino : le croupier fait face à l'entrée, la joueuse s'assoit sur le côté (de profil)
+        player.holder.rotation.y = Math.PI // le ventre tourné vers la table (+x)
+        const playerStool = new THREE.Group()
+        playerStool.position.set(-1.55, 0, 0.45)
+        table.add(playerStool)
+        add(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 18), wood, playerStool, [0, 0.52, 0])
+        add(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 8), black, playerStool, [0, 0.25, 0], null, null, false)
         g.userData.table = table
         g.userData.dealer = dealer.rig
         g.userData.player = player
         tableObj = g
-        return { obj: g, parent: scene, water: false }
+        gameObjs.blackjack = g
+        return { obj: g, parent: anchorFor('blackjack'), water: false }
       }
       case 'avion': {
         // la loutre aviatrice : un biplan des années 1950 qui tourne au-dessus du plateau,
@@ -1294,6 +1449,69 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
   }
 
   let tableObj: THREE.Object3D | null = null
+  let casinoObj: THREE.Object3D | null = null
+  const gameObjs: Partial<Record<'blackjack' | 'roulette' | 'chohan', THREE.Object3D>> = {}
+  const lanterns: THREE.Object3D[] = []
+  let venue: Venue = 'none'
+  // les jeux s'installent dans le casino (ou, faute de casino, sur le plateau)
+  const anchorFor = (k: string): THREE.Object3D => (casinoObj?.userData.anchors as Record<string, THREE.Object3D> | undefined)?.[k] ?? scene
+  /** Loutre assise (croupier ou joueuse) : debout sur sa queue, sans trait de flottaison. */
+  const seatOtter = (seed: number, look: Look) => {
+    const holder = new THREE.Group()
+    const o = makeOtter(seed, look, true)
+    o.root.rotation.z = Math.PI / 2 // debout : la tête en haut, le ventre vers −x
+    o.root.position.y = 1.05
+    o.root.traverse(c => { if (c.userData.waterline) c.visible = false; c.castShadow = false })
+    holder.add(o.root)
+    holder.scale.setScalar(0.55)
+    return { holder, rig: o }
+  }
+  // roulette européenne : ordre des numéros sur la roue, cases « grises » (le rouge, en noir et blanc)
+  const WHEEL = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
+  const GREYS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])
+  let rouletteTex: THREE.Texture | null = null
+  const rouletteTexture = () => {
+    if (rouletteTex) return rouletteTex
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = 256
+    const x = cv.getContext('2d')!
+    const step = (Math.PI * 2) / 37
+    WHEEL.forEach((n, i) => {
+      x.beginPath(); x.moveTo(128, 128)
+      x.arc(128, 128, 126, i * step, (i + 1) * step)
+      x.fillStyle = n === 0 ? '#ffffff' : GREYS.has(n) ? '#9a958d' : '#1b1a18'
+      x.fill()
+    })
+    x.fillStyle = '#5f5b55'; x.beginPath(); x.arc(128, 128, 64, 0, Math.PI * 2); x.fill()
+    x.strokeStyle = '#1b1a18'; x.lineWidth = 3; x.stroke()
+    rouletteTex = new THREE.CanvasTexture(cv)
+    rouletteTex.colorSpace = THREE.SRGBColorSpace
+    return rouletteTex
+  }
+  let spin: { start: number; ms: number; from: number; to: number; ballTo: number } | null = null
+  let ballRel = 0
+  // dés : une texture de points par face (dessinée une fois)
+  let diceMats: THREE.Material[] | null = null
+  const diceMaterials = () => {
+    if (diceMats) return diceMats
+    const PIPS: Record<number, [number, number][]> = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] }
+    // ordre des faces d'une BoxGeometry : +x, −x, +y, −y, +z, −z
+    diceMats = [3, 4, 1, 6, 2, 5].map(n => {
+      const cv = document.createElement('canvas')
+      cv.width = cv.height = 64
+      const x = cv.getContext('2d')!
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64)
+      x.fillStyle = '#1b1a18'
+      PIPS[n].forEach(([i, j]) => { x.beginPath(); x.arc(14 + i * 18, 14 + j * 18, 6, 0, Math.PI * 2); x.fill() })
+      const tex = new THREE.CanvasTexture(cv)
+      tex.colorSpace = THREE.SRGBColorSpace
+      return new THREE.MeshBasicMaterial({ map: tex })
+    })
+    return diceMats
+  }
+  // rotation d'un dé pour montrer la face `n` vers le haut
+  const DICE_UP: Record<number, [number, number, number]> = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2] }
+  let roll: { start: number } | null = null
   // cartes à jouer : une texture par carte (dessinée une fois), à l'encre sur blanc
   const cardGeo = new THREE.PlaneGeometry(0.18, 0.25)
   const cardTex = new Map<string, THREE.Texture>()
@@ -1333,7 +1551,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
     cardTex.set(key, tex)
     return tex
   }
-  let atTable = false, leaving = false, seatStart = 0
+  let seatStart = 0
   const syncProps = (owned: Record<string, number>, animate: boolean) => {
     gTarget = growthFor(owned)
     if (!animate) { G = gTarget; applyGrowth() }
@@ -1380,15 +1598,24 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
   }
   // clic droit (ou molette) glissé : on fait tourner le plateau
   let turning = false, turnX = 0
-  const hitsTable = (e: PointerEvent) => {
-    if (!tableObj || !onTable) return false
+  /** Quel lieu est sous le pointeur : le casino entier (vu du plateau) ou une de ses tables. */
+  const venueAt = (e: PointerEvent): Venue | null => {
+    if (!onVenue || !casinoObj) return null
     const r = renderer.domElement.getBoundingClientRect()
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
     raycaster.setFromCamera(ndc, cam)
-    return raycaster.intersectObject(tableObj, true).length > 0
+    if (venue === 'none') return raycaster.intersectObject(casinoObj, true).length ? 'casino' : null
+    for (const k of ['blackjack', 'roulette', 'chohan'] as const) {
+      const o = gameObjs[k]
+      if (o && raycaster.intersectObject(o, true).length) return k
+    }
+    return null
   }
   const onDown = (e: PointerEvent) => {
-    if (e.button === 0 && !atTable && hitsTable(e)) { onTable?.(); return }
+    if (e.button === 0) {
+      const v = venueAt(e)
+      if (v && v !== venue) { onVenue?.(v); return }
+    }
     if (e.button === 1 || e.button === 2) {
       turning = true
       turnX = e.clientX
@@ -1529,12 +1756,49 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
             gaze(dealer.head)
             // la joueuse vient s'asseoir : elle part du bord de la mare, saute jusqu'au tabouret
             const seatT = Math.min(1, Math.max(0, (t - seatStart) / 1400))
-            player.holder.visible = atTable || seatT < 1 && seatStart > 0 && !leaving
+            const atTable = venue === 'blackjack'
+            player.holder.visible = atTable
             if (atTable) {
-              const p = wp.set(0, 0, 4.2).lerp(wq.set(0, 0.3, 1.55), seatT)
+              const p = wp.set(-0.6, 0, 3.6).lerp(wq.set(-1.55, 0.3, 0.45), seatT)
               player.holder.position.set(p.x, p.y + Math.abs(Math.sin(seatT * Math.PI * 3)) * 0.35 * (1 - seatT), p.z)
               gaze(player.rig.head)
             }
+            break
+          }
+          case 'roulette': {
+            const rig = pr.obj.userData.dealer as OtterRig
+            pr.obj.updateMatrixWorld(true)
+            gaze(rig.head)
+            const wheel = pr.obj.userData.wheel as THREE.Object3D, ball = pr.obj.userData.ball as THREE.Object3D
+            // la roue tourne doucement ; pendant un lancer elle accélère, la bille tourne en sens
+            // inverse, descend vers le centre et se pose sur sa case, puis suit la roue
+            let a: number, r = 0.38
+            if (spin) {
+              const k = Math.min(1, (t - spin.start) / spin.ms)
+              const ease = 1 - Math.pow(1 - k, 3)
+              wheel.rotation.y = spin.from + (spin.to - spin.from) * ease
+              const rest = spin.ballTo - wheel.rotation.y
+              a = rest + (1 - ease) * Math.PI * 12
+              r = 0.38 + (1 - ease) * 0.08
+              if (k >= 1) { ballRel = spin.ballTo; spin = null }
+            } else {
+              wheel.rotation.y += dt * 0.25
+              a = ballRel - wheel.rotation.y
+            }
+            ball.position.set(-0.4 + Math.cos(a) * r, 1.09, 0.2 + Math.sin(a) * r)
+            break
+          }
+          case 'chohan': {
+            const rig = pr.obj.userData.dealer as OtterRig
+            pr.obj.updateMatrixWorld(true)
+            gaze(rig.head)
+            // le gobelet est secoué, puis soulevé pour montrer les dés
+            const cup = pr.obj.userData.cup as THREE.Object3D
+            const k = roll ? Math.min(1, (t - roll.start) / 1800) : 1
+            const shaking = roll && k < 0.6
+            cup.position.y = 0.69 + (k >= 0.6 && roll ? Math.min(1, (k - 0.6) / 0.2) * 0.45 : 0)
+            cup.position.x = shaking ? Math.sin(t / 30) * 0.04 : 0
+            cup.rotation.z = shaking ? Math.sin(t / 45) * 0.15 : 0
             break
           }
           case 'avion': {
@@ -1704,9 +1968,24 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
     clock = t
     waterTime.value = t / 1000
     reeds.forEach(r => { r.rotation.z = Math.sin(t / 1300 + r.userData.sway * 1.7) * 0.05 })
-    if (Math.abs(focusTarget - focusK) > 0.001) {
+    lanterns.forEach(l => { l.rotation.z = Math.sin(t / 1100 + l.userData.sway) * 0.06 })
+    // dans le casino, le toit se soulève : on voit les croupiers et les tables
+    if (casinoObj) {
+      const lid = casinoObj.userData.lid as THREE.Object3D[]
+      const open = venue !== 'none'
+      lid.forEach(o => { o.visible = !open || focusK < 0.15 })
+      // à une table, les lanternes de l'entrée ne cachent plus le croupier
+      const atGame = venue !== 'none' && venue !== 'casino'
+      lanterns.forEach(l => { l.visible = !atGame })
+    }
+    const moving = curPt.distanceToSquared(focusPt) > 1e-5 || Math.abs(curZoom - focusZoom) > 0.002
+    if (Math.abs(focusTarget - focusK) > 0.001 || moving) {
       focusK += (focusTarget - focusK) * Math.min(1, dt * 3.2)
       if (Math.abs(focusTarget - focusK) < 0.002) focusK = focusTarget
+      // en entrant depuis le plateau, on part directement du lieu visé ; ensuite on glisse
+      if (focusK < 0.02) { curPt.copy(focusPt); curZoom = focusZoom }
+      curPt.lerp(focusPt, Math.min(1, dt * 3.2))
+      curZoom += (focusZoom - curZoom) * Math.min(1, dt * 3.2)
       resize()
     }
     if (Math.abs(yawTarget - yaw) > 0.0005) {
@@ -1740,19 +2019,45 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onTable }: O
 
   return {
     sync,
-    /** S'asseoir à la table de blackjack (zoom, la loutre arrive) ou la quitter. */
-    setTable(on: boolean) {
-      if (on === atTable || !tableObj) return
-      atTable = on
-      leaving = !on
-      focusTarget = on ? 1 : 0
-      if (on) {
-        // la table se cadre dans le haut de l'écran : le panneau de jeu occupe le bas
-        tableObj.getWorldPosition(focusPt)
-        focusPt.x += Math.sin(yaw) * 0.45
-        focusPt.z += Math.cos(yaw) * 0.45
-        seatStart = performance.now()
+    /** Zoome sur l'entrée du casino, sur une de ses tables, ou revient au plateau. */
+    setVenue(v: Venue) {
+      if (v === venue) return
+      const target = v === 'casino' ? casinoObj : v === 'none' ? null : gameObjs[v]
+      if (v !== 'none' && !target) return
+      venue = v
+      focusTarget = v === 'none' ? 0 : 1
+      if (target) {
+        // le lieu se cadre dans le haut de l'écran : le panneau occupe le bas
+        target.getWorldPosition(focusPt)
+        const ahead = v === 'casino' ? 1.1 : 0.3
+        focusPt.x += Math.sin(yaw) * ahead
+        focusPt.z += Math.cos(yaw) * ahead
+        focusZoom = v === 'casino' ? 5.8 : 3.4
+        if (v === 'blackjack') seatStart = performance.now()
       }
+    },
+    /** Lance la roulette : la bille s'arrête sur `n` au bout de `ms`. */
+    spinRoulette(n: number, ms = 4200) {
+      const o = gameObjs.roulette
+      if (!o) return
+      const wheel = o.userData.wheel as THREE.Object3D
+      const idx = WHEEL.indexOf(n)
+      const step = (Math.PI * 2) / 37
+      const from = wheel.rotation.y
+      const to = from + Math.PI * 6 + Math.random() * Math.PI
+      // position de la case `n` sur la roue (angle dans le repère de la roue)
+      const ballTo = (idx + 0.5) * step
+      spin = { start: performance.now(), ms, from, to, ballTo }
+    },
+    /** Lance les dés du chō-han et montre `a` et `b`. */
+    rollDice(a: number, b: number) {
+      const o = gameObjs.chohan
+      if (!o) return
+      ;(o.userData.dice as THREE.Object3D[]).forEach((d, i) => {
+        const [rx, ry, rz] = DICE_UP[i ? b : a]
+        d.rotation.set(rx, ry + (Math.random() - 0.5) * 0.8, rz)
+      })
+      roll = { start: performance.now() }
     },
     /** Pose sur le tapis les cartes de la main en cours ({ rank, suit, hidden }). */
     setCards(dealerCards: TableCard[], playerCards: TableCard[]) {

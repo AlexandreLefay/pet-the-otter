@@ -18,6 +18,7 @@ l'onglet est caché ou fermé ; export / import par code `LOUTRE-…` dans le me
 - `src/game/sound.ts` — sons synthétisés (Web Audio) : caresse, achat, succès, chapitre ; bouton muet (`loutre-muted`)
 - `src/game/store.ts` — état + boucle : caresse, achat, revenu passif (tick 100 ms), humeur (−7/s, ≥80 → ×2), succès, notifications, sauvegarde 2 s
 - `src/scene/otterScene.ts` — loutre de mer (`makeOtter`, réutilisé pour les amies et le cousin), bébé sur le ventre, achats visibles (`makeProp` / `syncProps`, appelés via `sync(owned)` depuis SceneView) ; scène three.js : caméra ortho isométrique, toon shading, contour encre qui « tremble », flaque masquée au stencil, loutre qui dérive, ondes ; clic ou glisser (1 caresse / 140 ms) → `onPet(x, y)`
+- `src/components/Casino.tsx` (+ `Blackjack.tsx`, `casinoBus.ts`) — le casino japonais : achat `casino`, puis `blackjack`, `roulette`, `chohan` (requires casino) ; clic sur le casino → zoom sur l'entrée (toit masqué), clic sur une table → zoom + panneau de jeu ; état `venue` dans le store, `setVenue` / `spinRoulette` / `rollDice` dans la scène
 - `src/components/HandCursor.tsx` — curseur patte de loutre dessinée à l'encre (SVG + boil, souris seulement) ; point de clic = centre du coussin de la paume (22, 30) ; caresse au survol de la loutre (attribut `data-otter-hover` posé par la scène)
 - `src/components/` — Hud (logo, compteur, humeur, toast, gains flottants), Panels (onglets, boutique, succès), Boil (filtres SVG du trait vivant, icône galet)
 - `src/index.css` — design tokens + styles, layout mobile sous 820 px

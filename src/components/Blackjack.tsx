@@ -44,7 +44,7 @@ type Phase = 'bet' | 'play' | 'done'
 
 /** La table : mises, cartes, et le croupier loutre (la scène zoome dessus). */
 export function Blackjack() {
-  const atTable = useGame(s => s.atTable)
+  const atTable = useGame(s => s.venue === 'blackjack')
   const galets = useGame(s => s.galets)
   const [bet, setBet] = useState(0)
   const [player, setPlayer] = useState<Card[]>([])
@@ -126,7 +126,7 @@ export function Blackjack() {
   }
   const leave = () => {
     setPhase('bet'); setPlayer([]); setDealer([]); setResult('')
-    useGame.setState({ atTable: false })
+    useGame.setState({ venue: 'casino' })
   }
 
   const hideHole = phase === 'play'
@@ -135,7 +135,7 @@ export function Blackjack() {
       <div className="bj__head">
         <b>Blackjack</b>
         <span className="bj__rules">le croupier s’arrête à 17 · blackjack payé 3 pour 2</span>
-        <button className="link-inline" onClick={leave}>quitter la table</button>
+        <button className="link-inline" onClick={leave}>retour au casino</button>
       </div>
 
       <div className="bj__hand">

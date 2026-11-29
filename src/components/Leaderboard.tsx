@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fmt } from '../game/format'
-import { cleanName, getPseudo, isCheater, myId, setPseudo, submitScore, watchTop, type Entry } from '../game/leaderboard'
+import { cleanName, getPseudo, myId, setPseudo, submitScore, watchTop, type Entry } from '../game/leaderboard'
 import { useGame } from '../game/store'
 
 // ——— L'onglet Classement : choisir son pseudo, et voir les 50 meilleurs joueurs
@@ -39,7 +39,6 @@ export function Leaderboard() {
         </form>
         {error && <div className="lb__note">{error}</div>}
         {!name && !error && <div className="lb__note">Choisis un pseudo pour apparaître dans le classement. Ton score est mis à jour toutes les 30 secondes.</div>}
-        {isCheater() && <div className="lb__note">Tu as utilisé le menu de test : tes scores ne sont plus envoyés.</div>}
       </section>
 
       <section>

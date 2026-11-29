@@ -3,7 +3,7 @@ import { useGame } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { capacity } from '../game/prestige'
 import { fmt } from '../game/format'
-import { clearCheater, getAdminCode, markCheater, removePlayer, watchTop, type Entry } from '../game/leaderboard'
+import { getAdminCode, removePlayer, watchTop, type Entry } from '../game/leaderboard'
 
 /**
  * Menu de triche pour tester le jeu.
@@ -42,12 +42,7 @@ export function DebugMenu() {
   const addFamily = () => set(s => ({ owned: { ...s.owned, bebe: 1, amie: (s.owned.amie || 0) + 1 } }))
 
   return (
-    // utiliser le menu de test, c'est tricher : ce navigateur n'envoie plus ses scores au classement
-    // (« tout effacer » repart d'une partie propre)
-    <div className="debug" role="dialog" aria-label="Menu debug" onClickCapture={e => {
-      const b = (e.target as HTMLElement).closest('.debug__btn')
-      if (b && !b.classList.contains('debug__btn--danger')) markCheater()
-    }}>
+    <div className="debug" role="dialog" aria-label="Menu debug">
       <div className="debug__head">
         <b>DEBUG</b>
         <button className="link-inline" onClick={() => setOpen(false)}>fermer</button>
@@ -89,7 +84,7 @@ export function DebugMenu() {
       <div className="debug__label">partie</div>
       <div className="debug__row">
         <button className="debug__btn" onClick={() => set({ owned: {} })}>retirer les achats</button>
-        <button className="debug__btn debug__btn--danger" onClick={() => { get().reset(); clearCheater() }}>tout effacer</button>
+        <button className="debug__btn debug__btn--danger" onClick={() => get().reset()}>tout effacer</button>
       </div>
       <AdminBoard />
       <div className="debug__hint">² ou Ctrl+Maj+D pour fermer</div>

@@ -34,7 +34,7 @@ Ensuite : ouvre le jeu avec `?debug`, section « classement · admin », tape ce
 - Sans connexion, les lignes ne sont pas « verrouillées » : quelqu'un de très motivé, qui
   lit le code du jeu, pourrait modifier la ligne d'un autre. Pour un petit jeu entre amis,
   c'est un compromis raisonnable ; si ça arrive, on retire le fautif.
-- Un navigateur qui a utilisé le menu de test (galets offerts, etc.) n'envoie plus ses
-  scores : le classement reste honnête. « Tout effacer » repart d'une partie propre.
+- Les parties où l'on a utilisé le menu de test apparaissent aussi au classement : si
+  quelqu'un en abuse, on le retire.
 - Le score est le nombre de galets gagnés sur toute la partie (marées comprises). Il est
   envoyé toutes les 30 secondes, seulement si le joueur a choisi un pseudo.

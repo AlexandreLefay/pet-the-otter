@@ -46,8 +46,6 @@ export function FlightHud() {
   if (!flying) return null
   return (
     <>
-      {/* le viseur : le biplan tourne vers le pointeur, d'autant plus qu'il en est loin */}
-      <div className="fly__aim" aria-hidden />
       <div className="fly__help">
         <b>aux commandes du biplan</b>
         <span>clic maintenu : le biplan suit la souris · ← → ↑ ↓ (ou ZQSD) · Maj accélérer · Échap atterrir</span>

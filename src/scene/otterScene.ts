@@ -188,10 +188,10 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     pet(e, strong) {
       if (strong) {
         state.hop = 1
-        ripple(true)
         // la bande saute en chaîne, une loutre après l'autre
         ;(props.amie ?? []).forEach((p, k) => { p.obj.userData.hopAt = performance.now() + 140 * (k + 1) })
-      } else if (Math.random() < 0.35) ripple(false)
+      }
+      ripples.ring(mother.rig.root)
       state.squish = 1
       onPet?.(e.clientX, e.clientY)
     },
@@ -215,9 +215,9 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     }
     band.update(props.amie ?? [], mother.rig.root, state.heading, state.G, t, dt)
     items.animate(t, dt)
-    tide.update(t)
+    tide.update(t, dt)
     ctx.battleFx.update(t)
-    if (t > nextRip) { ripple(false); nextRip = t + 900 + Math.random() * 2200 }
+    if (t > nextRip) { if (!ripples.busy()) ripple(false); nextRip = t + 900 + Math.random() * 2200 }
     ripples.update(dt)
     // aux commandes du biplan : vue cockpit, en perspective
     const plane = ctx.places.plane?.userData.plane as THREE.Object3D | undefined

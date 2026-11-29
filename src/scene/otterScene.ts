@@ -16,6 +16,7 @@
 import * as THREE from 'three'
 import type { TableCard, Venue } from '../game/casino'
 import { buildAmbience } from './ambience'
+import { createBattleFx } from './battle/fx'
 import { createBand } from './band'
 import { CameraRig } from './camera'
 import { bindPointer } from './input'
@@ -113,6 +114,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const props: Record<string, Prop[]> = {}
   const ctx: PropCtx = {
     kit, otters, water, scene, plateau, mom: mother.rig, spread, state, props, gaze, ripple,
+    battleFx: createBattleFx(scene),
+    camera: { cinema: (pt, zoom, yaw) => rig.cinema(pt, zoom, yaw), shake: n => rig.shake(n) },
     places: { casino: null, games: {}, arena: null, lanterns: [], river: null },
     swims: band.swims,
   }
@@ -196,6 +199,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     }
     band.update(props.amie ?? [], mother.rig.root, state.heading, state.G, t, dt)
     items.animate(t, dt)
+    ctx.battleFx.update(t)
     if (t > nextRip) { ripple(false); nextRip = t + 900 + Math.random() * 2200 }
     ripples.update(dt)
     renderer.render(scene, rig.cam)
@@ -214,7 +218,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       const f = venueFocus(ctx, v, rig.yaw)
       if (v !== 'none' && !f) return
       state.venue = v
-      rig.focus(f?.pt ?? null, f?.zoom, f?.lift)
+      rig.focus(f?.pt ?? null, f?.zoom, f?.lift, f?.elevation)
       if (v === 'blackjack') state.seatStart = performance.now()
     },
     /** Lance la roulette : la bille s'arrête sur `n` au bout de `ms`. */

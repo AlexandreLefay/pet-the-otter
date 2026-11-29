@@ -4,6 +4,9 @@ import type { Spread } from '../ambience'
 import type { Kit } from '../kit'
 import type { OtterRig, Otters } from '../otter'
 import type { Water } from '../water'
+import type { createBattleFx } from '../battle/fx'
+
+export type BattleFx = ReturnType<typeof createBattleFx>
 
 // ——— Contrat commun des achats visibles dans la scène.
 // Chaque achat (« kind ») a sa définition : combien on en montre au plus, comment le construire,
@@ -43,7 +46,16 @@ export interface StageUnit { key: string; side: 'hero' | 'enemy'; model: string;
 /** Les combattants, et le dernier coup à animer (`id` change à chaque coup). */
 export interface StageView {
   units: StageUnit[]
-  fx: { id: number; actor: string; targets: string[]; kind: 'hit' | 'heal' | 'defend' } | null
+  fx: {
+    id: number
+    actor: string
+    targets: string[]
+    kind: 'hit' | 'heal' | 'defend'
+    /** attaque simple ou technique (les techniques ont leur nom à l'écran) */
+    skill?: string
+    /** dégâts ou soins de chaque coup, et ce qu'il a provoqué */
+    hits: { key: string; amount: number; weak: boolean; broke: boolean; ko: boolean }[]
+  } | null
 }
 
 /** Un achat posé dans la scène. */
@@ -87,6 +99,10 @@ export interface PropCtx {
   gaze(head: THREE.Object3D): void
   /** une onde sur l'eau */
   ripple(big: boolean, at?: THREE.Vector3): void
+  /** effets de combat (éclats, chiffres, soins, griffures) */
+  battleFx: BattleFx
+  /** plans de caméra pendant un combat */
+  camera: { cinema(pt: THREE.Vector3 | null, zoom?: number, yaw?: number): void; shake(amount: number): void }
 }
 
 export interface Built {

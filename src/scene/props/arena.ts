@@ -1,117 +1,47 @@
 import * as THREE from 'three'
-import type { Kit } from '../kit'
+import { makeHero, makeEnemy } from '../battle/models'
+import { blend, GUARD, makeWeapon, RAISED, REST, setPose, STRUCK } from '../battle/weapons'
+import { makeSlash } from '../battle/fx'
 import { ARENA_AT } from '../layout'
-import { lookFor, MOM_LOOK, type OtterRig, type Otters } from '../otter'
-import type { PropCtx, PropDef, StageUnit } from './types'
+import type { PropCtx, PropDef, StageUnit, StageView } from './types'
 
-// ——— L'arène de sable : un cercle de sable cerné d'une corde, où l'équipe de loutres affronte
-// les chapardeurs au tour par tour. Le panneau de combat publie l'état du combat (StageView) ;
-// ici, on place les combattants face à face et on anime les coups.
+// ——— L'arène de sable, et la mise en scène des combats.
+// Le panneau de combat publie l'état du combat (StageView) et le dernier coup (fx) ; ici, un
+// petit « metteur en scène » joue chaque coup comme une courte scène :
+//   la loutre dégaine son arme, fonce vers sa cible, frappe (traînée d'encre, éclat, chiffres,
+//   secousse), puis revient et range son arme ; la caméra se rapproche et pivote pendant le coup.
+// Les ennemis bondissent et griffent. Les soins font monter des anneaux. Tout reste à l'encre.
 
-/** Un combattant posé dans l'arène. */
 interface Fighter {
   unit: StageUnit
+  /** position et animations (sauts, recul, chute) */
   root: THREE.Group
-  /** la tête qui nous regarde (loutres) */
   head?: THREE.Object3D
-  /** étoiles qui tournent quand il est sonné */
+  /** l'arme, accrochée à l'épaule (tournée vers l'adversaire), et sa traînée */
+  weapon?: THREE.Object3D
+  slash?: THREE.Mesh
   stars: THREE.Group
-  /** repère au-dessus de celui qui joue */
   marker: THREE.Object3D
-  /** hauteur du repère (le Grand Goéland est bien plus grand) */
   markerY: number
+  /** hauteur du point d'impact (chiffres, éclats) */
+  hitY: number
   home: THREE.Vector3
   ko: number
-}
-
-// ——— les loutres de l'équipe : debout, chacune avec son détail
-function makeHero(kit: Kit, otters: Otters, model: string) {
-  const { add, black, bowMat, ringGeo, tone } = kit
-  const look = model === 'cousin' ? { ...lookFor(41), extra: 'none' as const, eyes: 'open' as const }
-    : model === 'grandmere' ? { fur: 0xc9c4ba, pale: 0xfefcf7, paw: 0x9a958c, eyes: 'closed' as const, extra: 'scarf' as const, ear: 0.9, size: 1, feet: 0.3 }
-    : model === 'sainte' ? { fur: 0xd8d3ca, pale: 0xffffff, paw: 0xa9a49b, eyes: 'closed' as const, extra: 'none' as const, ear: 0.9, size: 1, feet: 0.35 }
-    : MOM_LOOK
-  const s = otters.seatOtter(model === 'cousin' ? 41 : model === 'grandmere' ? 77 : model === 'sainte' ? 613 : 7, look)
-  const h = s.rig.head
-  if (model === 'cousin') {
-    add(new THREE.CylinderGeometry(0.15, 0.17, 0.22, 20), bowMat, h, [0, 0.42, -0.02], [-0.15, 0, 0.15])
-    add(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 24), bowMat, h, [0, 0.31, 0], [-0.15, 0, 0.15])
-  } else if (model === 'grandmere') {
-    ;[-1, 1].forEach(sd => add(ringGeo, black, h, [sd * 0.125, 0.055, 0.315], null, [2, 2, 1], false))
-  } else if (model === 'sainte') {
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.022, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffffff }))
-    halo.add(new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.034, 6, 32), kit.inkMat))
-    halo.rotation.x = Math.PI / 2 - 0.3
-    halo.position.set(0, 0.5, -0.06)
-    h.add(halo)
-  } else {
-    // la loutre porte son galet préféré, prêt à lancer
-    kit.addPeb(2, kit.stoneTones[1], s.rig.chest, [0.1, 0.06, 0], [0, 0.4, 0], [0.85, 0.45, 0.7])
-    add(new THREE.TorusGeometry(0.3, 0.03, 6, 20), tone(0x3a3935), h, [0, 0.17, 0], [Math.PI / 2 - 0.3, 0, 0]) // bandeau de combat
-  }
-  return { root: s.holder, rig: s.rig as OtterRig }
-}
-
-// ——— les chapardeurs, à l'encre (face vers +z)
-function makeEnemy(kit: Kit, model: string) {
-  const { add, black, tone, feather } = kit
-  const g = new THREE.Group()
-  const eye = (parent: THREE.Object3D, x: number, y: number, z: number, r = 0.035) => add(new THREE.SphereGeometry(r, 10, 8), black, parent, [x, y, z], null, null, false)
-  if (model === 'mouette' || model === 'goeland') {
-    const big = model === 'goeland'
-    const wing = tone(big ? 0x6b6863 : 0xd6d2ca)
-    add(new THREE.SphereGeometry(0.26, 18, 12), feather, g, [0, 0.42, 0], null, [0.9, 0.85, 1.3])
-    ;[-1, 1].forEach(sd => add(new THREE.SphereGeometry(0.2, 14, 10), wing, g, [sd * 0.22, 0.46, -0.05], [0.2, 0, sd * 0.3], [0.35, 0.7, 1.25]))
-    add(new THREE.ConeGeometry(0.12, 0.3, 8), wing, g, [0, 0.4, -0.38], [-Math.PI / 2 - 0.3, 0, 0]) // la queue
-    const head = new THREE.Group()
-    head.position.set(0, 0.74, 0.22)
-    g.add(head)
-    add(new THREE.SphereGeometry(0.16, 16, 12), feather, head, [0, 0, 0])
-    add(new THREE.ConeGeometry(0.05, 0.22, 8), tone(0x8f8a83), head, [0, -0.02, 0.22], [Math.PI / 2, 0, 0])
-    ;[-1, 1].forEach(sd => {
-      eye(head, sd * 0.08, 0.04, 0.12)
-      // sourcils froncés : ce sont des voleurs
-      add(new THREE.BoxGeometry(0.08, 0.016, 0.016), black, head, [sd * 0.08, 0.1, 0.13], [0, 0, -sd * 0.4], null, false)
-      add(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 4), black, g, [sd * 0.08, 0.12, 0], null, null, false)
-    })
-    if (big) {
-      // le Grand Goéland porte un bicorne de pirate
-      add(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 3), kit.bowMat, head, [0, 0.16, 0], [0, Math.PI / 6, 0], [1.4, 1, 0.7])
-      g.scale.setScalar(1.6)
-    }
-  } else if (model === 'crabe') {
-    const shell = tone(0x6b6863), claw = tone(0x8f8a83)
-    add(new THREE.SphereGeometry(0.3, 18, 12), shell, g, [0, 0.24, 0], null, [1.2, 0.55, 0.9])
-    ;[-1, 1].forEach(sd => {
-      add(new THREE.SphereGeometry(0.11, 12, 8), claw, g, [sd * 0.34, 0.3, 0.26], null, [1, 0.8, 1.3])
-      add(new THREE.ConeGeometry(0.05, 0.14, 6), claw, g, [sd * 0.3, 0.33, 0.4], [Math.PI / 2, 0, sd * 0.4])
-      add(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 4), black, g, [sd * 0.09, 0.44, 0.15], null, null, false)
-      eye(g, sd * 0.09, 0.53, 0.15, 0.04)
-      for (let k = 0; k < 3; k++) add(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 4), black, g, [sd * 0.36, 0.12, -0.12 + k * 0.12], [0, 0, sd * 1.0], null, false)
-    })
-  } else {
-    // raton laveur : pelage gris, masque noir, queue annelée
-    const fur = tone(0x8f8a83), pale = tone(0xe4e1da)
-    add(new THREE.SphereGeometry(0.28, 18, 12), fur, g, [0, 0.36, 0], null, [0.9, 1, 0.85])
-    const head = new THREE.Group()
-    head.position.set(0, 0.78, 0.05)
-    g.add(head)
-    add(new THREE.SphereGeometry(0.2, 16, 12), fur, head, [0, 0, 0])
-    add(new THREE.SphereGeometry(0.09, 12, 8), pale, head, [0, -0.05, 0.16], null, [1, 0.8, 1])
-    add(new THREE.BoxGeometry(0.34, 0.08, 0.05), black, head, [0, 0.04, 0.16], null, null, false)
-    add(new THREE.SphereGeometry(0.03, 8, 6), black, head, [0, -0.03, 0.25], null, null, false)
-    ;[-1, 1].forEach(sd => {
-      add(new THREE.ConeGeometry(0.06, 0.12, 8), fur, head, [sd * 0.13, 0.18, 0], [0, 0, -sd * 0.3])
-      add(new THREE.SphereGeometry(0.022, 8, 6), tone(0xffffff), head, [sd * 0.08, 0.05, 0.19], null, null, false)
-    })
-    for (let k = 0; k < 4; k++) add(new THREE.CylinderGeometry(0.07 - k * 0.008, 0.075 - k * 0.008, 0.1, 10), k % 2 ? black : fur, g, [0, 0.22 + k * 0.02, -0.3 - k * 0.09], [-1.1, 0, 0], null, k % 2 === 0)
-  }
-  return g
+  /** recul quand il est touché (1 → 0) */
+  recoil: number
 }
 
 // orientation : les loutres regardent vers les ennemis et un peu vers nous (et inversement)
 const HERO_YAW = 2.21
 const ENEMY_YAW = -0.64
+/** durée d'une scène de coup (le panneau attend un peu plus longtemps) */
+export const STRIKE_MS = 1150
+/** moment de l'impact dans la scène (0 → 1) */
+const IMPACT = 0.42
+
+const wp = new THREE.Vector3(), wq = new THREE.Vector3(), mid = new THREE.Vector3()
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
+const smooth = (x: number) => { const k = clamp01(x); return k * k * (3 - 2 * k) }
 
 export const ARENA: Record<string, PropDef> = {
   arene: {
@@ -147,45 +77,127 @@ export const ARENA: Record<string, PropDef> = {
       places.arena = g
       return { obj: g, parent: scene, water: false }
     },
-    animate(ctx, pr, t) {
-      const stage = pr.obj.userData.stage as THREE.Group
-      const fighters = pr.obj.userData.fighters as Map<string, Fighter>
-      syncFighters(ctx, stage, fighters)
-      const fx = ctx.state.battle.fx
-      // un nouveau coup : on note quand il commence
-      if (fx && pr.obj.userData.fxId !== fx.id) { pr.obj.userData.fxId = fx.id; pr.obj.userData.fxAt = t }
-      const k = fx ? (t - (pr.obj.userData.fxAt as number)) / 700 : 1
-      for (const f of fighters.values()) {
-        const p = f.root.position.copy(f.home)
-        // celui qui agit bondit vers sa cible, puis revient
-        if (fx && k < 1 && f.unit.key === fx.actor && fx.kind !== 'defend') {
-          const target = fighters.get(fx.targets[0])
-          if (target && fx.kind === 'hit') p.lerp(target.home, Math.sin(k * Math.PI) * 0.55)
-          p.y += Math.sin(k * Math.PI) * 0.35
-        }
-        if (fx && k < 1 && f.unit.key === fx.actor && fx.kind === 'defend') f.root.scale.setScalar((f.root.userData.s ??= f.root.scale.x) * (1 - Math.sin(k * Math.PI) * 0.12))
-        // ceux qui sont touchés tremblent (ou, soignés, sautillent)
-        if (fx && k > 0.35 && k < 1 && fx.targets.includes(f.unit.key)) {
-          if (fx.kind === 'heal') p.y += Math.sin((k - 0.35) / 0.65 * Math.PI) * 0.2
-          else p.x += Math.sin(t / 22) * 0.05
-        }
-        // le joueur actif sautille, un repère au-dessus de lui
-        f.marker.visible = f.unit.active && f.unit.hp > 0
-        f.marker.position.y = f.markerY + Math.sin(t / 220) * 0.05
-        if (f.unit.active) p.y += Math.abs(Math.sin(t / 260)) * 0.05
-        // sonné : des étoiles tournent ; K.-O. : il tombe à la renverse
-        f.stars.visible = f.unit.broken && f.unit.hp > 0
-        f.stars.rotation.y = t / 300
-        f.ko += ((f.unit.hp > 0 ? 0 : 1) - f.ko) * 0.12
-        f.root.rotation.z = (f.unit.side === 'hero' ? 1 : -1) * f.ko * 1.3
-        f.root.position.y -= f.ko * 0.15
-        if (f.head && f.unit.hp > 0) {
-          f.root.updateMatrixWorld(true)
-          ctx.gaze(f.head)
-        }
-      }
+    animate(ctx, pr, t, dt) {
+      const ud = pr.obj.userData
+      const fighters = ud.fighters as Map<string, Fighter>
+      syncFighters(ctx, ud.stage as THREE.Group, fighters)
+      direct(ctx, fighters, ud, t, dt)
     },
   },
+}
+
+/** Joue le dernier coup publié par le panneau (et l'attente entre deux coups). */
+function direct(ctx: PropCtx, fighters: Map<string, Fighter>, ud: Record<string, unknown>, t: number, dt: number) {
+  const fx = ctx.state.battle.fx as StageView['fx']
+  const fresh = !!fx && ud.fxId !== fx.id
+  if (fx && fresh) { ud.fxId = fx.id; ud.fxAt = t; ud.impacted = false }
+  const k = fx ? (t - (ud.fxAt as number)) / STRIKE_MS : 2
+  const actor = fx ? fighters.get(fx.actor) : undefined
+  const targets = fx ? fx.targets.map(key => fighters.get(key)).filter((f): f is Fighter => !!f) : []
+  const playing = !!fx && k < 1 && !!actor
+
+  // ——— la caméra : un plan rapproché pendant le coup, puis retour au plan large
+  if (fresh && actor && fx) {
+    actor.root.getWorldPosition(wp)
+    const t0 = targets[0]
+    const side = actor.unit.side === 'hero' ? -1 : 1
+    if (fx.kind === 'hit' && t0) {
+      mid.copy(wp).add(t0.root.getWorldPosition(wq)).multiplyScalar(0.5)
+      mid.y = 0.35
+      // on pivote un peu du côté de celui qui frappe ; un coup de zone élargit le plan
+      ctx.camera.cinema(mid, targets.length > 1 ? 0.82 : 0.66, side * 0.22)
+    } else ctx.camera.cinema(wp.setY(0.4), 0.74, side * 0.15)
+  }
+  if (fx && k >= 0.82 && ud.cineOff !== fx.id) { ud.cineOff = fx.id; ctx.camera.cinema(null) }
+
+  // ——— l'impact : éclats, chiffres, mentions, secousse
+  if (playing && fx && !ud.impacted && k >= IMPACT) {
+    ud.impacted = true
+    const broke = fx.hits.some(h => h.broke)
+    if (fx.kind === 'hit') ctx.camera.shake(broke ? 0.14 : fx.hits.some(h => h.weak) ? 0.08 : 0.05)
+    fx.hits.forEach((h, i) => {
+      const f = fighters.get(h.key)
+      if (!f) return
+      const at = f.root.getWorldPosition(new THREE.Vector3())
+      at.y += f.hitY
+      const delay = i * 60
+      if (fx.kind === 'heal') {
+        ctx.battleFx.heal(f.root.getWorldPosition(new THREE.Vector3()), t + delay)
+        ctx.battleFx.label(at, t, `+${h.amount}`, { delay, light: true })
+        return
+      }
+      f.recoil = 1
+      if (actor?.unit.side === 'enemy') ctx.battleFx.claws(at, t)
+      ctx.battleFx.burst(at, t + delay, h.broke ? 1.25 : h.weak ? 0.95 : 0.7)
+      ctx.battleFx.label(at, t, `${h.amount}`, { delay, size: h.weak ? 1.25 : 1 })
+      if (h.weak) ctx.battleFx.label(at.clone().setY(at.y + 0.32), t, 'faiblesse !', { delay: delay + 120, size: 0.7, light: true })
+      if (h.broke) ctx.battleFx.label(at.clone().setY(at.y + 0.6), t, 'SONNÉ !', { delay: delay + 220, size: 1.4 })
+      if (h.ko) ctx.battleFx.label(at.clone().setY(at.y - 0.3), t, 'K.-O.', { delay: delay + 300, size: 0.8, light: true })
+    })
+  }
+
+  for (const f of fighters.values()) {
+    const p = f.root.position.copy(f.home)
+    const isActor = playing && f === actor
+    const alive = f.unit.hp > 0
+    // respiration ; celui qui joue sautille un peu en attendant l'ordre
+    p.y += Math.sin(t / 420 + f.home.z * 3) * 0.015
+    if (f.unit.active && alive && !playing) p.y += Math.abs(Math.sin(t / 260)) * 0.05
+
+    if (isActor && fx) {
+      const t0 = targets[0]
+      if (fx.kind === 'hit' && t0 && targets.length === 1) {
+        // il fonce vers sa cible (s'arrête juste devant), frappe, puis revient
+        wq.copy(t0.home).sub(f.home)
+        const len = Math.max(0.001, wq.length())
+        const reach = Math.max(0, len - 0.55) / len
+        const go = k < IMPACT ? smooth(k / (IMPACT - 0.05)) : 1 - smooth((k - 0.62) / 0.33)
+        p.addScaledVector(wq, reach * go)
+        p.y += Math.sin(clamp01(k / IMPACT) * Math.PI) * 0.25
+      } else if (fx.kind === 'hit') {
+        // un coup de zone : un grand saut sur place
+        p.y += Math.sin(clamp01(k / 0.6) * Math.PI) * 0.55
+      } else if (fx.kind === 'heal') p.y += Math.sin(clamp01(k / 0.7) * Math.PI) * 0.18
+    }
+    // touché : il recule et tremble
+    if (f.recoil > 0) {
+      f.recoil = Math.max(0, f.recoil - dt * 2.6)
+      const dir = f.unit.side === 'hero' ? -1 : 1
+      p.x += dir * Math.sin(f.recoil * Math.PI) * 0.18 + Math.sin(t / 18) * 0.03 * f.recoil
+    }
+
+    // ——— l'arme : dans le dos au repos ; dégainée, levée, abattue, puis rangée
+    if (f.weapon && f.slash) {
+      let pose = REST, slash = 0
+      if (isActor && fx?.kind === 'hit') {
+        if (k < 0.22) pose = blend(REST, RAISED, smooth(k / 0.22))
+        else if (k < IMPACT) pose = RAISED
+        else if (k < 0.52) { const s = (k - IMPACT) / 0.1; pose = blend(RAISED, STRUCK, smooth(s)); slash = Math.sin(clamp01(s) * Math.PI * 0.5) }
+        else if (k < 0.7) { pose = STRUCK; slash = 1 - (k - 0.52) / 0.18 }
+        else pose = blend(STRUCK, REST, smooth((k - 0.7) / 0.25))
+      } else if (isActor && fx?.kind === 'heal') {
+        pose = k < 0.2 ? blend(REST, RAISED, smooth(k / 0.2)) : k < 0.7 ? RAISED : blend(RAISED, REST, smooth((k - 0.7) / 0.25))
+      } else if (isActor && fx?.kind === 'defend') {
+        pose = k < 0.2 ? blend(REST, GUARD, smooth(k / 0.2)) : k < 0.75 ? GUARD : blend(GUARD, REST, smooth((k - 0.75) / 0.25))
+      }
+      setPose(f.weapon, pose)
+      ;(f.slash.material as THREE.MeshBasicMaterial).opacity = slash * 0.6
+      f.slash.visible = slash > 0.01
+    }
+
+    // repère du joueur actif ; étoiles des sonnés ; chute des K.-O.
+    f.marker.visible = f.unit.active && alive && !playing
+    f.marker.position.y = f.markerY + Math.sin(t / 220) * 0.05
+    f.stars.visible = f.unit.broken && alive
+    f.stars.rotation.y = t / 300
+    f.ko += ((alive ? 0 : 1) - f.ko) * Math.min(1, dt * 7)
+    f.root.rotation.z = (f.unit.side === 'hero' ? 1 : -1) * f.ko * 1.3
+    p.y -= f.ko * 0.15
+    if (f.head && alive) {
+      f.root.updateMatrixWorld(true)
+      ctx.gaze(f.head)
+    }
+  }
 }
 
 /** Met les combattants de la scène en accord avec ceux du combat (arrivées et départs). */
@@ -197,17 +209,33 @@ function syncFighters(ctx: PropCtx, stage: THREE.Group, fighters: Map<string, Fi
   units.forEach(u => {
     let f = fighters.get(u.key)
     if (!f) {
-      const made = u.side === 'hero' ? makeHero(ctx.kit, ctx.otters, u.model) : { root: makeEnemy(ctx.kit, u.model), rig: undefined }
+      const hero = u.side === 'hero'
+      const made = hero ? makeHero(ctx.kit, ctx.otters, u.model) : { root: makeEnemy(ctx.kit, u.model), rig: undefined }
       const root = new THREE.Group()
       root.add(made.root)
-      made.root.rotation.y = u.side === 'hero' ? HERO_YAW : ENEMY_YAW
+      made.root.rotation.y = hero ? HERO_YAW : ENEMY_YAW
       root.scale.setScalar(0.82) // un peu plus petits que dans la mare : l'arène est étroite
+      // l'épaule : tournée vers les ennemis (+x de l'arène), l'arme accrochée dans le dos
+      let weapon: THREE.Object3D | undefined, slash: THREE.Mesh | undefined
+      if (hero) {
+        const shoulder = new THREE.Group()
+        shoulder.position.set(0, 0.78, 0)
+        shoulder.rotation.y = Math.PI / 2 // +z de l'épaule = vers l'adversaire
+        root.add(shoulder)
+        weapon = makeWeapon(ctx.kit, u.model)
+        setPose(weapon, REST)
+        shoulder.add(weapon)
+        slash = makeSlash(u.model === 'mere' ? 1.25 : 1.0)
+        slash.visible = false
+        shoulder.add(slash)
+      }
       // repère du joueur actif : un petit triangle d'encre ; étoiles des sonnés
       const marker = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 3), ctx.kit.black)
       marker.rotation.x = Math.PI
       root.add(marker)
+      const big = u.model === 'goeland'
       const stars = new THREE.Group()
-      stars.position.y = u.model === 'goeland' ? 2.2 : 1.15
+      stars.position.y = big ? 2.2 : 1.15
       for (let k = 0; k < 3; k++) {
         const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), ctx.kit.black)
         s.position.set(Math.cos(k * 2.1) * 0.22, 0, Math.sin(k * 2.1) * 0.22)
@@ -215,17 +243,17 @@ function syncFighters(ctx: PropCtx, stage: THREE.Group, fighters: Map<string, Fi
       }
       root.add(stars)
       stage.add(root)
-      f = { unit: u, root, head: made.rig?.head, stars, marker, markerY: u.model === 'goeland' ? 2.6 : 1.55, home: new THREE.Vector3(), ko: u.hp > 0 ? 0 : 1 }
+      f = {
+        unit: u, root, head: made.rig?.head, weapon, slash, stars, marker,
+        markerY: big ? 2.6 : 1.55, hitY: big ? 1.0 : 0.55, home: new THREE.Vector3(), ko: u.hp > 0 ? 0 : 1, recoil: 0,
+      }
       fighters.set(u.key, f)
     }
     f.unit = u
-    // les loutres à gauche, les chapardeurs à droite, en arc de cercle
+    // chaque camp en diagonale, du fond vers l'avant : vus de biais, ils ne se cachent pas
     const list = u.side === 'hero' ? heroes : enemies
     const i = list.indexOf(u), n = list.length
-    // chaque camp en diagonale, du fond vers l'avant : vus de biais, ils ne se cachent pas
     const k = n > 1 ? i / (n - 1) : 0.5
-    const z = -1.0 + k * 1.9
-    const x = (u.side === 'hero' ? -1 : 1) * (0.75 + k * 0.55)
-    f.home.set(x, 0, z)
+    f.home.set((u.side === 'hero' ? -1 : 1) * (0.75 + k * 0.55), 0, -1.0 + k * 1.9)
   })
 }

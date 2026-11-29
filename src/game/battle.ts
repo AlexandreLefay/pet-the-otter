@@ -54,6 +54,8 @@ export interface BattleEvent {
   label: string
   kind: 'hit' | 'heal' | 'defend'
   element?: Element
+  /** nom de la technique (ou du coup de l'ennemi), absent pour une attaque simple */
+  skill?: string
   hits: { key: string; amount: number; weak: boolean; broke: boolean; ko: boolean; stole?: number }[]
 }
 
@@ -191,11 +193,11 @@ export class Battle {
           t.hp += amount
           return { key: t.key, amount, weak: false, broke: false, ko: false }
         })
-        ev = { actor: u.key, label: `${u.name} : ${s.name}`, kind: 'heal', hits }
+        ev = { actor: u.key, label: `${u.name} : ${s.name}`, kind: 'heal', skill: s.name, hits }
       } else {
         const stat = s.element === 'patte' || s.element === 'galet' ? u.atk : u.mag
         const targets = s.target === 'all' ? this.enemies.filter(alive) : [this.pickEnemy(a.target)].filter((t): t is Unit => !!t)
-        ev = { actor: u.key, label: `${u.name} : ${s.name}`, kind: 'hit', element: s.element, hits: targets.map(t => this.strike(t, stat * power, s.element)) }
+        ev = { actor: u.key, label: `${u.name} : ${s.name}`, kind: 'hit', element: s.element, skill: s.name, hits: targets.map(t => this.strike(t, stat * power, s.element)) }
       }
     }
     this.record(ev)
@@ -215,7 +217,7 @@ export class Battle {
       const h = { ...this.strike(t, u.atk * m.power, m.element), weak: false, broke: false }
       return m.steal ? { ...h, stole: 1 } : h
     })
-    const ev: BattleEvent = { actor: u.key, label: `${u.name} : ${m.name}`, kind: 'hit', element: m.element, hits }
+    const ev: BattleEvent = { actor: u.key, label: `${u.name} : ${m.name}`, kind: 'hit', element: m.element, skill: m.name, hits }
     this.record(ev)
     this.next()
     return ev

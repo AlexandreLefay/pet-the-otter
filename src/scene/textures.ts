@@ -8,7 +8,7 @@ import { GREYS, WHEEL, type TableCard } from '../game/casino'
  * Texture dessinée sur un canevas de w × h. Quand elle contient du texte, on la redessine
  * une fois les polices chargées (Space Mono peut arriver après la première image).
  */
-const painted = (w: number, h: number, paint: (x: CanvasRenderingContext2D) => void, text = false) => {
+export const painted = (w: number, h: number, paint: (x: CanvasRenderingContext2D) => void, text = false) => {
   const cv = document.createElement('canvas')
   cv.width = w
   cv.height = h

@@ -328,13 +328,14 @@ export const CASINO: Record<string, PropDef> = {
 // ——— Ce que les panneaux de jeu demandent à la scène
 
 /** Le lieu à cadrer pour `v` (point du sol et zoom), ou null s'il n'existe pas (pas encore acheté). */
-export function venueFocus(ctx: PropCtx, v: Venue, yaw: number): { pt: THREE.Vector3; zoom: number; lift?: number } | null {
+export function venueFocus(ctx: PropCtx, v: Venue, yaw: number): { pt: THREE.Vector3; zoom: number; lift?: number; elevation?: number } | null {
   if (v === 'none') return null
   if (v === 'arene') {
     if (!ctx.places.arena) return null
-    // l'arène se cadre dans le haut de l'écran : le panneau de combat occupe le bas
+    // l'arène se cadre dans le haut de l'écran (le panneau de combat occupe le bas), vue de plus
+    // bas que le plateau, comme une scène de théâtre
     ctx.places.arena.updateWorldMatrix(true, false) // tout juste construite : pas encore dessinée
-    return { pt: ctx.places.arena.getWorldPosition(new THREE.Vector3()), zoom: 7, lift: 0.13 }
+    return { pt: ctx.places.arena.getWorldPosition(new THREE.Vector3()), zoom: 4.9, lift: 0.17, elevation: 17 }
   }
   const target = v === 'casino' ? ctx.places.casino : ctx.places.games[v]
   if (!target) return null

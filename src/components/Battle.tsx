@@ -10,8 +10,9 @@ import { pay, take } from '../game/wallet'
 // faiblesses découvertes), et les actions de la loutre dont c'est le tour.
 // La scène anime chaque coup : on attend la fin de l'animation avant de rejouer.
 
-const ANIM_MS = 750
-const ENEMY_DELAY_MS = 650
+/** une scène de coup dure 1,15 s dans l'arène : on attend la fin avant de rejouer */
+const ANIM_MS = 1200
+const ENEMY_DELAY_MS = 450
 
 type Pending = { kind: 'attack' } | { kind: 'skill'; skill: Skill } | null
 
@@ -22,7 +23,7 @@ function publish(b: Battle, ev: BattleEvent | null, fxId: number) {
     broken: u.broken > 0, active: (b.phase === 'hero' || b.phase === 'enemy') && b.current?.key === u.key,
   }))
   useGame.setState({
-    battleStage: { units, fx: ev ? { id: fxId, actor: ev.actor, targets: ev.hits.map(h => h.key), kind: ev.kind } : useGame.getState().battleStage.fx },
+    battleStage: { units, fx: ev ? { id: fxId, actor: ev.actor, targets: ev.hits.map(h => h.key), kind: ev.kind, skill: ev.skill, hits: ev.hits } : useGame.getState().battleStage.fx },
   })
 }
 
@@ -48,6 +49,8 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   const [skills, setSkills] = useState(false)
   const [result, setResult] = useState('')
   const fxId = useRef(0)
+  // le nom de la technique s'affiche en grand pendant le coup
+  const [cut, setCut] = useState<{ id: number; text: string; foe: boolean } | null>(null)
 
   // un nouveau combat (première vague, vague suivante, nouvel essai) : la scène le montre
   useEffect(() => { publish(b, null, fxId.current) }, [b])
@@ -83,6 +86,8 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
     if (ev.kind === 'hit') sound.plop(ev.hits.some(h => h.weak) ? 70 : 30)
     if (ev.hits.some(h => h.broke)) sound.success()
     publish(b, ev, ++fxId.current)
+    if (ev.skill) setCut({ id: fxId.current, text: ev.skill, foe: b.get(ev.actor).side === 'enemy' })
+    else setCut(null)
     setBusy(true)
     redraw()
     window.setTimeout(() => {
@@ -135,6 +140,8 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   const leave = () => useGame.getState().closeBattle(finale ? (b.phase === 'won' ? 'won' : 'lost') : 'fled')
 
   return (
+    <>
+    {cut && busy && <div key={cut.id} className={'battle__cut' + (cut.foe ? ' battle__cut--foe' : '')}>{cut.text}</div>}
     <div className={'bj battle' + (finale ? ' battle--finale' : '')} role="dialog" aria-label="Combat">
       <div className="bj__head">
         <b>{finale ? 'Combat final' : `Arène · vague ${wave}`}</b>
@@ -170,7 +177,10 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
               <span className="battle__stats">
                 {e.broken ? 'sonné !' : `garde ${e.guard}`}
                 <span className="battle__weak">
-                  {e.weak.map((el, i) => <i key={i}>{e.known.includes(el) ? ELEMENTS[el].glyph : '?'}</i>)}
+                  {e.weak.map((el, i) => {
+                    const known = e.known.includes(el)
+                    return <i key={i} title={known ? `faible au ${ELEMENTS[el].name}` : 'faiblesse inconnue'}>{known ? ELEMENTS[el].glyph : '?'}</i>
+                  })}
                 </span>
               </span>
             </button>
@@ -223,8 +233,8 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
       )}
 
       {b.log[0] && <div className="battle__log">{b.log[0]}</div>}
-      {!result && <div className="bj__rules">faiblesses : {Object.values(ELEMENTS).map(e => `${e.glyph} ${e.name}`).join(' · ')} · l’élan multiplie le prochain coup</div>}
     </div>
+    </>
   )
 }
 

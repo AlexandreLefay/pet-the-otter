@@ -138,7 +138,16 @@ export interface StageUnit { key: string; side: 'hero' | 'enemy'; model: string;
 /** Le combat vu par la scène : les combattants, et le dernier coup à animer. */
 export interface BattleStage {
   units: StageUnit[]
-  fx: { id: number; actor: string; targets: string[]; kind: 'hit' | 'heal' | 'defend' } | null
+  fx: {
+    id: number
+    actor: string
+    targets: string[]
+    kind: 'hit' | 'heal' | 'defend'
+    /** attaque simple ou technique (les techniques ont leur nom à l'écran) */
+    skill?: string
+    /** dégâts ou soins de chaque coup, et ce qu'il a provoqué */
+    hits: { key: string; amount: number; weak: boolean; broke: boolean; ko: boolean }[]
+  } | null
 }
 
 /** Quantité choisie dans la boutique. */

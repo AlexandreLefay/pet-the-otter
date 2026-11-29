@@ -12,7 +12,7 @@ const FORWARD = new THREE.Euler(0, Math.PI / 2, 0)
 export const PLANE: Record<string, PropDef> = {
   avion: {
     cap: 1,
-    build({ kit: { add, black, tone, ringGeo }, otters, scene }, _i, g) {
+    build({ kit: { add, black, tone, ringGeo }, otters, scene, places }, _i, g) {
       const plane = new THREE.Group()
       g.add(plane)
       const hull = tone(0xf3f0ea), trim = tone(0x8f8a83)
@@ -74,27 +74,46 @@ export const PLANE: Record<string, PropDef> = {
       rope.position.set(-1.55, 0, 0)
       plane.add(rope)
       plane.scale.setScalar(1.05)
+      places.plane = g
       Object.assign(g.userData, { plane, prop, scarf, pilot, banner: bannerGeo, base: bannerGeo.attributes.position.array.slice() })
       return { obj: g, parent: scene, water: false }
     },
-    animate({ state: { G, venue }, gaze }, pr, t) {
+    animate({ state: { G, venue }, gaze, flight }, pr, t, dt) {
       // pendant un combat, l'avion s'éloigne : il passerait devant l'arène
       pr.obj.visible = venue !== 'arene'
-      const { plane, prop, scarf, pilot, banner, base } = pr.obj.userData as {
+      const ud = pr.obj.userData
+      const { plane, prop, scarf, pilot, banner, base } = ud as {
         plane: THREE.Object3D; prop: THREE.Object3D; scarf: THREE.Object3D; pilot: THREE.Object3D; banner: THREE.PlaneGeometry; base: Float32Array
       }
-      // grande boucle au-dessus du plateau ; l'avion s'incline dans le virage
-      const a = t / 9000
-      const rx = 6.2 * G, rz = 4.4 * G
-      plane.position.set(Math.cos(a) * rx, 5.4 + Math.sin(t / 1300) * 0.25, Math.sin(a) * rz)
-      plane.rotation.set(0, Math.atan2(-Math.cos(a) * rz, -Math.sin(a) * rx), 0)
-      plane.rotateX(-0.28) // inclinaison vers l'intérieur du virage
+      const flying = venue === 'avion' && flight.active
+      // la pilote, c'est nous : on ne voit plus sa tête
+      pilot.visible = !flying
+      if (flying) {
+        flight.update(plane, dt, G)
+        ud.landedAt = undefined
+      } else {
+        // grande boucle au-dessus du plateau ; l'avion s'incline dans le virage
+        if (ud.wasFlying) { ud.landedAt = t; ud.fromPos = plane.position.clone(); ud.fromQuat = plane.quaternion.clone() }
+        const a = t / 9000
+        const rx = 6.2 * G, rz = 4.4 * G
+        plane.position.set(Math.cos(a) * rx, 5.4 + Math.sin(t / 1300) * 0.25, Math.sin(a) * rz)
+        plane.rotation.set(0, Math.atan2(-Math.cos(a) * rz, -Math.sin(a) * rx), 0)
+        plane.rotateX(-0.28) // inclinaison vers l'intérieur du virage
+        // quand on rend les commandes, il rejoint sa boucle en douceur
+        const back = ud.landedAt === undefined ? 1 : Math.min(1, (t - (ud.landedAt as number)) / 2500)
+        if (back < 1) {
+          const k = back * back * (3 - 2 * back)
+          plane.position.lerpVectors(ud.fromPos as THREE.Vector3, plane.position.clone(), k)
+          plane.quaternion.slerpQuaternions(ud.fromQuat as THREE.Quaternion, plane.quaternion.clone(), k)
+        }
+        // la pilote regarde devant elle, la tête à moitié tournée vers nous pour faire coucou
+        pr.obj.updateMatrixWorld(true)
+        gaze(pilot)
+        pilot.quaternion.slerp(pilotQ.setFromEuler(FORWARD), 0.45)
+      }
+      ud.wasFlying = flying
       prop.rotation.x = t / 25
       scarf.rotation.y = Math.sin(t / 90) * 0.3
-      // la pilote regarde devant elle, la tête à moitié tournée vers nous pour faire coucou
-      pr.obj.updateMatrixWorld(true)
-      gaze(pilot)
-      pilot.quaternion.slerp(pilotQ.setFromEuler(FORWARD), 0.45)
       // la banderole ondule
       const pos = banner.attributes.position
       for (let k = 0; k < pos.count; k++) {

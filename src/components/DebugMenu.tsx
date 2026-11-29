@@ -77,6 +77,7 @@ export function DebugMenu() {
         <button className="debug__btn" onClick={() => set({ ending: true })}>écran de fin</button>
         <button className="debug__btn" onClick={() => get().openBattle('arena')}>combat d’arène</button>
         <button className="debug__btn" onClick={() => get().openBattle('finale')}>combat final</button>
+        <button className="debug__btn" onClick={() => set(s => ({ owned: { ...s.owned, avion: Math.max(1, s.owned.avion || 0) }, venue: 'avion' }))}>piloter le biplan</button>
       </div>
 
       <div className="debug__label">partie</div>

@@ -8,6 +8,7 @@ import { Achievements, Notebook, Shop, Stats, Story, Tabs, type TabId } from './
 import { Quiz } from './components/Quiz'
 import { Blackjack } from './components/Blackjack'
 import { BattlePanel } from './components/Battle'
+import { FlightHud } from './components/FlightHud'
 import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
 import { BlessingChooser, Ending, TidePanel } from './components/Tide'
 import { DebugMenu } from './components/DebugMenu'
@@ -15,6 +16,8 @@ import { SaveMenu } from './components/SaveMenu'
 
 export default function App() {
   const [tab, setTab] = useState<TabId>('boutique')
+  // aux commandes du biplan : la scène prend tout l'écran
+  const flying = useGame(s => s.venue === 'avion')
   useEffect(() => startGameLoops(), [])
 
   // confirmation intégrée (pas de confirm() natif : bloqué dans certains cadres)
@@ -22,7 +25,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <div className="game">
+    <div className={'game' + (flying ? ' game--flying' : '')}>
       <BoilFilters />
       <SceneView />
       <Hint />
@@ -55,6 +58,7 @@ export default function App() {
       <Roulette />
       <ChoHan />
       <BattlePanel />
+      <FlightHud />
       <Toast />
       <Gains />
       <BlessingChooser />

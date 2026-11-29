@@ -7,6 +7,7 @@ import type { Water } from '../water'
 import type { createBattleFx } from '../battle/fx'
 
 export type BattleFx = ReturnType<typeof createBattleFx>
+import type { Flight } from '../flight'
 
 // ——— Contrat commun des achats visibles dans la scène.
 // Chaque achat (« kind ») a sa définition : combien on en montre au plus, comment le construire,
@@ -76,6 +77,8 @@ export interface Places {
   casino: THREE.Object3D | null
   games: Partial<Record<'blackjack' | 'roulette' | 'chohan', THREE.Object3D>>
   arena: THREE.Object3D | null
+  /** le biplan (on peut monter à bord) */
+  plane: THREE.Object3D | null
   lanterns: THREE.Object3D[]
   river: THREE.Object3D | null
 }
@@ -101,6 +104,8 @@ export interface PropCtx {
   ripple(big: boolean, at?: THREE.Vector3): void
   /** effets de combat (éclats, chiffres, soins, griffures) */
   battleFx: BattleFx
+  /** le vol en vue cockpit */
+  flight: Flight
   /** plans de caméra pendant un combat */
   camera: { cinema(pt: THREE.Vector3 | null, zoom?: number, yaw?: number): void; shake(amount: number): void }
 }

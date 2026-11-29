@@ -17,6 +17,7 @@ import * as THREE from 'three'
 import type { TableCard, Venue } from '../game/casino'
 import { buildAmbience } from './ambience'
 import { createBattleFx } from './battle/fx'
+import { createFlight, type FlightInput } from './flight'
 import { createBand } from './band'
 import { CameraRig } from './camera'
 import { bindPointer } from './input'
@@ -111,12 +112,14 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   }
 
   // ——— les achats
+  const flight = createFlight()
   const props: Record<string, Prop[]> = {}
   const ctx: PropCtx = {
     kit, otters, water, scene, plateau, mom: mother.rig, spread, state, props, gaze, ripple,
     battleFx: createBattleFx(scene),
     camera: { cinema: (pt, zoom, yaw) => rig.cinema(pt, zoom, yaw), shake: n => rig.shake(n) },
-    places: { casino: null, games: {}, arena: null, lanterns: [], river: null },
+    places: { casino: null, games: {}, arena: null, plane: null, lanterns: [], river: null },
+    flight,
     swims: band.swims,
   }
   const items = createProps(ctx)
@@ -158,11 +161,12 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const unbind = bindPointer(el, renderer.domElement, rig, {
     pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))],
     placeAt(hit) {
-      const { casino, games, arena } = ctx.places
+      const { casino, games, arena, plane } = ctx.places
       if (!onVenue) return false
-      // vu du plateau, on entre dans le casino ou dans l'arène ; dans le casino, on choisit une table
+      // vu du plateau, on monte dans le biplan, on entre dans le casino ou dans l'arène ;
+      // dans le casino, on choisit une table
       let v: Venue | null = null
-      if (state.venue === 'none') v = casino && hit(casino) ? 'casino' : arena && hit(arena) ? 'arene' : null
+      if (state.venue === 'none') v = plane && hit(plane) ? 'avion' : casino && hit(casino) ? 'casino' : arena && hit(arena) ? 'arene' : null
       else if (state.venue === 'arene' || !casino) v = null
       else v = (['blackjack', 'roulette', 'chohan'] as const).find(k => games[k] && hit(games[k])) ?? null
       if (!v || v === state.venue) return false
@@ -202,7 +206,12 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     ctx.battleFx.update(t)
     if (t > nextRip) { ripple(false); nextRip = t + 900 + Math.random() * 2200 }
     ripples.update(dt)
-    renderer.render(scene, rig.cam)
+    // aux commandes du biplan : vue cockpit, en perspective
+    const plane = ctx.places.plane?.userData.plane as THREE.Object3D | undefined
+    if (state.venue === 'avion' && flight.active && plane) {
+      flight.place(plane, el.clientWidth / Math.max(1, el.clientHeight))
+      renderer.render(scene, flight.cam)
+    } else renderer.render(scene, rig.cam)
     if (onReady) { onReady(); onReady = undefined }
     raf = requestAnimationFrame(loop)
   }
@@ -215,6 +224,16 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     /** Zoome sur l'entrée du casino, sur une de ses tables, ou revient au plateau. */
     setVenue(v: Venue) {
       if (v === state.venue) return
+      // monter à bord du biplan, ou en descendre
+      const plane = ctx.places.plane?.userData.plane as THREE.Object3D | undefined
+      if (v === 'avion') {
+        if (!plane) return
+        state.venue = v
+        rig.focus(null)
+        flight.start(plane)
+        return
+      }
+      if (state.venue === 'avion') flight.stop()
       const f = venueFocus(ctx, v, rig.yaw)
       if (v !== 'none' && !f) return
       state.venue = v
@@ -231,6 +250,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     setBattle: (stage: StageView) => { state.battle = stage },
     /** Fait tourner la vue d'un quart de tour (dir = 1 ou -1). */
     rotate: (dir: number) => rig.rotate(dir),
+    /** Commandes du biplan (boutons tactiles) ; le clavier est lu directement. */
+    setFlightInput: (input: Partial<FlightInput>) => { Object.assign(flight.input, input) },
     dispose() {
       cancelAnimationFrame(raf)
       clearInterval(boil)
@@ -247,6 +268,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         Object.values(m).forEach(v => { if (v instanceof THREE.Texture) v.dispose() })
         m.dispose()
       })
+      flight.dispose()
       disposeCardTextures()
       kit.grad.dispose()
       renderer.dispose()

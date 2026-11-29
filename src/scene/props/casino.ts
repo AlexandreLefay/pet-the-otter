@@ -337,6 +337,7 @@ export function venueFocus(ctx: PropCtx, v: Venue, yaw: number): { pt: THREE.Vec
     ctx.places.arena.updateWorldMatrix(true, false) // tout juste construite : pas encore dessinée
     return { pt: ctx.places.arena.getWorldPosition(new THREE.Vector3()), zoom: 4.9, lift: 0.17, elevation: 17 }
   }
+  if (v === 'avion') return null // le vol a sa propre caméra
   const target = v === 'casino' ? ctx.places.casino : ctx.places.games[v]
   if (!target) return null
   // dans le casino, on vise le centre de la salle (la roulette), pas le bâtiment entier ;

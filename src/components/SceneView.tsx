@@ -29,10 +29,13 @@ export function SceneView() {
     // les jeux du casino animent la scène (roulette, dés)
     gameBus.spin = n => s.spinRoulette(n)
     gameBus.roll = (a, b) => s.rollDice(a, b)
+    gameBus.fly = input => s.setFlightInput(input)
     // Q / E (ou A / E sur clavier AZERTY) : tourner la vue
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
       if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') || e.ctrlKey || e.metaKey || e.altKey) return
+      // aux commandes du biplan, ces touches servent à piloter
+      if (useGame.getState().venue === 'avion') return
       const k = e.key.toLowerCase()
       if (k === 'q' || k === 'a') s.rotate(-1)
       else if (k === 'e') s.rotate(1)
@@ -40,7 +43,7 @@ export function SceneView() {
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
-      gameBus.spin = gameBus.roll = undefined
+      gameBus.spin = gameBus.roll = gameBus.fly = undefined
       unsub()
       s.dispose()
       scene.current = null

@@ -244,6 +244,19 @@ button { font: inherit; color: inherit; }
 @keyframes card-in { from { opacity: 0; transform: translateY(-12px) rotate(-6deg); } to { opacity: 1; transform: none; } }
 
 /* ——— Casino : choix du jeu, roulette, chō-han (mêmes panneaux que le blackjack) */
+/* ——— aux commandes du biplan : la scène prend tout l'écran, l'interface s'efface */
+.game--flying .scene { inset: 0; }
+.game--flying .panel, .game--flying .tabs, .game--flying .mood, .game--flying .extras, .game--flying .rotate, .game--flying .hint, .game--flying .menu-btn, .game--flying .online { display: none; }
+.game--flying .counter { left: 50%; }
+.fly__help { position: absolute; z-index: 25; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); font-size: 11.5px; color: var(--graphite); pointer-events: none; }
+.fly__help b { font-family: var(--font-display); font-size: 12.5px; color: var(--ink); text-transform: uppercase; letter-spacing: 0.06em; }
+.fly__land { position: absolute; z-index: 25; right: 24px; top: 24px; flex: none; }
+.fly__pad { position: absolute; z-index: 25; right: 24px; bottom: 24px; display: none; flex-direction: column; align-items: center; gap: 6px; touch-action: none; user-select: none; }
+.fly__row { display: flex; gap: 6px; }
+.fly__btn { width: 52px; height: 52px; font-size: 20px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); color: var(--ink); touch-action: none; }
+.fly__btn:active { transform: translate(3px, 3px); box-shadow: none; background: var(--paper); }
+/* écrans tactiles : les boutons de vol, et un rappel plus court */
+@media (pointer: coarse) { .fly__pad { display: flex; } .fly__help span { display: none; } .fly__help { left: 16px; transform: none; bottom: 24px; } }
 /* ——— combat au tour par tour */
 .battle { width: min(600px, calc(100vw - var(--side) - 32px)); gap: 6px; padding: 10px 12px; bottom: 16px; }
 .battle__order { display: flex; flex-wrap: wrap; gap: 4px; }

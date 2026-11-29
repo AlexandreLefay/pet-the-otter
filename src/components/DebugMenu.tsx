@@ -3,6 +3,7 @@ import { useGame } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { capacity } from '../game/prestige'
 import { fmt } from '../game/format'
+import { adminSignIn, adminSignOut, adminStatus, clearCheater, markCheater, removePlayer, watchTop, type Entry } from '../game/leaderboard'
 
 /**
  * Menu de triche pour tester le jeu.
@@ -41,7 +42,12 @@ export function DebugMenu() {
   const addFamily = () => set(s => ({ owned: { ...s.owned, bebe: 1, amie: (s.owned.amie || 0) + 1 } }))
 
   return (
-    <div className="debug" role="dialog" aria-label="Menu debug">
+    // utiliser le menu de test, c'est tricher : ce navigateur n'envoie plus ses scores au classement
+    // (« tout effacer » repart d'une partie propre)
+    <div className="debug" role="dialog" aria-label="Menu debug" onClickCapture={e => {
+      const b = (e.target as HTMLElement).closest('.debug__btn')
+      if (b && !b.classList.contains('debug__btn--danger')) markCheater()
+    }}>
       <div className="debug__head">
         <b>DEBUG</b>
         <button className="link-inline" onClick={() => setOpen(false)}>fermer</button>
@@ -83,9 +89,56 @@ export function DebugMenu() {
       <div className="debug__label">partie</div>
       <div className="debug__row">
         <button className="debug__btn" onClick={() => set({ owned: {} })}>retirer les achats</button>
-        <button className="debug__btn debug__btn--danger" onClick={() => get().reset()}>tout effacer</button>
+        <button className="debug__btn debug__btn--danger" onClick={() => { get().reset(); clearCheater() }}>tout effacer</button>
       </div>
+      <AdminBoard />
       <div className="debug__hint">² ou Ctrl+Maj+D pour fermer</div>
     </div>
+  )
+}
+
+/**
+ * Administration du classement : connexion avec un compte Google inscrit dans /admins
+ * (console Firebase, voir docs/classement.md), puis retrait de joueurs. Sans ce compte, la base
+ * refuse toute suppression : le menu de test reste public sans danger.
+ */
+function AdminBoard() {
+  const [status, setStatus] = useState<{ uid: string; admin: boolean } | null>(null)
+  const [list, setList] = useState<Entry[]>([])
+  const [msg, setMsg] = useState('')
+  useEffect(() => { void adminStatus().then(setStatus).catch(() => {}) }, [])
+  useEffect(() => (status?.admin ? watchTop(50, setList, () => setMsg('classement indisponible')) : undefined), [status?.admin])
+
+  const signIn = async () => {
+    setMsg('')
+    try { setStatus(await adminSignIn()) } catch { setMsg('connexion impossible (Google activé dans Firebase ? domaine autorisé ?)') }
+  }
+  return (
+    <>
+      <div className="debug__label">classement · admin</div>
+      {!status ? (
+        <div className="debug__row">
+          <button className="debug__btn" onClick={signIn}>connexion admin (Google)</button>
+        </div>
+      ) : !status.admin ? (
+        <div className="debug__info">
+          Ce compte n’est pas administrateur. Son identifiant, à ajouter dans /admins (voir docs/classement.md) :
+          <code className="debug__code" onClick={() => void navigator.clipboard?.writeText(status.uid)} title="copier">{status.uid}</code>
+          <button className="link-inline" onClick={() => void adminSignOut().then(() => setStatus(null))}>se déconnecter</button>
+        </div>
+      ) : (
+        <div className="debug__list">
+          {list.map(e => (
+            <div key={e.uid} className="debug__entry">
+              <span>{e.name} · {fmt(e.score)}</span>
+              <button className="link-inline" onClick={() => void removePlayer(e.uid).catch(() => setMsg('suppression refusée'))}>retirer</button>
+            </div>
+          ))}
+          {!list.length && <div className="debug__info">personne dans le classement</div>}
+          <button className="link-inline" onClick={() => void adminSignOut().then(() => setStatus(null))}>se déconnecter</button>
+        </div>
+      )}
+      {msg && <div className="debug__info">{msg}</div>}
+    </>
   )
 }

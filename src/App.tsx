@@ -12,6 +12,8 @@ import { FlightHud } from './components/FlightHud'
 import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
 import { BlessingChooser, Ending, TidePanel } from './components/Tide'
 import { DebugMenu } from './components/DebugMenu'
+import { Leaderboard } from './components/Leaderboard'
+import { useLeaderboardSync } from './components/useLeaderboardSync'
 import { SaveMenu } from './components/SaveMenu'
 
 export default function App() {
@@ -19,6 +21,7 @@ export default function App() {
   // aux commandes du biplan : la scène prend tout l'écran
   const flying = useGame(s => s.venue === 'avion')
   useEffect(() => startGameLoops(), [])
+  useLeaderboardSync()
 
   // confirmation intégrée (pas de confirm() natif : bloqué dans certains cadres)
   const [confirming, setConfirming] = useState(false)
@@ -34,7 +37,7 @@ export default function App() {
       <Counter />
       <Mood />
       <Tabs active={tab} onChange={setTab} />
-      {tab === 'succes' ? <Achievements /> : tab === 'histoire' ? <Story /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'carnet' ? <Notebook /> : <Shop />}
+      {tab === 'succes' ? <Achievements /> : tab === 'histoire' ? <Story /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'classement' ? <Leaderboard /> : tab === 'carnet' ? <Notebook /> : <Shop />}
       {/* sur mobile, ces liens se rangent dans un menu « ⋯ » en haut à droite */}
       <button className="menu-btn" onClick={() => setMenuOpen(o => !o)} aria-expanded={menuOpen} aria-label="Menu">
         {menuOpen ? '×' : '⋯'}

@@ -6,14 +6,18 @@ import type { CameraRig } from './camera'
 
 /** Posé sur <html> quand le pointeur survole la loutre (le curseur main se met à caresser). */
 export const OTTER_HOVER_ATTR = 'data-otter-hover'
+/** Posé sur <html> quand le pointeur survole un lieu où l'on peut aller (le curseur main pointe). */
+export const PLACE_HOVER_ATTR = 'data-place-hover'
 /** une caresse au plus toutes les 140 ms en glissant */
 const PET_THROTTLE_MS = 140
+/** on ne cherche un lieu sous la souris que toutes les 60 ms */
+const PLACE_THROTTLE_MS = 60
 
 export interface PointerHandlers {
   /** formes simples des loutres qu'on peut caresser */
   pettable(): THREE.Object3D[]
-  /** un lieu sous le pointeur ? (on y va au clic) */
-  placeAt(hit: (o: THREE.Object3D) => boolean): boolean
+  /** un lieu sous le pointeur ? `go` : on y va */
+  placeAt(hit: (o: THREE.Object3D) => boolean, go: boolean): boolean
   /** une caresse : forte au clic, légère en glissant */
   pet(e: PointerEvent, strong: boolean): void
   /** aux commandes du biplan : le pointeur pilote (x, y de −1 à 1 ; null pour lâcher) */
@@ -28,12 +32,14 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
     raycaster.setFromCamera(ndc, rig.cam)
   }
+  const root = document.documentElement
+  const under = (o: THREE.Object3D) => raycaster.intersectObject(o, true).length > 0
   const overOtter = (e: PointerEvent) => {
     aimAt(e)
     return raycaster.intersectObjects(h.pettable(), false).length > 0
   }
 
-  let lastPet = 0, dragging = false, turning = false, turnX = 0, steering = false
+  let lastPet = 0, lastPlace = 0, dragging = false, turning = false, turnX = 0, steering = false
   const stickAt = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect()
     h.steer?.set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1)
@@ -52,7 +58,10 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     }
     if (e.button === 0) {
       aimAt(e)
-      if (h.placeAt(o => raycaster.intersectObject(o, true).length > 0)) return
+      if (h.placeAt(under, true)) {
+        root.removeAttribute(PLACE_HOVER_ATTR)
+        return
+      }
     }
     if (e.button === 1 || e.button === 2) {
       turning = true
@@ -65,13 +74,14 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
   }
   // la souris envoie jusqu'à 1 000 événements par seconde : on n'en traite qu'un par image
   let pending: PointerEvent | null = null, frame = 0
+  const clearHover = () => { root.removeAttribute(OTTER_HOVER_ATTR); root.removeAttribute(PLACE_HOVER_ATTR) }
   const onMove = (e: PointerEvent) => {
     pending = e
     frame ||= requestAnimationFrame(() => { frame = 0; if (pending) move(pending); pending = null })
   }
   const move = (e: PointerEvent) => {
     if (steering) { stickAt(e); return }
-    if (h.steer?.active()) return
+    if (h.steer?.active()) { clearHover(); return }
     if (turning) {
       rig.drag(e.clientX - turnX)
       turnX = e.clientX
@@ -79,7 +89,15 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     }
     const over = overOtter(e)
     el.style.cursor = over ? (dragging ? 'grabbing' : 'grab') : 'default'
-    document.documentElement.toggleAttribute(OTTER_HOVER_ATTR, over)
+    root.toggleAttribute(OTTER_HOVER_ATTR, over)
+    if (dragging) root.removeAttribute(PLACE_HOVER_ATTR)
+    else if (performance.now() - lastPlace > PLACE_THROTTLE_MS) {
+      lastPlace = performance.now()
+      // un lieu passe avant une loutre, comme au clic
+      const place = h.placeAt(under, false)
+      root.toggleAttribute(PLACE_HOVER_ATTR, place)
+      if (place) root.removeAttribute(OTTER_HOVER_ATTR)
+    }
     if (!dragging || !over) return
     if (performance.now() - lastPet < PET_THROTTLE_MS) return
     pet(e, false)
@@ -92,7 +110,7 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     turning = false
   }
   const noMenu = (e: Event) => e.preventDefault()
-  const onLeave = () => { pending = null; document.documentElement.removeAttribute(OTTER_HOVER_ATTR) }
+  const onLeave = () => { pending = null; clearHover() }
 
   el.addEventListener('pointerdown', onDown)
   el.addEventListener('pointermove', onMove)

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SaveIcon } from './Icons'
 import { exportSave, importSave, lastSaveTime } from '../game/store'
 
 /** « sauvegarde » : rappelle que la partie est enregistrée dans ce navigateur, et permet de l'emporter ailleurs. */
@@ -32,13 +33,13 @@ export function SaveMenu() {
     setMsg(importSave(code) ? 'Partie chargée.' : 'Ce code ne ressemble pas à une sauvegarde.')
   }
 
-  if (!open) return <button className="save-link" onClick={() => setOpen(true)}>sauvegarde</button>
+  if (!open) return <button className="btn-s" onClick={() => setOpen(true)}><SaveIcon />sauvegarde</button>
 
   return (
     <div className="save-menu" role="dialog" aria-label="Sauvegarde">
       <div className="debug__head">
         <b>Sauvegarde</b>
-        <button className="link-inline" onClick={() => { setOpen(false); setMsg('') }}>fermer</button>
+        <button className="btn-s" onClick={() => { setOpen(false); setMsg('') }}>fermer</button>
       </div>
       <p className="save-menu__text">
         Ta partie est enregistrée automatiquement dans ce navigateur, sur cet appareil

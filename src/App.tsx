@@ -3,6 +3,7 @@ import { startGameLoops, useGame } from './game/store'
 import { BoilFilters } from './components/Boil'
 import { SceneView } from './components/SceneView'
 import { HandCursor } from './components/HandCursor'
+import { RestartIcon } from './components/Icons'
 import { Counter, Gains, Hint, Logo, Mood, OnlineCount, SoundToggle, Toast } from './components/Hud'
 import { Achievements, Notebook, Shop, Stats, Story, Tabs, type TabId } from './components/Panels'
 import { Quiz } from './components/Quiz'
@@ -47,11 +48,11 @@ export default function App() {
         {confirming ? (
           <div className="link-row">
             <span>tout recommencer ?</span>
-            <button className="link-inline" onClick={() => { useGame.getState().reset(); setConfirming(false) }}>oui</button>
-            <button className="link-inline" onClick={() => setConfirming(false)}>non</button>
+            <button className="btn-s" onClick={() => { useGame.getState().reset(); setConfirming(false) }}>oui</button>
+            <button className="btn-s" onClick={() => setConfirming(false)}>non</button>
           </div>
         ) : (
-          <button className="link" onClick={() => setConfirming(true)}>recommencer</button>
+          <button className="btn-s" onClick={() => setConfirming(true)}><RestartIcon />recommencer</button>
         )}
         <SoundToggle />
         <SaveMenu />

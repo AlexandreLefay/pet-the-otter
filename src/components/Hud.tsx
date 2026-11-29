@@ -1,3 +1,4 @@
+import { SoundIcon } from './Icons'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { startPresence } from '../game/presence'
 import { sound } from '../game/sound'
@@ -111,8 +112,8 @@ export function SoundToggle() {
   const shown = muted ? 0 : volume
   return (
     <div className="sound">
-      <button className="sound-toggle" onClick={() => sound.setMuted(!muted)} aria-pressed={!muted}>
-        son : {muted ? 'coupé' : `${Math.round(volume * 100)} %`}
+      <button className="btn-s sound-toggle" title={muted ? 'remettre le son' : 'couper le son'} onClick={() => sound.setMuted(!muted)} aria-pressed={!muted}>
+        <SoundIcon muted={muted} />{muted ? 'son coupé' : `son ${Math.round(volume * 100)} %`}
       </button>
       <input className="sound__range" type="range" min={0} max={100} step={5} value={Math.round(shown * 100)} aria-label="Volume"
         style={{ '--v': `${shown * 100}%` } as React.CSSProperties}

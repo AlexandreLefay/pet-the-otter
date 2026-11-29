@@ -120,7 +120,7 @@ export function Blackjack() {
       <div className="bj__head">
         <b>Blackjack</b>
         <span className="bj__rules">le croupier s’arrête à 17 · blackjack payé 3 pour 2</span>
-        <button className="link-inline" onClick={leave}>retour au casino</button>
+        <button className="btn-s" onClick={leave}>retour au casino</button>
       </div>
 
       <div className="bj__hand">

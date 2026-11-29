@@ -37,7 +37,7 @@ import { disposeCardTextures } from './textures'
 import { createTide } from './tide'
 import { createWater } from './water'
 
-export { OTTER_HOVER_ATTR } from './input'
+export { OTTER_HOVER_ATTR, PLACE_HOVER_ATTR } from './input'
 
 export interface OtterSceneOptions {
   /** appelé à chaque caresse, avec la position écran (clientX / clientY) */
@@ -181,7 +181,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   // ——— le pointeur
   const unbind = bindPointer(el, renderer.domElement, rig, {
     pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))].map(o => o.userData.hit as THREE.Object3D),
-    placeAt(hit) {
+    placeAt(hit, go) {
       const { casino, games, arena, plane } = ctx.places
       if (!onVenue) return false
       // vu du plateau, on monte dans le biplan, on entre dans le casino ou dans l'arène ;
@@ -191,7 +191,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       else if (state.venue === 'arene' || !casino) v = null
       else v = (['blackjack', 'roulette', 'chohan'] as const).find(k => games[k] && hit(games[k])) ?? null
       if (!v || v === state.venue) return false
-      onVenue(v)
+      if (go) onVenue(v)
       return true
     },
     steer: { active: () => state.venue === 'avion' && flight.active, set: (x, y) => flight.steer(x, y) },

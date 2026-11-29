@@ -30,7 +30,7 @@ export function Quiz() {
     <div className="quiz" role="dialog" aria-label="Quiz sur les loutres">
       <div className="quiz__head">
         <span>Vrai ou faux ?</span>
-        <button className="link-inline" onClick={() => answer(null)}>passer</button>
+        <button className="btn-s" onClick={() => answer(null)}>passer</button>
       </div>
       <div className="quiz__claim">{quiz.truth ? f.yes : f.no}</div>
       <div className="quiz__row">

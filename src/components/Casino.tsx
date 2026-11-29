@@ -26,7 +26,7 @@ export function CasinoPanel() {
     <div className="bj" role="dialog" aria-label="Le casino">
       <div className="bj__head">
         <b>カジノ · le casino</b>
-        <button className="link-inline" onClick={() => useGame.setState({ venue: 'none' })}>sortir</button>
+        <button className="btn-s" onClick={() => useGame.setState({ venue: 'none' })}>sortir</button>
       </div>
       <div className="casino__games">
         {games.map(g => {
@@ -86,7 +86,7 @@ export function Roulette() {
       <div className="bj__head">
         <b>Roulette</b>
         <span className="bj__rules">un numéro paie 35 pour 1 · le reste 1 pour 1 · le 0 gagne pour la maison</span>
-        <button className="link-inline" onClick={() => useGame.setState({ venue: 'casino' })} disabled={spinning}>retour au casino</button>
+        <button className="btn-s" onClick={() => useGame.setState({ venue: 'casino' })} disabled={spinning}>retour au casino</button>
       </div>
       <div className="bj__row bj__bets">
         <span className="bj__who">pari</span>
@@ -153,7 +153,7 @@ export function ChoHan() {
       <div className="bj__head">
         <b>丁半 · chō-han</b>
         <span className="bj__rules">pair ou impair · la maison prend 5 % des gains</span>
-        <button className="link-inline" onClick={() => useGame.setState({ venue: 'casino' })} disabled={rolling}>retour au casino</button>
+        <button className="btn-s" onClick={() => useGame.setState({ venue: 'casino' })} disabled={rolling}>retour au casino</button>
       </div>
       <div className="bj__row bj__bets">
         <span className="bj__who">annonce</span>

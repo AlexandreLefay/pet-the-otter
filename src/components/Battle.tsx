@@ -146,7 +146,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
       <div className="bj__head">
         <b>{finale ? 'Combat final' : `Arène · vague ${wave}`}</b>
         <span className="bj__rules">{finale ? 'le Grand Goéland veut vos galets' : `manche ${b.round}`}</span>
-        {!result && <button className="link-inline" onClick={leave} disabled={busy}>{finale ? 'plus tard' : 'sortir'}</button>}
+        {!result && <button className="btn-s" onClick={leave} disabled={busy}>{finale ? 'plus tard' : 'sortir'}</button>}
       </div>
 
       {/* l'ordre des tours de la manche */}
@@ -218,7 +218,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
                   <span>{s.desc}</span>
                 </button>
               ))}
-              <button className="link-inline" onClick={() => setSkills(false)}>retour</button>
+              <button className="btn-s" onClick={() => setSkills(false)}>retour</button>
             </div>
           ) : (
             <div className="bj__row">

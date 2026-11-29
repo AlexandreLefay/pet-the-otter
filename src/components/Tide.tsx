@@ -61,7 +61,7 @@ export function TidePanel() {
             <div className="tide__confirm">
               <span>vraiment ?</span>
               <button className="tide__btn" onClick={() => { tide(); setConfirm(false) }}>oui, la marée</button>
-              <button className="link-inline" onClick={() => setConfirm(false)}>non</button>
+              <button className="btn-s" onClick={() => setConfirm(false)}>non</button>
             </div>
           ) : (
             <button className="tide__btn" onClick={() => setConfirm(true)}>

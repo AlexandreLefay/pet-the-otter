@@ -45,7 +45,7 @@ export function DebugMenu() {
     <div className="debug" role="dialog" aria-label="Menu debug">
       <div className="debug__head">
         <b>DEBUG</b>
-        <button className="link-inline" onClick={() => setOpen(false)}>fermer</button>
+        <button className="btn-s" onClick={() => setOpen(false)}>fermer</button>
       </div>
       <div className="debug__info">
         {fmt(galets)} / {fmt(cap)} galets · {perles} perles · {marees} marées
@@ -115,7 +115,7 @@ function AdminBoard() {
         {list.map(e => (
           <div key={e.id} className="debug__entry">
             <span>{e.name} · {fmt(e.score)}</span>
-            <button className="link-inline" onClick={() => remove(e)}>retirer</button>
+            <button className="btn-s" onClick={() => remove(e)}>retirer</button>
           </div>
         ))}
         {!list.length && !msg && <div className="debug__info">personne dans le classement</div>}

@@ -43,7 +43,6 @@
 
 /* le titre */
 .cine__title { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-.cine__title > svg { animation: end-word 420ms cubic-bezier(.2, 1.6, .4, 1) both; }
 .cine__title b { width: 120%; padding: 10px 0 14px; text-align: center; background: var(--ink); color: var(--paper); transform: rotate(-3deg); animation: end-band 360ms cubic-bezier(.2, 1.2, .4, 1) both; }
 .cine__title b span { display: inline-block; font-family: var(--font-display); font-size: clamp(38px, 8vw, 118px); line-height: 1.05; letter-spacing: -0.02em; white-space: nowrap; animation: end-word 460ms 120ms cubic-bezier(.2, 1.6, .4, 1) both; }
 .cine__title small { padding: 4px 14px; font-size: clamp(13px, 1.2vw, 18px); background: #fff; border: 2px solid var(--ink); animation: cine-fade 400ms 700ms both; }
@@ -62,7 +61,7 @@
 /* le générique */
 .credits { position: absolute; z-index: 2; inset: 0; overflow: hidden; background: var(--ink); color: #faf9f6; text-align: center; animation: cine-fade 700ms both; }
 .credits__roll { position: absolute; left: 50%; top: 100%; width: min(460px, calc(100vw - 48px)); transform: translateX(-50%); animation: credits-roll 12.6s linear both; }
-.credits__roll > svg { padding: 12px; box-sizing: content-box; background: var(--paper); border-radius: 50%; }
+.credits__roll > svg { display: inline-block; }
 .credits h2 { margin: 18px 0 0; font-family: var(--font-display); font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
 .credits h3 { margin: 54px 0 8px; font-family: var(--font-display); font-size: 15px; }
 .credits p { margin: 8px 0 26px; font-size: 15px; line-height: 1.5; color: #cfcac1; }

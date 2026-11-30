@@ -40,7 +40,7 @@ export function GaletIcon({ size = 40, mono = false }: { size?: number; mono?: b
   )
 }
 
-/** Emblème du jeu : la loutre et son galet, dans un hublot (même dessin que public/logo.svg). */
+/** Emblème du jeu : la loutre qui sort de l'eau, en négatif (même dessin que public/logo.svg). */
 export function LogoMark({ size = 56 }: { size?: number }) {
   return <svg viewBox="0 0 512 512" width={size} height={size} aria-hidden className="logo__mark" dangerouslySetInnerHTML={{ __html: mark }} />
 }

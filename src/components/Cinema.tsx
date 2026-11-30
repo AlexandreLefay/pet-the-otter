@@ -33,7 +33,6 @@ function CineOverlay({ kind }: { kind: 'intro' | 'outro' }) {
       <Bubbles list={ui.bubbles} />
       {ui.card === 'title' && (
         <div className="cine__title">
-          <LogoMark size={92} />
           <b><span>PET THE OTTER.</span></b>
           <small>chapitre 1 · la flaque</small>
         </div>

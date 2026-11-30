@@ -31,13 +31,22 @@ const feet = (f: Fighter) => V(f.pos.x, 0, f.pos.z)
 const facing = (f: Fighter) => (f.side === 'hero' ? -1 : 1)
 const centre = (list: Fighter[]) => list.reduce((p, f) => p.add(f.pos), V(0, 0, 0)).multiplyScalar(1 / Math.max(1, list.length))
 
+/** Les dégâts de l'action en cours, cible par cible : le total s'affiche après le dernier coup. */
+const tally = new Map<string, { sum: number; done: number; of: number }>()
+const num = (n: number) => n.toLocaleString('fr-FR')
+const SMASH = ['VLAN', 'PAF', 'BAM', 'TCHAC', 'BOUM']
+
 /** Le coup porte : éclat, chiffre, recul, secousse, arrêt sur image. */
 function strike(T: Tools, h: Hit, o: { size?: number; delay?: number; quiet?: boolean } = {}) {
   const f = T.fighters.get(h.key)
   if (!f) return
   const at = chest(f)
   at.z += 0.35
-  T.fx.burst(at, (h.broke ? 1.7 : h.weak ? 1.3 : 1.0) * (o.size ?? 1))
+  // plus le coup fait mal à un ennemi, plus il se voit
+  const heft = f.side === 'enemy' ? clamp01((h.share ?? 0) / (isBoss(f.unit.model) ? 0.1 : 0.85)) : 0
+  const heavy = heft > 0.45 || !!h.crit
+  T.fx.burst(at, (h.broke ? 1.7 : h.weak ? 1.3 : 1.0) * (o.size ?? 1) * (1 + heft * 0.9))
+  f.jolt = 1 + heft * 1.1
   f.recoil = 1
   f.squash = 1
   if (!f.busy) f.actor.pose('hurt', 40)
@@ -45,13 +54,38 @@ function strike(T: Tools, h: Hit, o: { size?: number; delay?: number; quiet?: bo
   f.unit = { ...f.unit, hp: h.ko ? 0 : f.unit.hp, broken: f.unit.broken || h.broke }
   recover.set(f, T.clock + 420)
   const top = V(f.pos.x, f.pos.y + f.actor.hitY + 0.45, f.pos.z + 0.4)
-  T.fx.label(top, `${h.amount}`, { size: h.weak || h.broke ? 1.35 : 1 })
+  const run = tally.get(h.key)
+  // une série : les chiffres s'ouvrent en éventail, pour qu'on lise chacun
+  const fan = run ? V((run.done % 2 ? 1 : -1) * (0.45 + 0.2 * (run.done >> 1)), run.done * 0.2 - 0.2, 0) : V(0, 0, 0)
+  T.fx.label(top.clone().add(fan), num(h.amount), { drift: run ? 0 : undefined, size: Math.max(h.weak || h.broke ? 1.35 : 1, h.crit ? 1.5 : 0) + heft * 0.75, life: 1.15 + heft * 0.35 })
+  if (run) {
+    run.sum += h.amount
+    battleSound.combo(run.done++)
+    if (run.done === run.of) T.fx.label(top.clone().add(V(0, -1.15, 0.3)), `${run.of} COUPS · ${num(run.sum)}`, { size: 0.95 + heft * 0.2, light: true, delay: 0.22, drift: 0, life: 1.6 })
+  }
+  if (h.crit) {
+    T.fx.label(top.clone().setY(top.y - 0.62), 'CRITIQUE !', { size: 0.8, delay: 0.06, drift: 0 })
+    battleSound.crit()
+  }
+  if (heavy) {
+    // dans une série, l'onomatopée et le flash attendent le dernier coup
+    const last = !run || run.done === run.of
+    const side = Math.random() < 0.5 ? -1 : 1
+    if (last && heft > 0.45) T.fx.label(at.clone().add(V(side * 1.5, -0.1, 0.2)), SMASH[Math.floor(Math.random() * SMASH.length)], { size: 0.9 + heft * 0.5, light: true, drift: side * 0.35, life: 0.8 })
+    T.fx.ring(feet(f), 1.8 + heft * 2.4, 0.5)
+    T.fx.dust(f.pos, 6 + Math.round(heft * 8))
+    T.fx.spray(f.unit.model === 'heron' ? 'paper' : 'star', at, 6 + Math.round(heft * 14), { speed: 3.6, up: 3.6, gravity: 5, life: 1, size: 0.32 })
+    if (f.unit.model === 'heron') T.fx.spray('feather', at, 4 + Math.round(heft * 6), { speed: 2.4, up: 3, gravity: 3, life: 1.2, size: 0.3 })
+    T.field.cheer(0.4 + heft * 0.6)
+    battleSound.smash(heft)
+    if (last && heft > 0.75 && !h.broke) T.screen({ type: 'invert' })
+  }
   if (h.weak) T.fx.label(top.clone().setY(top.y + 0.55), 'FAIBLESSE', { size: 0.62, light: true, delay: 0.08, drift: 0 })
   if (h.stole) T.fx.spray('pebble', at, 5, { speed: 1.6, up: 3, life: 0.9, size: 0.24 })
   if (!o.quiet) {
-    T.camera.shake(h.broke ? 0.26 : h.weak ? 0.15 : 0.09)
-    T.camera.punch(h.broke ? 1.8 : h.weak ? 1.1 : 0.6)
-    T.stop(h.broke ? 0.2 : h.weak ? 0.1 : 0.06)
+    T.camera.shake((h.broke ? 0.26 : h.weak ? 0.15 : 0.09) + heft * 0.22 + (h.crit ? 0.05 : 0))
+    T.camera.punch((h.broke ? 1.8 : h.weak ? 1.1 : 0.6) + heft * 0.9)
+    T.stop((h.broke ? 0.2 : h.weak ? 0.1 : 0.06) + heft * 0.09 + (h.crit ? 0.04 : 0))
   }
   battleSound.hit(h.broke ? 2 : h.weak ? 1 : 0)
   T.fx.spray('shard', at, h.weak ? 8 : 4, { speed: 3, up: 2, life: 0.45, size: 0.22 })
@@ -962,6 +996,11 @@ export const direct = {
     const f = T.fighters.get(ev.actor)
     const targets = [...new Set([...ev.hits, ...(ev.hits.length ? [] : ev.effects ?? [])].map(h => h.key))].map(k => T.fighters.get(k)).filter((x): x is Fighter => !!x)
     if (!f) { on.impact(); on.done(); return }
+    tally.clear()
+    if (f.side === 'hero' && ev.kind !== 'heal') ev.hits.forEach(h => {
+      const of = ev.hits.filter(x => x.key === h.key).length
+      if (of > 1) tally.set(h.key, { sum: 0, done: 0, of })
+    })
     T.screen({ type: 'bars', on: true })
     let impacted = false
     const once: Callbacks = { impact: () => { if (!impacted) { impacted = true; on.impact() } }, done: on.done }

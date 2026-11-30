@@ -180,7 +180,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
   },
   // ——— le dernier : il vient réclamer le milliard
   percepteur: {
-    id: 'percepteur', name: 'Le Grand Percepteur', model: 'heron', hp: 1300, atk: 26, def: 12, spd: 11, guard: 4, weak: ['galet', 'eau'], boss: true,
+    id: 'percepteur', name: 'Le Grand Percepteur', model: 'heron', hp: 1900, atk: 26, def: 12, spd: 11, guard: 4, weak: ['galet', 'eau'], boss: true,
     moves: [
       { id: 'tampon', name: 'coup de tampon', power: 1.25, target: 'one', weight: 2 },
       { id: 'demeure', name: 'mise en demeure', power: 0.85, target: 'one', buff: 'faiblesse' },
@@ -220,5 +220,7 @@ export function waveEnemies(wave: number): { def: EnemyDef; scale: number }[] {
   return Array.from({ length: n }, (_, i) => ({ def: ENEMIES[pool[(wave + i) % pool.length]], scale }))
 }
 
+/** Combat final : pour leur sœur, les loutres tapent bien plus fort, et la garde arrête peu de coups. */
+export const FINALE_ZEAL = { power: 4, armor: 0.8 }
 /** Le combat final : le Grand Percepteur, seul d'abord. */
 export const FINALE: { def: EnemyDef; scale: number }[] = [{ def: ENEMIES.percepteur, scale: 1 }]

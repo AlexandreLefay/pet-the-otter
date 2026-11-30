@@ -33,6 +33,8 @@ export interface Fighter {
   busy: boolean
   /** recul d'un coup reçu (1 → 0) ; chute d'un K.-O. (0 → 1) */
   recoil: number
+  /** force du recul (1 : ordinaire) */
+  jolt: number
   fall: number
   squash: number
   stars: THREE.Group
@@ -125,7 +127,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
     actor.root.add(hit)
     scene.add(actor.root)
     const yaw = hero ? HERO_YAW : FOE_YAW
-    return { key: u.key, actor, unit: u, side: u.side, home: V(0, 0, 0), pos: V(0, 0, 0), homeYaw: yaw, yaw, busy: false, recoil: 0, fall: u.hp > 0 ? 0 : 1, squash: 0, stars, hit }
+    return { key: u.key, actor, unit: u, side: u.side, home: V(0, 0, 0), pos: V(0, 0, 0), homeYaw: yaw, yaw, busy: false, recoil: 0, jolt: 1, fall: u.hp > 0 ? 0 : 1, squash: 0, stars, hit }
   }
   const remove = (f: Fighter) => {
     scene.remove(f.actor.root)
@@ -327,7 +329,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
         const r = actor.root
         r.position.copy(pos)
         const dir = f.side === 'hero' ? 1 : -1
-        r.position.x += dir * Math.sin(f.recoil * Math.PI) * 0.45 + (f.recoil > 0.5 ? Math.sin(clock / 14) * 0.06 : 0)
+        r.position.x += dir * Math.sin(f.recoil * Math.PI) * 0.45 * f.jolt + (f.recoil > 0.5 ? Math.sin(clock / 14) * 0.06 * f.jolt : 0)
         if (unit.charging) r.position.x += Math.sin(clock / 20) * 0.025
         if (ended === 'won' && f.side === 'hero' && alive) r.position.y += Math.max(0, Math.sin(clock / 230 + f.home.z)) * 0.28
         r.rotation.set(0, f.yaw, 0)

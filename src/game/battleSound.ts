@@ -59,6 +59,17 @@ export const battleSound = {
     hiss('lowpass', 2600, 300, 0, 0.16 + k * 0.08, 0.32)
     if (k) tone('triangle', 900, 1500, 0.03, 0.14, 0.09)
   },
+  /** un gros coup : `k` de 0 à 1 */
+  smash(k = 1) {
+    tone('sine', 110, 26, 0, 0.4 + k * 0.5, 0.4 + k * 0.2)
+    tone('sawtooth', 240, 46, 0, 0.16, 0.1)
+    hiss('lowpass', 4200, 160, 0, 0.3 + k * 0.4, 0.3 + k * 0.15)
+    hiss('highpass', 2600, 900, 0, 0.07, 0.22)
+  },
+  /** coup critique : une note claire par-dessus */
+  crit() { [1175, 1760, 2349].forEach((f, i) => tone('triangle', f, f, 0.02 + i * 0.045, 0.22, 0.09)) },
+  /** les coups s'enchaînent : la note monte */
+  combo(i = 0) { const f = 520 * Math.pow(1.122, Math.min(i, 8)); tone('triangle', f, f * 1.5, 0, 0.12, 0.1) },
   shatter() { for (let i = 0; i < 7; i++) tone('triangle', 1500 + Math.random() * 2600, 700, i * 0.025, 0.2, 0.06); hiss('highpass', 3500, 900, 0, 0.4, 0.2) },
   poof() { hiss('lowpass', 1800, 140, 0, 0.4, 0.26); tone('sine', 420, 80, 0, 0.3, 0.14) },
   guard() { tone('triangle', 520, 520, 0, 0.1, 0.1); tone('triangle', 780, 780, 0.06, 0.18, 0.1) },

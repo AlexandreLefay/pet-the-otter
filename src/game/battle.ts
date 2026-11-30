@@ -88,7 +88,7 @@ export interface BattleEvent {
   effects?: { key: string; buff: Buff }[]
   /** un chef change de phase */
   phase?: BossPhase
-  hits: { key: string; amount: number; weak: boolean; broke: boolean; ko: boolean; stole?: number }[]
+  hits: { key: string; amount: number; weak: boolean; broke: boolean; ko: boolean; crit?: boolean; /** part des PV max enlevée d'un coup */ share?: number; stole?: number }[]
 }
 
 export type Phase = 'hero' | 'enemy' | 'won' | 'lost'
@@ -99,6 +99,8 @@ const SCALE = 10
 const HEAT = 0.48
 /** dégâts d'un coup ordinaire sur un ennemi qui a encore de la garde */
 const ARMOR = 0.55
+/** coup critique d'une loutre : chance, et dégâts */
+const CRIT = 0.12, CRIT_POWER = 1.6
 const rnd = () => 0.92 + Math.random() * 0.16
 const alive = (u: Unit) => u.hp > 0
 
@@ -113,11 +115,14 @@ export class Battle {
   stolen = 0
   log: string[] = []
   private made = 0
+  /** l'ardeur des loutres : dégâts multipliés, et ce que laisse passer la garde (combat final) */
+  private zeal: { power: number; armor: number }
   /** un chef doit changer de phase (il passe avant tout le monde) */
   private shift: string | null = null
 
   /** `heroes` : état gardé d'un combat à l'autre (PV, coquillages), sinon l'équipe repart neuve. */
-  constructor(foes: { def: EnemyDef; scale: number }[], heroes?: Pick<Unit, 'key' | 'hp' | 'sp' | 'fever'>[], team: HeroDef[] = HEROES) {
+  constructor(foes: { def: EnemyDef; scale: number }[], heroes?: Pick<Unit, 'key' | 'hp' | 'sp' | 'fever'>[], team: HeroDef[] = HEROES, zeal: { power: number; armor: number } = { power: 1, armor: ARMOR }) {
+    this.zeal = zeal
     team.forEach(h => {
       const kept = heroes?.find(k => k.key === h.id)
       this.units.push({
@@ -237,16 +242,18 @@ export class Battle {
     const weak = !!element && t.weak.includes(element)
     let d = base * (30 / (30 + t.def)) * rnd()
     if (weak) d *= 1.35
-    else if (t.side === 'enemy' && t.guard > 0 && !t.broken) d *= ARMOR
+    else if (t.side === 'enemy' && t.guard > 0 && !t.broken) d *= this.zeal.armor
     if (t.broken) d *= 2
     if (t.defending) d *= 0.5
     if (t.buffs.garde) d *= 0.65
-    return { amount: Math.max(1, Math.round(d)), weak }
+    const crit = t.side === 'enemy' && Math.random() < CRIT
+    if (t.side === 'enemy') d *= this.zeal.power * (crit ? CRIT_POWER : 1)
+    return { amount: Math.max(1, Math.round(d)), weak, crit }
   }
 
   /** Applique un coup ; renvoie l'impact (faiblesse, garde brisée, K.-O.). */
   private strike(t: Unit, base: number, element?: Element, shave = 1) {
-    const { amount, weak } = this.damage(base, t, element)
+    const { amount, weak, crit } = this.damage(base, t, element)
     // un chef ne peut pas tomber sous le seuil de sa prochaine phase
     const ph = t.enemy?.phases?.[t.phase]
     const floor = ph ? Math.round(t.maxHp * ph.at) : 0
@@ -259,7 +266,7 @@ export class Battle {
       if (!t.known.includes(element)) t.known.push(element)
       broke = this.shave(t, shave)
     }
-    return { key: t.key, amount, weak, broke, ko: t.hp === 0 }
+    return { key: t.key, amount, weak, broke, crit, share: amount / t.maxHp, ko: t.hp === 0 }
   }
 
   /** Fait monter la jauge spéciale d'une loutre. */
@@ -304,7 +311,7 @@ export class Battle {
       if (!t) return null
       const el = u.hero!.weapon
       const hits = []
-      for (let k = 0; k <= boost && alive(t); k++) hits.push(this.strike(t, u.atk * this.might(u), el))
+      for (let k = 0; k <= boost && alive(t); k++) hits.push(this.strike(t, Math.max(u.atk, u.mag) * this.might(u), el))
       this.heat(u, 16 + 6 * boost + hits.filter(h => h.weak).length * 6)
       ev = { actor: u.key, label: boost ? `${u.name} attaque ${boost + 1} fois` : `${u.name} attaque`, kind: 'hit', element: el, hits }
     } else {
@@ -438,7 +445,7 @@ export class Battle {
     const parts = ev.hits.map(h => {
       const t = this.get(h.key)
       if (ev.kind === 'heal') return `${t.name} +${h.amount} PV`
-      return `${t.name} −${h.amount}${h.weak ? ' (faiblesse !)' : ''}${h.broke ? ' · sonné !' : ''}${h.ko ? ' · K.-O.' : ''}`
+      return `${t.name} −${h.amount}${h.weak ? ' (faiblesse !)' : ''}${h.crit ? ' · critique !' : ''}${h.broke ? ' · sonné !' : ''}${h.ko ? ' · K.-O.' : ''}`
     })
     this.log = [`${ev.label}${parts.length ? ' → ' + parts.join(', ') : ''}`, ...this.log].slice(0, 4)
   }

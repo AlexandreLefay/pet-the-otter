@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Battle, MAX_BOOST, MAX_ELAN, MAX_FEVER, type Action, type BattleEvent, type Unit } from '../game/battle'
 import { battleBus, type StageUnit } from '../game/battleBus'
-import { BUFFS, ELEMENTS, FINALE, SUMMONS, waveEnemies, type Buff, type Skill, HEROES } from '../game/battleData'
+import { BUFFS, ELEMENTS, FINALE, FINALE_ZEAL, SUMMONS, waveEnemies, type Buff, type Skill, HEROES } from '../game/battleData'
 import { battleSound } from '../game/battleSound'
 import { fmt } from '../game/format'
 import { sound } from '../game/sound'
@@ -48,7 +48,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   const make = (w: number, keep?: Battle) => new Battle(foes(w), keep?.heroes.map(h => ({
     // entre deux vagues, l'équipe souffle un peu : 35 % de PV et 4 coquillages ; la jauge reste
     key: h.key, hp: Math.min(h.maxHp, h.hp + h.maxHp * 0.35), sp: Math.min(h.maxSp, h.sp + 4), fever: h.fever,
-  })), team)
+  })), team, finale ? FINALE_ZEAL : undefined)
   // le moteur est un objet qu'on modifie sur place ; `redraw` rafraîchit l'affichage
   const [b, setBattle] = useState(() => make(1))
   const [, redraw] = useReducer((x: number) => x + 1, 0)
@@ -345,7 +345,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
           <div className="bt-boss">
             <div className="bt-boss__name">{boss.name}{boss.charging && <em>prend son élan : sonne-le !</em>}</div>
             <span className="bt-boss__bar">
-              <Bar v={boss.hp} max={boss.maxHp} />
+              <Bar v={boss.hp} max={boss.maxHp} jolt />
               {boss.enemy?.phases?.map(p => <i key={p.at} style={{ left: `${p.at * 100}%` }} />)}
             </span>
           </div>
@@ -454,6 +454,15 @@ function Buffs({ list }: { list: Partial<Record<Buff, number>> }) {
   return <span className="bt-buffs">{keys.map(k => <i key={k} className={BUFFS[k].good ? '' : 'bad'} title={`${BUFFS[k].name} (${list[k]})`}>{BUFFS[k].glyph}{list[k]}</i>)}</span>
 }
 
-function Bar({ v, max }: { v: number; max: number }) {
-  return <span className="bt-bar"><span className="bt-bar__ghost" style={{ width: `${(v / max) * 100}%` }} /><span style={{ width: `${(v / max) * 100}%` }} /></span>
+function Bar({ v, max, jolt }: { v: number; max: number; jolt?: boolean }) {
+  const el = useRef<HTMLSpanElement>(null), last = useRef(v)
+  // la barre d'un chef accuse le coup
+  useEffect(() => {
+    const loss = (last.current - v) / max
+    last.current = v
+    if (!jolt || loss < 0.01 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const d = 2 + Math.min(1, loss / 0.16) * 9
+    el.current?.animate([0, -1, 0.8, -0.6, 0.4, 0].map(k => ({ transform: `translate(${k * d}px, ${Math.abs(k) * d * 0.4}px)` })), { duration: 340 })
+  }, [v, max, jolt])
+  return <span ref={el} className="bt-bar"><span className="bt-bar__ghost" style={{ width: `${(v / max) * 100}%` }} /><span style={{ width: `${(v / max) * 100}%` }} /></span>
 }

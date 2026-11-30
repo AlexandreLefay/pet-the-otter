@@ -65,7 +65,7 @@ Le filtre « boil » ne s'applique pas au texte, sauf aux gains flottants au cli
 Fait : scène 3D complète, boucle de jeu, 4 onglets (Boutique, Succès, Histoire, Marée — visible dès la première perle possible),
 32 améliorations (`max` pour les uniques, `requires` pour le deuxième bébé, `minMarees` pour celles réservées aux marées), 14 succès, 35 pages d'histoire, prestige, écran de chargement (index.html + src/boot.ts), notifications absurdes, sons,
 confirmation « recommencer » intégrée, mobile de base, curseur main dessinée (moufle avec le gant),
-logo (`public/logo.svg`, composant `LogoMark` dans Boil.tsx, aussi utilisé en favicon).
+logo (refait le 30/11 : la loutre et son galet dans un hublot ; `src/assets/logo-mark.svg` = le dessin, repris par `LogoMark`, l'écran de chargement et `public/logo.svg` ; `favicon.svg` simplifié ; icônes d'écran d'accueil `apple-touch-icon.png`, `icon-*.png` et `manifest.webmanifest` ; `og.png` pour les partages, adresse à changer dans index.html avec le nom de domaine).
 Chaque achat est visible dans la scène : nœud papillon et lunettes sur la loutre, plume qui la chatouille,
 galets qu'elle jongle, rochers, nénuphars, vapeur du bain, rivière, amies en petits groupes libres (24 affichées au plus) dont la première se
 tiennent la patte, cousin à chapeau. Toutes les loutres se caressent. La mare grandit et la caméra recule avec

@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import { bake } from '../bake'
-import { seeded, type Kit } from '../kit'
+import type { Kit } from '../kit'
 import { MOM_LOOK, type Otters } from '../otter'
 import { painted } from '../textures'
+import { head, makeStudy, star } from './study'
 
-// ——— L'atelier de l'arrivée : une table au bord de la flaque, un tableau où les idées défilent, une
-// maquette de fusée, un devis, et un seul galet.
+// ——— L'atelier : sa table, le tableau où les idées défilent, la maquette de fusée, le devis, et un seul
+// galet. Le bureau autour est dans study.ts.
 
 type Ctx = CanvasRenderingContext2D
 const INK = '#1b1a18'
@@ -37,20 +38,6 @@ const SKETCHES: ((x: Ctx) => void)[] = [
     star(x, 448, 66)
   },
 ]
-function head(x: Ctx, a: number, b: number, r: number) {
-  x.fillStyle = '#fffdf8'
-  ;[-1, 1].forEach(s => { x.beginPath(); x.arc(a + s * r * 0.8, b - r * 0.7, r * 0.28, 0, 7); x.fill(); x.stroke() })
-  x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.stroke()
-  x.fillStyle = INK
-  ;[-1, 1].forEach(s => { x.beginPath(); x.arc(a + s * r * 0.4, b - r * 0.15, r * 0.13, 0, 7); x.fill() })
-  x.beginPath(); x.ellipse(a, b + r * 0.18, r * 0.24, r * 0.17, 0, 0, 7); x.fill()
-}
-function star(x: Ctx, a: number, b: number) {
-  x.fillStyle = INK
-  x.beginPath()
-  for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 22, t = (i / 8) * Math.PI * 2; x.lineTo(a + Math.cos(t) * r, b + Math.sin(t) * r) }
-  x.fill()
-}
 const sheet = (x: Ctx, w: number, h: number) => {
   x.fillStyle = '#fffdf8'
   x.fillRect(0, 0, w, h)
@@ -98,36 +85,19 @@ const billTexture = () => painted(512, 720, x => {
 
 export function makeWorkshop(kit: Kit, otters: Otters, scene: THREE.Object3D) {
   const { add, tone, black, paperMat, bowMat, stoneTones } = kit
-  const r = seeded(23)
   const set = new THREE.Group()
   scene.add(set)
 
-  // ——— le bord de la flaque
-  add(new THREE.CylinderGeometry(16, 16.4, 0.5, 90), tone(0xf3efe8), set, [0, -0.25, 0])
-  const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: 0xdedad3 }))
-  pond.rotation.x = -Math.PI / 2
-  pond.scale.set(6.4, 2.2, 1)
-  pond.position.set(0.6, 0.012, -5)
-  const shore = new THREE.Mesh(pond.geometry, kit.black)
-  shore.rotation.copy(pond.rotation)
-  shore.scale.set(6.46, 2.26, 1)
-  shore.position.set(0.6, 0.006, -5)
-  set.add(pond, shore)
-  for (let i = 0; i < 9; i++) {
-    const x = i % 2 ? 4 + r() * 3 : -5 - r() * 2.4, z = -2.6 - r() * 2.4, h = 1.2 + r() * 0.7
-    add(new THREE.CylinderGeometry(0.02, 0.03, h, 5), black, set, [x, h / 2, z], [0, 0, (r() - 0.5) * 0.2], null, false)
-    add(new THREE.CapsuleGeometry(0.075, 0.24, 5, 10), tone(0x57534d), set, [x, h, z], [0, 0, (r() - 0.5) * 0.2])
-  }
-  for (let i = 0; i < 12; i++) kit.addPeb(i % 5, stoneTones[i % 3], set, [(r() - 0.5) * 11, 0.04, -1.6 - r() * 1.4], [0, r() * 6, 0], [1.5, 0.7, 1.2])
+  const study = makeStudy(kit, set)
 
   // ——— la table
   add(new THREE.BoxGeometry(3.7, 0.11, 1.25), tone(0xcfcac1), set, [0.2, 1.1, 0.75])
   ;[-0.3, 0.1].forEach(z => add(new THREE.BoxGeometry(3.66, 0.005, 0.014), black, set, [0.2, 1.158, 0.75 + z], null, null, false))
   ;[[-1.5, 0.3], [1.9, 0.3], [-1.5, 1.2], [1.9, 1.2]].forEach(([x, z]) => add(new THREE.BoxGeometry(0.13, 1.06, 0.13), tone(0xa9a49b), set, [x, 0.53, z], [0, 0, x < 0 ? -0.06 : 0.06]))
-  // le pot à crayons, la règle, les boulettes par terre
-  add(new THREE.CylinderGeometry(0.13, 0.11, 0.26, 18), tone(0x57534d), set, [-1.35, 1.29, 0.55])
-  ;[-0.3, 0.05, 0.35].forEach((a, i) => add(new THREE.CylinderGeometry(0.022, 0.022, 0.5, 8), i % 2 ? paperMat : bowMat, set, [-1.35 + a * 0.2, 1.5, 0.55], [0, 0, -a]))
-  add(new THREE.BoxGeometry(0.9, 0.02, 0.12), paperMat, set, [-0.55, 1.17, 1.15], [0, 0.35, 0])
+  // le pot à crayons, la règle
+  add(new THREE.CylinderGeometry(0.13, 0.11, 0.26, 18), tone(0x57534d), set, [-1.5, 1.29, 0.9])
+  ;[-0.3, 0.05, 0.35].forEach((a, i) => add(new THREE.CylinderGeometry(0.022, 0.022, 0.5, 8), i % 2 ? paperMat : bowMat, set, [-1.5 + a * 0.2, 1.5, 0.9], [0, 0, -a]))
+  add(new THREE.BoxGeometry(0.9, 0.02, 0.12), paperMat, set, [-0.55, 1.17, 1.2], [0, 0.35, 0])
 
   // ——— le tableau, sur son chevalet
   const board = new THREE.Group()
@@ -215,13 +185,15 @@ export function makeWorkshop(kit: Kit, otters: Otters, scene: THREE.Object3D) {
   const mouth = new THREE.Object3D()
   mouth.position.set(0.1, 2.15, 0.35)
   set.add(mouth)
-  // le crayon, dans sa patte
+  // le crayon : la mine en bas, sur le papier ; le corps passe dans sa patte et dépasse derrière
   const pencil = new THREE.Group()
-  add(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 8), bowMat, pencil, [0, 0, 0])
-  add(new THREE.ConeGeometry(0.025, 0.08, 8), paperMat, pencil, [0, -0.29, 0], [Math.PI, 0, 0])
-  pencil.position.set(0, 0.28, 0)
-  pencil.rotation.z = 0.5
-  rig.paws[0].add(pencil)
+  add(new THREE.CylinderGeometry(0.03, 0.03, 0.52, 8), bowMat, pencil, [0, 0.36, 0])
+  add(new THREE.ConeGeometry(0.03, 0.1, 8), paperMat, pencil, [0, 0.05, 0], [Math.PI, 0, 0])
+  add(new THREE.SphereGeometry(0.014, 8, 6), kit.black, pencil, [0, 0.008, 0], null, null, false)
+  add(new THREE.CylinderGeometry(0.032, 0.032, 0.07, 8), paperMat, pencil, [0, 0.63, 0])
+  set.add(pencil)
+  const lean = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-0.42, 1, -0.45).normalize())
+  const hand = new THREE.Vector3()
 
   const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), p = new THREE.Vector3(), up = new THREE.Vector3(), pq = new THREE.Quaternion()
   const dir = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0)
@@ -230,7 +202,7 @@ export function makeWorkshop(kit: Kit, otters: Otters, scene: THREE.Object3D) {
   const arm = (i: number, a: number, b: number, c: number) => rig.paws[i].quaternion.setFromUnitVectors(Y, dir.set(a, b, c).normalize())
   const state = { busy: 0, bump: 0, hands: 0 }
   return {
-    set, mouth, sketches, cross, bits, cloth, pebble, bill, board, model, state, pencil,
+    set, mouth, study, sketches, cross, bits, cloth, pebble, bill, board, model, state, pencil,
     look(x: number, y: number, z: number) { goal.set(x, y, z) },
     /** le devis se déroule, de 0 à 1 */
     unroll(k: number) {
@@ -258,6 +230,13 @@ export function makeWorkshop(kit: Kit, otters: Otters, scene: THREE.Object3D) {
       q1.setFromRotationMatrix(m4)
       q0.copy(pq).invert()
       rig.head.quaternion.copy(q0.multiply(q1))
+      // le crayon suit la patte : on le tient par le milieu
+      hand.set(0, 0.23, 0)
+      rig.paws[0].localToWorld(hand)
+      set.worldToLocal(hand)
+      pencil.position.set(hand.x + 0.11, hand.y - 0.24, hand.z + 0.12)
+      pencil.quaternion.copy(lean)
+      study.tick(t)
     },
   }
 }

@@ -1,0 +1,340 @@
+import * as THREE from 'three'
+import { bake } from '../bake'
+import { seeded, type Kit } from '../kit'
+import { painted } from '../textures'
+
+// ——— Le bureau où elle cherche : un mur de planches, une fenêtre, un grand panneau d'enquête avec ses
+// fils, des étagères qui débordent, des plans roulés, des outils, des boulettes partout, et les
+// maquettes ratées. Tout ce qui ne bouge pas est fondu en quelques dessins.
+
+type Ctx = CanvasRenderingContext2D
+const INK = '#1b1a18', PAPER = '#fffdf8'
+
+export function star(x: Ctx, a: number, b: number, R = 22) {
+  x.fillStyle = INK
+  x.beginPath()
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 ? R * 0.32 : R, t = (i / 8) * Math.PI * 2
+    x.lineTo(a + Math.cos(t) * r, b + Math.sin(t) * r)
+  }
+  x.fill()
+}
+export function head(x: Ctx, a: number, b: number, r: number) {
+  x.fillStyle = PAPER
+  ;[-1, 1].forEach(s => { x.beginPath(); x.arc(a + s * r * 0.8, b - r * 0.7, r * 0.28, 0, 7); x.fill(); x.stroke() })
+  x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.stroke()
+  x.fillStyle = INK
+  ;[-1, 1].forEach(s => { x.beginPath(); x.arc(a + s * r * 0.4, b - r * 0.15, r * 0.13, 0, 7); x.fill() })
+  x.beginPath(); x.ellipse(a, b + r * 0.18, r * 0.24, r * 0.17, 0, 0, 7); x.fill()
+}
+
+/** Le panneau d'enquête : des notes, des photos, et des fils qui mènent tous à l'étoile. */
+const caseBoard = () => painted(1024, 600, x => {
+  x.fillStyle = '#c9c3b8'
+  x.fillRect(0, 0, 1024, 600)
+  x.fillStyle = 'rgba(27,26,24,0.13)'
+  for (let i = 0; i < 500; i++) x.fillRect((i * 197) % 1024, (i * 331) % 600, 4, 4)
+  x.lineJoin = x.lineCap = 'round'
+  const pins: [number, number][] = []
+  const note = (a: number, b: number, w: number, h: number, turn: number, draw: () => void) => {
+    x.save()
+    x.translate(a, b)
+    x.rotate(turn)
+    x.fillStyle = 'rgba(27,26,24,0.3)'
+    x.fillRect(-w / 2 + 6, -h / 2 + 7, w, h)
+    x.fillStyle = PAPER
+    x.strokeStyle = INK
+    x.lineWidth = 5
+    x.fillRect(-w / 2, -h / 2, w, h)
+    x.strokeRect(-w / 2, -h / 2, w, h)
+    x.lineWidth = 4.5
+    draw()
+    x.restore()
+    pins.push([a, b - h / 2 + 12])
+  }
+  const words = (n: number, w: number) => { for (let i = 0; i < n; i++) { x.beginPath(); x.moveTo(-w, -18 + i * 17); x.lineTo(w - ((i * 37) % 40), -18 + i * 17); x.stroke() } }
+  note(160, 150, 170, 190, -0.07, () => { head(x, 0, -12, 48); x.lineWidth = 4; words(0, 0); x.font = '700 24px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText('ELLE', 0, 76) })
+  note(170, 420, 190, 150, 0.06, () => { x.beginPath(); for (let i = 0; i < 46; i++) { const t = i / 45; x.lineTo(Math.sin(t * 26) * (12 + t * 46), 52 - t * 100) } x.stroke() })
+  note(420, 120, 150, 110, 0.05, () => words(3, 58))
+  note(405, 320, 200, 150, -0.05, () => { x.beginPath(); x.moveTo(-70, 45); x.lineTo(60, -40); x.moveTo(-70, 45); x.lineTo(60, 45); x.lineTo(60, -40); x.stroke(); x.beginPath(); x.arc(-70, 45, 40, -0.58, 0); x.stroke(); x.font = '700 22px "Space Mono", monospace'; x.fillText('très haut', -20, -38) })
+  note(420, 505, 150, 110, 0.08, () => { x.font = '700 30px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText('1 + 1', 0, -4); x.fillText('= ???', 0, 32) })
+  note(640, 470, 160, 130, -0.08, () => { x.beginPath(); x.moveTo(-50, 34); x.quadraticCurveTo(0, -70, 50, 34); x.stroke(); head(x, -50, 34, 16); x.font = '700 24px "Space Mono", monospace'; x.fillText('non', -6, 44) })
+  note(655, 150, 170, 120, 0.04, () => words(4, 64))
+  note(880, 455, 170, 140, 0.07, () => { x.font = '700 72px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText('?', 0, 26) })
+  note(870, 160, 210, 210, -0.03, () => { star(x, 0, -12, 74); x.font = '700 24px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText('LÀ-HAUT', 0, 88) })
+  // les fils
+  x.strokeStyle = INK
+  x.lineWidth = 3.5
+  const link = (i: number, j: number) => { x.beginPath(); x.moveTo(...pins[i]); x.lineTo(...pins[j]); x.stroke() }
+  ;([[0, 2], [2, 6], [6, 8], [1, 3], [3, 8], [4, 5], [5, 8], [0, 3], [7, 8], [1, 4]] as const).forEach(([a, b]) => link(a, b))
+  pins.forEach(([a, b]) => { x.fillStyle = INK; x.beginPath(); x.arc(a, b, 9, 0, 7); x.fill() })
+}, true)
+
+const sky = (night: boolean) => painted(256, 256, x => {
+  x.fillStyle = night ? '#24231f' : '#fbfaf8'
+  x.fillRect(0, 0, 256, 256)
+  if (!night) {
+    x.strokeStyle = INK
+    x.lineWidth = 6
+    x.lineCap = 'round'
+    x.beginPath(); x.moveTo(50, 168); x.quadraticCurveTo(62, 138, 92, 146); x.quadraticCurveTo(116, 116, 144, 144); x.quadraticCurveTo(178, 136, 186, 168); x.closePath(); x.stroke()
+    return
+  }
+  x.fillStyle = PAPER
+  ;[[40, 50], [90, 200], [210, 170], [60, 130], [226, 60], [130, 30]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 3.5, 0, 7); x.fill() })
+  x.translate(150, 108)
+  x.beginPath()
+  for (let i = 0; i < 8; i++) { const r = i % 2 ? 9 : 32, t = (i / 8) * Math.PI * 2; x.lineTo(Math.cos(t) * r, Math.sin(t) * r) }
+  x.fill()
+})
+
+/** La feuille posée devant elle : elle la lit, nous aussi quand on regarde par-dessus son épaule. */
+const deskSheet = () => painted(512, 380, x => {
+  x.fillStyle = PAPER
+  x.fillRect(0, 0, 512, 380)
+  x.strokeStyle = INK
+  x.lineWidth = 6
+  x.lineCap = x.lineJoin = 'round'
+  x.strokeRect(3, 3, 506, 374)
+  x.lineWidth = 5
+  head(x, 110, 290, 40)
+  star(x, 420, 70, 34)
+  x.setLineDash([12, 13]); x.beginPath(); x.moveTo(150, 260); x.quadraticCurveTo(270, 220, 390, 96); x.stroke(); x.setLineDash([])
+  x.fillStyle = INK
+  x.font = '700 34px "Space Mono", monospace'
+  x.fillText('comment ?', 36, 70)
+  x.lineWidth = 4
+  for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(40, 110 + i * 24); x.lineTo(190 - i * 22, 110 + i * 24); x.stroke() }
+  x.lineWidth = 6
+  x.beginPath(); x.ellipse(420, 70, 66, 56, 0, 0, 7); x.stroke()
+  x.beginPath(); x.ellipse(420, 72, 72, 60, 0.2, 0, 6); x.stroke()
+}, true)
+
+export function makeStudy(kit: Kit, set: THREE.Object3D) {
+  const { add, tone, black, paperMat, bowMat, stoneTones } = kit
+  const r = seeded(41)
+  const room = new THREE.Group()
+  const flat = (w: number, h: number, map: THREE.Texture, p: [number, number, number], rot: [number, number, number] = [0, 0, 0]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map }))
+    m.position.set(...p)
+    m.rotation.set(...rot)
+    set.add(m)
+    return m
+  }
+  const box = (w: number, h: number, d: number, c: number, p: [number, number, number], rot?: [number, number, number]) => add(new THREE.BoxGeometry(w, h, d), tone(c), room, p, rot ?? null)
+  const tube = (a: number, b: number, h: number, c: number, p: [number, number, number], rot?: [number, number, number], n = 18) => add(new THREE.CylinderGeometry(a, b, h, n), tone(c), room, p, rot ?? null)
+  const line = (w: number, h: number, d: number, p: [number, number, number]) => add(new THREE.BoxGeometry(w, h, d), black, room, p, null, null, false)
+
+  // ——— le plancher et le mur
+  box(17, 0.2, 13.5, 0xe9e4da, [0.4, -0.1, 3.4])
+  for (let i = 0; i < 13; i++) line(17, 0.012, 0.02, [0.4, 0.002, -2 + i * 0.95])
+  box(17, 11, 0.16, 0xf1ede5, [0.4, 5.4, -2.4])
+  for (let i = 0; i < 17; i++) line(0.02, 11, 0.012, [-7.6 + i, 5.4, -2.315])
+  box(17, 0.22, 0.2, 0xcfcac1, [0.4, 0.1, -2.26])
+
+  // ——— la fenêtre : le jour, la nuit, le jour…
+  const day = flat(1.5, 1.5, sky(false), [-0.75, 3.35, -2.3]), night = flat(1.5, 1.5, sky(true), [-0.75, 3.35, -2.295])
+  night.visible = false
+  ;[[-0.75, 4.15, 1.8, 0.14], [-0.75, 2.55, 1.8, 0.14]].forEach(([x, y, w, h]) => box(w, h, 0.16, 0xb7b1a6, [x, y, -2.28]))
+  ;[[-1.57, 3.35, 0.14, 1.74], [0.07, 3.35, 0.14, 1.74]].forEach(([x, y, w, h]) => box(w, h, 0.16, 0xb7b1a6, [x, y, -2.28]))
+  line(0.05, 1.5, 0.05, [-0.75, 3.35, -2.24])
+  line(1.5, 0.05, 0.05, [-0.75, 3.35, -2.24])
+
+  // ——— le panneau d'enquête
+  box(4.1, 2.5, 0.1, 0x8f8a83, [2.75, 3.15, -2.28])
+  flat(3.9, 2.29, caseBoard(), [2.75, 3.15, -2.215])
+  // des feuilles punaisées tout autour
+  for (let i = 0; i < 9; i++) {
+    const x = [-2.2, -2.5, -1.9, 0.5, 0.45, 5.3, 5.7, 5.2, -6.4][i], y = [2.1, 4.2, 4.9, 4.7, 1.9, 4.3, 3.2, 2.1, 2.2][i]
+    box(0.5 + r() * 0.2, 0.62, 0.015, 0xfaf7f0, [x, y, -2.3], [0, 0, (r() - 0.5) * 0.3])
+    for (let k = 0; k < 3; k++) line(0.3, 0.02, 0.01, [x, y + 0.14 - k * 0.13, -2.285])
+  }
+
+  // ——— l'étagère, à gauche : livres, bocaux, globe
+  ;[1.5, 2.55, 3.6].forEach(y => box(2.5, 0.09, 0.62, 0xb7b1a6, [-4.6, y, -2.0]))
+  ;[-5.78, -3.42].forEach(x => box(0.1, 4.3, 0.6, 0xa9a49b, [x, 2.15, -2.0]))
+  const shades = [0x57534d, 0x8f8a83, 0xe9e4da, 0x3a3935, 0xb7b1a6, 0xcfcac1]
+  ;[1.55, 2.6, 3.65].forEach((y, k) => {
+    let x = -5.62
+    while (x < (k === 1 ? -4.5 : -3.95)) {
+      const w = 0.1 + r() * 0.09, h = 0.52 + r() * 0.26
+      box(w, h, 0.4, shades[Math.floor(r() * 6)], [x + w / 2, y + h / 2, -2.0], [0, 0, r() > 0.82 ? 0.14 : 0])
+      x += w + 0.015
+    }
+  })
+  ;[-4.25, -3.75].forEach((x, i) => { tube(0.17, 0.17, 0.42, i ? 0xe9e4da : 0xcfcac1, [x, 2.82, -1.95]); tube(0.13, 0.13, 0.08, 0x57534d, [x, 3.07, -1.95]) })
+  add(new THREE.SphereGeometry(0.3, 24, 18), tone(0xe9e4da), room, [-3.75, 4.02, -1.95])
+  add(new THREE.TorusGeometry(0.34, 0.03, 6, 28), tone(0x57534d), room, [-3.75, 4.02, -1.95], [0, 0.4, 0.4])
+  box(1.0, 0.5, 0.5, 0xcfcac1, [-5.0, 4.0, -1.95], [0, 0.06, 0])
+
+  // ——— à droite : caisses, tonneau, plans roulés, escabeau
+  box(1.15, 1.0, 1.0, 0xcfcac1, [5.3, 0.5, -1.4], [0, -0.14, 0])
+  box(0.85, 0.75, 0.8, 0xb7b1a6, [5.2, 1.38, -1.45], [0, 0.2, 0])
+  ;[-0.3, 0.3].forEach(x => line(0.03, 1.0, 0.02, [5.3 + x, 0.5, -0.89]))
+  tube(0.4, 0.34, 0.95, 0xa9a49b, [3.75, 0.47, -1.45])
+  ;[0.2, 0.75].forEach(y => add(new THREE.TorusGeometry(0.4, 0.03, 6, 26), tone(0x3a3935), room, [3.75, y, -1.45], [Math.PI / 2, 0, 0]))
+  for (let i = 0; i < 7; i++) tube(0.07, 0.07, 1.25, i % 3 ? 0xfaf7f0 : 0xe4e1da, [3.6 + (i % 3) * 0.14, 1.25, -1.6 + (i % 2) * 0.2], [(r() - 0.5) * 0.4, 0, (r() - 0.5) * 0.55], 12)
+  // la pile de vieux plans, au pied de la table
+  for (let i = 0; i < 9; i++) box(1.0, 0.05, 0.75, i % 2 ? 0xfaf7f0 : 0xe4e1da, [3.2 + (r() - 0.5) * 0.1, 0.04 + i * 0.055, 1.35], [0, (r() - 0.5) * 0.35, 0])
+  // les boulettes
+  const ball = new THREE.IcosahedronGeometry(0.15, 1)
+  const p = ball.attributes.position
+  for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.36 * Math.abs(Math.sin(p.getX(i) * 61 + p.getY(i) * 37 + p.getZ(i) * 53)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k) }
+  ball.computeVertexNormals()
+  for (let i = 0; i < 24; i++) {
+    const a = r() * 6.3, d = 1.5 + r() * 3.4
+    add(ball, paperMat, room, [0.3 + Math.cos(a) * d * 1.15, 0.1, 1.0 + Math.sin(a) * d * 0.62], [r() * 6, r() * 6, 0])
+  }
+  ;[[-0.35, 1.25, 0.35], [0.9, 1.25, 1.2], [1.75, 1.25, 0.4]].forEach(q => add(ball, paperMat, room, q as [number, number, number], [r() * 6, 1, 0], [0.75, 0.75, 0.75]))
+
+  // ——— sur la table : outils, colle, tasse, équerre, livres
+  tube(0.03, 0.03, 0.62, 0xb7b1a6, [-0.95, 1.2, 1.08], [0, 0.5, Math.PI / 2], 10)
+  box(0.12, 0.14, 0.3, 0x3a3935, [-1.24, 1.22, 0.93], [0, 0.5, 0])
+  tube(0.13, 0.15, 0.32, 0xfaf7f0, [1.0, 1.32, 0.35])
+  add(new THREE.ConeGeometry(0.08, 0.2, 14), tone(0x57534d), room, [1.0, 1.58, 0.35])
+  tube(0.14, 0.12, 0.24, 0xe9e4da, [0.62, 1.28, 0.28])
+  add(new THREE.TorusGeometry(0.08, 0.025, 6, 16), tone(0xe9e4da), room, [0.79, 1.28, 0.28])
+  box(0.72, 0.09, 0.5, 0x57534d, [-1.25, 1.2, 0.28], [0, 0.2, 0])
+  box(0.62, 0.09, 0.46, 0xcfcac1, [-1.22, 1.29, 0.3], [0, -0.1, 0])
+  const set45 = new THREE.BufferGeometry()
+  set45.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.5, 0, 0, 0, 0, -0.5], 3))
+  set45.computeVertexNormals()
+  ;[[0.55, 1.1, -0.3], [-0.5, 0.42, 0.6], [1.5, 1.22, 0.2], [-0.15, 1.28, -0.12]].forEach(([x, z, a], i) => box(0.46, 0.012, 0.34, i % 2 ? 0xfaf7f0 : 0xf3efe7, [x, 1.163 + i * 0.003, z], [0, a, 0]))
+  for (let i = 0; i < 8; i++) kit.addPeb(i % 5, stoneTones[i % 3], room, [5 + Math.cos(i) * 0.5, 0.06, 0.4 + Math.sin(i * 2) * 0.5], [0, i, 0], [1.1, 0.7, 1])
+  bake(kit, room)
+  room.traverse(o => { o.castShadow = false })
+  set.add(room)
+
+  // ——— la lampe, pendue au-dessus
+  const lamp = new THREE.Group()
+  add(new THREE.CylinderGeometry(0.015, 0.015, 7.4, 6), black, lamp, [0, 1.3, 0], null, null, false)
+  add(new THREE.ConeGeometry(0.5, 0.42, 26, 1, true), bowMat, lamp, [0, -2.5, 0])
+  add(new THREE.SphereGeometry(0.13, 16, 12), paperMat, lamp, [0, -2.68, 0])
+  lamp.position.set(-0.7, 5.6, 0.3)
+  set.add(lamp)
+
+  // ——— la feuille devant elle, à l'endroit pour elle
+  const sheet = flat(0.86, 0.64, deskSheet(), [0.12, 1.172, 0.78], [-Math.PI / 2, 0, Math.PI])
+
+  // ——— idée 1 : la catapulte (une cuillère, et une petite loutre en pâte)
+  const catapult = new THREE.Group()
+  add(new THREE.BoxGeometry(0.7, 0.08, 0.34), tone(0xb7b1a6), catapult, [0, 0.04, 0])
+  ;[-1, 1].forEach(sd => add(new THREE.BoxGeometry(0.06, 0.42, 0.06), tone(0xa9a49b), catapult, [0.05, 0.28, sd * 0.13], [0, 0, 0.1]))
+  const spoon = new THREE.Group()
+  spoon.position.set(0.05, 0.4, 0)
+  add(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 8), tone(0x57534d), spoon, [-0.2, 0, 0], [0, 0, Math.PI / 2])
+  add(new THREE.SphereGeometry(0.13, 16, 10), tone(0x8f8a83), spoon, [-0.68, 0.02, 0], null, [1, 0.4, 1])
+  const doll = new THREE.Group()
+  add(new THREE.SphereGeometry(0.12, 18, 14), paperMat, doll, [0, 0, 0])
+  ;[-1, 1].forEach(sd => add(new THREE.SphereGeometry(0.035, 8, 6), tone(0x75716a), doll, [0.02, 0.1, sd * 0.08]))
+  add(new THREE.SphereGeometry(0.035, 8, 6), black, doll, [0.11, 0, 0], null, null, false)
+  catapult.add(spoon, doll)
+  catapult.position.set(0.55, 1.16, 1.0)
+  catapult.visible = false
+  set.add(catapult)
+  const aimCatapult = (k: number) => {
+    // k < 0,25 : elle se détend ; ensuite la poupée s'envole, très loin
+    const q = Math.min(1, k / 0.18)
+    spoon.rotation.z = 0.42 - q * 1.3
+    if (k < 0.18) {
+      const a = spoon.rotation.z
+      doll.position.set(0.05 - 0.68 * Math.cos(a), 0.52 - 0.68 * Math.sin(a), 0)
+    } else {
+      const f = (k - 0.18) / 0.82
+      doll.position.set(-0.4 + f * 3.4, 1.0 + f * 2.3 - f * f * 1.0, -f * 3.2)
+      doll.rotation.z = -f * 16
+    }
+  }
+  aimCatapult(0)
+
+  // ——— idée 2 : les mouettes (en papier, au bout d'un fil)
+  const gulls = new THREE.Group()
+  // vues de face : deux ailes cambrées et un petit corps
+  const wing = new THREE.ShapeGeometry((() => {
+    const g = new THREE.Shape()
+    g.moveTo(0, -0.1)
+    g.quadraticCurveTo(0.12, 0.02, 0.26, 0.05)
+    g.quadraticCurveTo(0.4, 0.06, 0.52, -0.06)
+    g.quadraticCurveTo(0.4, 0.2, 0.22, 0.17)
+    g.quadraticCurveTo(0.08, 0.14, 0, 0.04)
+    g.quadraticCurveTo(-0.08, 0.14, -0.22, 0.17)
+    g.quadraticCurveTo(-0.4, 0.2, -0.52, -0.06)
+    g.quadraticCurveTo(-0.4, 0.06, -0.26, 0.05)
+    g.quadraticCurveTo(-0.12, 0.02, 0, -0.1)
+    return g
+  })(), 8)
+  const wingInk = new THREE.ShapeGeometry((() => {
+    const g = new THREE.Shape()
+    g.moveTo(0, -0.16)
+    g.quadraticCurveTo(0.14, -0.04, 0.26, 0.0)
+    g.quadraticCurveTo(0.4, 0.0, 0.58, -0.14)
+    g.quadraticCurveTo(0.46, 0.26, 0.22, 0.22)
+    g.quadraticCurveTo(0.08, 0.2, 0, 0.1)
+    g.quadraticCurveTo(-0.08, 0.2, -0.22, 0.22)
+    g.quadraticCurveTo(-0.46, 0.26, -0.58, -0.14)
+    g.quadraticCurveTo(-0.4, 0.0, -0.26, 0.0)
+    g.quadraticCurveTo(-0.14, -0.04, 0, -0.16)
+    return g
+  })(), 8)
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0xfffdf8, side: THREE.DoubleSide })
+  // une silhouette d'encre, juste derrière : le contour
+  const backMat = new THREE.MeshBasicMaterial({ color: 0x1b1a18, side: THREE.DoubleSide })
+  const lines = new THREE.LineBasicMaterial({ color: 0x1b1a18 })
+  const flock = Array.from({ length: 7 }, (_, i) => {
+    const g = new THREE.Group()
+    const back = new THREE.Mesh(wingInk, backMat)
+    back.position.z = -0.02
+    g.add(new THREE.Mesh(wing, wingMat), back)
+    g.position.set(-0.95 + (i % 4) * 0.66 + (i > 3 ? 0.32 : 0), 0.42 + (i > 3 ? 0.5 : 0) + (i % 2) * 0.16, (i % 3) * 0.12)
+    gulls.add(g)
+    const cord = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -0.7, 0.1), g.position]), lines)
+    gulls.add(cord)
+    return { g, p: r() * 6 }
+  })
+  const load = doll.clone()
+  load.position.set(0, -0.8, 0.1)
+  gulls.add(load)
+  gulls.position.set(1.15, 1.95, 0.9)
+  gulls.visible = false
+  set.add(gulls)
+
+  // ——— les feuilles qui volent quand l'idée arrive
+  const pageGeo = new THREE.PlaneGeometry(0.42, 0.54)
+  const pageMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: painted(128, 164, x => {
+    x.fillStyle = PAPER
+    x.fillRect(0, 0, 128, 164)
+    x.strokeStyle = INK
+    x.lineWidth = 9
+    x.strokeRect(4, 4, 120, 156)
+    x.lineWidth = 6
+    for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(26, 42 + i * 26); x.lineTo(102 - i * 9, 42 + i * 26); x.stroke() }
+  }) })
+  const pages = Array.from({ length: 22 }, () => {
+    const m = new THREE.Mesh(pageGeo, pageMat)
+    m.visible = false
+    set.add(m)
+    return { m, a: r() * 6.3, v: 0.8 + r() * 1.6, u: 2.2 + r() * 2.4, s: r() * 6 }
+  })
+
+  return {
+    sheet, catapult, gulls, lamp, aimCatapult,
+    /** la fenêtre : la nuit, ou le jour */
+    night(on: boolean) { night.visible = on; day.visible = !on },
+    /** les feuilles s'envolent, de 0 à 1 (0 ou 1 : rangées) */
+    storm(k: number) {
+      pages.forEach(p => {
+        p.m.visible = k > 0 && k < 1
+        const t = k * 2
+        p.m.position.set(0.1 + Math.cos(p.a) * p.v * t, 1.3 + p.u * t - 1.35 * t * t, 0.7 + Math.sin(p.a) * p.v * t * 0.8)
+        p.m.rotation.set(p.s + t * 3, p.a + t * 2, t * 4)
+      })
+    },
+    tick(t: number) {
+      lamp.rotation.z = Math.sin(t / 1300) * 0.04
+      flock.forEach(f => {
+        f.g.position.y += Math.sin(t / 130 + f.p) * 0.006
+        f.g.scale.set(0.72, 0.6 + Math.sin(t / 90 + f.p) * 0.4, 1)
+      })
+    },
+  }
+}

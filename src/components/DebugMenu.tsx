@@ -138,6 +138,7 @@ export function DebugMenu() {
         <button className="debug__btn" onClick={() => { setOpen(false); get().playCine('intro') }}>voir l’arrivée</button>
         <button className="debug__btn" onClick={() => { setOpen(false); window.dispatchEvent(new Event('loutre-copie')) }}>rappel de sauvegarde</button>
         <button className="debug__btn" onClick={() => { setOpen(false); get().playCine('boss') }}>voir le Percepteur</button>
+        <button className="debug__btn" onClick={() => { setOpen(false); get().playCine('revolution') }}>voir la révolution</button>
         <button className="debug__btn" onClick={() => { setOpen(false); get().playCine('outro') }}>voir la fin</button>
         <button className="debug__btn" onClick={() => { resetGuide(); setOpen(false) }}>rejouer la prise en main</button>
         <button className="debug__btn" onClick={() => location.reload()}>recharger la page</button>

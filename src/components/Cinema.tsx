@@ -27,7 +27,7 @@ function CineOverlay({ kind }: { kind: CineKind }) {
     return () => { window.clearTimeout(id); window.removeEventListener('keydown', onKey) }
   }, [])
   return (
-    <div className={'cine' + (ui.dark ? ' cine--dark' : '')} role="dialog" aria-label={{ intro: 'Animation d’arrivée', boss: 'L’arrivée du Percepteur', outro: 'Animation de fin' }[kind]}>
+    <div className={'cine' + (ui.dark ? ' cine--dark' : '')} role="dialog" aria-label={{ intro: 'Animation d’arrivée', boss: 'L’arrivée du Percepteur', revolution: 'La révolution des loutres', outro: 'Animation de fin' }[kind]}>
       {ui.tone && <div className="cine__tone" />}
       {ui.lines && <div className="cine__lines"><i /></div>}
       <Bubbles list={ui.bubbles} />

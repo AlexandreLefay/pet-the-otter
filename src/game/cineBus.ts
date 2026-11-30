@@ -1,7 +1,7 @@
 // ——— Le lien entre les animations d'histoire (la scène) et ce qui s'écrit par-dessus (React).
 
-/** l'arrivée, le Percepteur (avant le combat final), la fin */
-export type CineKind = 'intro' | 'boss' | 'outro'
+/** l'arrivée, le Percepteur (avant le combat final), la révolution (juste après, une blague), la fin */
+export type CineKind = 'intro' | 'boss' | 'revolution' | 'outro'
 /** Ce qui est affiché par-dessus l'animation. */
 export interface CineUi {
   /** bulles, récitatifs et onomatopées à l'écran */

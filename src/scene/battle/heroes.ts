@@ -206,7 +206,7 @@ export function makeHero(kit: Kit, otters: Otters, model: string, fierce = false
   spring.set({ ...ZERO, ...POSES.idle })
   let lift = 0
   return {
-    root, height: model === 'cousin' ? 1.95 : 1.75, hitY: 0.8, radius: 0.45,
+    root, height: model === 'cousin' ? 1.95 : 1.75, hitY: 0.8, radius: 0.45, parts: { head, hand: arms[0].hand, weapon },
     pose(n, speed = 10) {
       if (n === name) return
       name = n

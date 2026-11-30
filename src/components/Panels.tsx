@@ -184,6 +184,7 @@ export function Story() {
         <div className="replay">
           <button className="btn-s" onClick={() => play('intro')}>▸ revoir l’arrivée</button>
           {chapters.includes('goelands') && <button className="btn-s" onClick={() => play('boss')}>▸ revoir le Percepteur</button>}
+          {finished && <button className="btn-s" onClick={() => play('revolution')}>▸ revoir la révolution</button>}
           {finished && <button className="btn-s" onClick={() => play('outro')}>▸ revoir la fin</button>}
         </div>
       </header>

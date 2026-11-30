@@ -341,6 +341,8 @@ export const useGame = create<GameState>((set, get) => ({
     const s = get()
     if (s.cine === 'intro') markIntro()
     if (s.cine === 'boss') markBoss()
+    // la révolution, puis la vraie fin
+    if (s.cine === 'revolution' && s.endAfter) { set({ cine: 'outro' }); return }
     const fight = s.cine === 'boss' && s.fightAfter
     // après la fin, l'écran de fin (une seule fois par partie finie)
     set({ cine: null, ending: s.ending || (s.cine === 'outro' && s.endAfter), endAfter: false, fightAfter: false })
@@ -372,7 +374,7 @@ export const useGame = create<GameState>((set, get) => ({
     battleClosedAt = Date.now()
     if (finale && outcome === 'won') {
       const calm = calmMotion()
-      set({ finished: true, ending: calm, endAfter: !calm, cine: calm ? null : 'outro', stats: { ...get().stats, finishedAt: Date.now() } })
+      set({ finished: true, ending: calm, endAfter: !calm, cine: calm ? null : 'revolution', stats: { ...get().stats, finishedAt: Date.now() } })
       sound.chapter()
       checkStory()
     }

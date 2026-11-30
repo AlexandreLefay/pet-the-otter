@@ -15,6 +15,8 @@ export interface Actor {
   /** hauteur du point d'impact, et largeur */
   hitY: number
   radius: number
+  /** pour les animations d'histoire : la tête, la main droite, l'arme */
+  parts?: { head: THREE.Object3D; hand: THREE.Object3D; weapon: THREE.Object3D; wings?: THREE.Object3D[] }
   /** prend une attitude (`speed` : plus grand = plus sec) */
   pose(name: PoseName, speed?: number): void
   /** change d'allure (phases d'un chef) */

@@ -171,7 +171,7 @@ export function makeHeron(kit: Kit): Actor {
   let name: PoseName = 'idle', form = 0
   spring.set(POSES.idle)
   return {
-    root: actorRoot, height: 3.2, hitY: 1.5, radius: 0.85,
+    root: actorRoot, height: 3.2, hitY: 1.5, radius: 0.85, parts: { head, hand: arms[0].hand, weapon: stamp, wings },
     pose(n, speed = 10) {
       if (n === name) return
       name = n

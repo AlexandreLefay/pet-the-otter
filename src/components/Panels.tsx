@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGame, BUY_AMOUNTS, bulk, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
-import { ACHIEVEMENTS, STORY, UPGRADES, type Category } from '../game/data'
+import { ACHIEVEMENTS, STORY, STORY_PARTS, UPGRADES, type Category } from '../game/data'
 import { duration, fmt } from '../game/format'
 import { SKILLS, TIDE_THRESHOLD } from '../game/prestige'
 import { FACTS } from '../game/facts'
@@ -168,27 +168,47 @@ export function Achievements() {
   )
 }
 
+/** Onglet « Histoire » : le chapitre, son avancement, et tout son récit, partie par partie. */
 export function Story() {
   const chapters = useGame(s => s.chapters)
   const finished = useGame(s => s.finished)
   const play = useGame(s => s.playCine)
+  const read = STORY.filter(c => chapters.includes(c.id)).length
   return (
-    <div className="panel">
-      <div className="replay">
-        <button className="btn-s" onClick={() => play('intro')}>▸ revoir l’arrivée</button>
-        {finished && <button className="btn-s" onClick={() => play('outro')}>▸ revoir la fin</button>}
-      </div>
-      {STORY.map((c, i) => {
-        const ok = chapters.includes(c.id)
+    <div className="panel story">
+      <header className="story__head">
+        <span className="story__no">Chapitre 1</span>
+        <h3 className="story__title">La flaque</h3>
+        <div className="story__bar" role="progressbar" aria-valuenow={read} aria-valuemax={STORY.length} aria-label="pages lues"><i style={{ width: `${(read / STORY.length) * 100}%` }} /></div>
+        <div className="story__count">{read} / {STORY.length} pages</div>
+        <div className="replay">
+          <button className="btn-s" onClick={() => play('intro')}>▸ revoir l’arrivée</button>
+          {finished && <button className="btn-s" onClick={() => play('outro')}>▸ revoir la fin</button>}
+        </div>
+      </header>
+      {STORY_PARTS.map(part => {
+        const known = part.pages.filter(c => chapters.includes(c.id))
+        const left = part.pages.length - known.length
         return (
-          <div key={c.id} className={'chapter' + (ok ? '' : ' chapter--locked')}>
-            <div className="chapter__title">
-              {i + 1}. {ok ? c.title : '? ? ?'}
-            </div>
-            <div className="chapter__text">{ok ? c.text : '…'}</div>
-          </div>
+          <section key={part.title} className={'story__part' + (known.length ? '' : ' story__part--locked')}>
+            <h4 className="story__sub">{known.length ? part.title : '? ? ?'}</h4>
+            {known.map(c => (
+              <article key={c.id} className="story__page">
+                <h5>{c.title}</h5>
+                <p>{c.text}</p>
+              </article>
+            ))}
+            {left > 0 && <p className="story__left">{known.length ? `encore ${left} page${left > 1 ? 's' : ''} à découvrir` : 'pas encore écrit'}</p>}
+          </section>
         )
       })}
+      {finished && (
+        <header className="story__head story__head--next">
+          <span className="story__no">Chapitre 2</span>
+          <h3 className="story__title">Le ciel</h3>
+          <div className="story__count">pas encore ouvert</div>
+        </header>
+      )}
     </div>
   )
 }
@@ -218,7 +238,7 @@ export function Stats() {
     ['succès', `${s.unlocked.length} / ${ACHIEVEMENTS.length}`],
     ['faits dans le carnet', `${s.facts.length} / ${FACTS.length}`],
     ['quiz réussis', `${st.quizRight} / ${st.quizzes}`],
-    ['chapitres lus', `${s.chapters.length} / ${STORY.length}`],
+    ['pages d’histoire', `${s.chapters.length} / ${STORY.length}`],
     ['première caresse', day(st.startedAt)],
     ['le milliard', st.finishedAt ? day(st.finishedAt) : 'pas encore'],
   ]

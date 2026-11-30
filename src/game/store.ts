@@ -553,16 +553,16 @@ function checkGoal() {
 let battleClosedAt = 0
 export const justLeftBattle = () => Date.now() - battleClosedAt < 2200
 
-/** Un nouveau chapitre reste affiché plus longtemps qu'un succès, avec son propre son. */
+/** Une nouvelle page d'histoire reste affichée plus longtemps qu'un succès, avec son propre son. */
 function checkStory() {
   const s = useGame.getState()
-  // le premier chapitre (dans l'ordre du livre) non lu dont la condition est remplie
+  // la première page (dans l'ordre du livre) non lue dont la condition est remplie
   const i = STORY.findIndex(c => !s.chapters.includes(c.id) && c.test(s))
   if (i < 0) return
   const c = STORY[i]
   useGame.setState({ chapters: [...s.chapters, c.id] })
   sound.chapter()
-  s.notify(`Chapitre ${i + 1} · ${c.title}. ${c.text}`, 7500)
+  s.notify(`Histoire · ${c.title}. ${c.text}`, 7500)
 }
 
 function checkSuccesses() {

@@ -13,7 +13,7 @@ export function Logo() {
       <LogoMark />
       <div className="logo__text">
         <div className="logo__title">PET THE OTTER.</div>
-        <div className="logo__sub">plateau n°1 · la flaque</div>
+        <div className="logo__sub">chapitre 1 · la flaque</div>
       </div>
     </div>
   )

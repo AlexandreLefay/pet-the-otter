@@ -79,7 +79,7 @@ export function TidePanel() {
 
       {marees > 0 && (
         <section className="shop__section">
-          <h3 className="shop__title">Un papier, sous son bras · {Math.min(3, marees)} / 3</h3>
+          <h3 className="shop__title">Le plan, par morceaux · {Math.min(3, marees)} / 3</h3>
           <PlanDrawing parts={Math.min(3, marees)} />
           <p className="tide__hint">{marees < 3 ? 'Elle dit que ce n’est rien.' : 'Elle dit que ce n’est toujours rien.'}</p>
         </section>
@@ -146,7 +146,7 @@ export function BlessingChooser() {
   if (!pending || tiding) return null
   return (
     <div className="chooser" role="dialog" aria-label="Choisir une bénédiction">
-      {marees <= 3 && <div className="chooser__plan"><PlanDrawing parts={marees} /><span>Un morceau de papier, aussi. Elle l’a rangé très vite.</span></div>}
+      {marees <= 3 && <div className="chooser__plan"><PlanDrawing parts={marees} /><span>Et un morceau du plan. Elle l’a rangé très vite.</span></div>}
       <div className="chooser__title">La survivante a trouvé quelque chose dans la vase.</div>
       <div className="chooser__sub">C’est une bénédiction. Choisis-en une : elle te suivra pour toutes les marées à venir.</div>
       <div className="chooser__cards">
@@ -185,7 +185,7 @@ export function Ending() {
         <div><b>{fmt(caresses)}</b>caresses</div>
         <div><b>{unlocked}</b>succès</div>
       </div>
-      <div className="ending__next">plateau n° 2 · le ciel <span>pas encore ouvert</span></div>
+      <div className="ending__next">chapitre 2 · le ciel <span>pas encore ouvert</span></div>
       <button className="tide__btn" style={{ marginTop: 18 }} onClick={close}>continuer à flotter</button>
     </div>
   )

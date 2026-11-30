@@ -36,11 +36,11 @@ function CineOverlay({ kind }: { kind: 'intro' | 'outro' }) {
         <div className="cine__title">
           <LogoMark size={92} />
           <b><span>PET THE OTTER.</span></b>
-          <small>plateau n° 1 · la flaque</small>
+          <small>chapitre 1 · la flaque</small>
         </div>
       )}
       {ui.card === 'plan' && <div className="cine__plan"><PlanDrawing parts={3} labels draw /></div>}
-      {ui.card === 'next' && <div className="cine__next"><b>n° 2</b><span>le ciel</span></div>}
+      {ui.card === 'next' && <div className="cine__next"><b>chapitre 2</b><span>le ciel</span></div>}
       {ui.card === 'credits' && <Credits />}
       {ready && <button className="cine__skip" onClick={skip}>passer ›</button>}
     </div>
@@ -74,7 +74,7 @@ function Credits() {
       <div className="credits__roll">
         <LogoMark size={84} />
         <h2>{name || 'Toi'}</h2>
-        <p>a rempli la flaque n° 1</p>
+        <p>a fini le chapitre 1</p>
         <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <h3>avec</h3>
         <dl className="credits__cast">{cast.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

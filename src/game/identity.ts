@@ -46,15 +46,33 @@ let state: LockState = '?'
 export const lockState = () => state
 /** la ligne déjà réclamée dans cette visite */
 let owned = ''
+let checked = 0
 
-const denied = (err: unknown) => /permission/i.test(String((err as { code?: string })?.code ?? err))
+/**
+ * Une écriture qui a besoin du compte anonyme. Juste après la connexion, la base peut la recevoir
+ * avant de savoir qui écrit, et la refuser : on réessaie avant de croire à un vrai refus.
+ */
+export async function asMe<T>(write: () => Promise<T>): Promise<T> {
+  for (const pause of [700, 2000]) {
+    try { return await write() } catch (err) {
+      if (!denied(err)) throw err
+      await new Promise(ok => window.setTimeout(ok, pause))
+    }
+  }
+  return write()
+}
+
+export const denied = (err: unknown) => /permission/i.test(String((err as { code?: string })?.code ?? err))
 
 /**
  * Réclame la ligne `id` pour ce navigateur. Renvoie 'taken' si elle appartient à quelqu'un d'autre
  * (la clé n'est pas la bonne). Les pannes de réseau remontent : on réessaiera au prochain envoi.
  */
 export async function claimLine(id: string): Promise<LockState> {
-  if (owned === id || state === 'auth' || state === 'rules') return state
+  if (owned === id) return state
+  // console Firebase pas encore réglée : on regarde de nouveau une fois par minute
+  if ((state === 'auth' || state === 'rules') && Date.now() - checked < 60_000) return state
+  checked = Date.now()
   const { db, database } = await getFirebase()
   // les nouvelles règles ouvrent ce chemin à la lecture : c'est ainsi qu'on les reconnaît
   try { await db.get(db.ref(database, 'config/locks')) } catch (err) {
@@ -69,7 +87,7 @@ export async function claimLine(id: string): Promise<LockState> {
   const key = lineKey()
   if (!key) return (state = 'auth')
   try {
-    await db.update(db.ref(database), { [`keys/${id}`]: key, [`owners/${id}/${me}`]: key })
+    await asMe(() => db.update(db.ref(database), { [`keys/${id}`]: key, [`owners/${id}/${me}`]: key }))
   } catch (err) {
     if (denied(err)) return (state = 'taken')
     throw err

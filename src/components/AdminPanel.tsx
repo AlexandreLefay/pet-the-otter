@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { adminLogin, adminLogout, removeIdea, watchIdeas, type Idea, adminSession, ban, changePassword, eraseLine, refused, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
 import { duration, fmt } from '../game/format'
 import { lockState } from '../game/identity'
+import { myId } from '../game/leaderboard'
 import '../admin.css'
 
 // ——— Le panel admin, chargé seulement quand on l'ouvre (Admin.tsx). Tout est vérifié par la base :
@@ -199,7 +200,7 @@ function Players({ list, run }: { list: Player[] | null; run: Run }) {
           <li key={p.id} className="admin__row">
             <span className="admin__rank">{rank}</span>
             <span className="admin__who">
-              <b>{p.name}{p.finished && ' ✦'}</b>
+              <b>{p.name}{p.finished && ' ✦'}{p.id === myId() && ' (toi)'}</b>
               <small>{fmt(p.score)} galets · {p.marees} marées · {p.play === undefined ? 'temps inconnu' : duration(p.play)} · {when(p.t)}</small>
               {odd.length > 0 && <small className="admin__odd">! {odd.join(', ')}</small>}
             </span>
@@ -250,7 +251,7 @@ function BannedList({ run }: { run: Run }) {
     <ul className="admin__list">
       {list.map(b => (
         <li key={b.id} className="admin__row">
-          <span className="admin__who"><b>{b.name || 'sans nom'}</b><small>{b.t ? when(b.t) : 'retiré avec l’ancien code'} · {b.id.slice(0, 8)}</small></span>
+          <span className="admin__who"><b>{b.name || 'sans nom'}{b.id === myId() && ' (toi)'}</b><small>{b.t ? when(b.t) : 'retiré avec l’ancien code'} · {b.id.slice(0, 8)}</small></span>
           <span className="admin__acts"><button className="btn-s" onClick={() => run(unban(b.id), 'Il peut de nouveau apparaître au classement.')}>réintégrer</button></span>
         </li>
       ))}

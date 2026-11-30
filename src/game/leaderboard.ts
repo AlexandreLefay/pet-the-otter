@@ -1,5 +1,5 @@
 import { firebaseEnabled, getFirebase } from './firebase'
-import { adoptKey, claimLine } from './identity'
+import { adoptKey, claimLine, denied } from './identity'
 import { inTrial } from './trial'
 
 // ——— Le classement en ligne (Firebase Realtime Database, avec la même base que le compteur).
@@ -67,12 +67,19 @@ let lastSent = ''
 let moved = false
 /** les règles publiées n'acceptent pas encore le temps de jeu : on envoie la ligne sans lui */
 let noPlay = false
+/** La base refuse la ligne de ce joueur (il a été retiré) : on n'insiste qu'une fois toutes les cinq minutes. */
+const BLOCK_MS = 5 * 60_000
+let blockedAt = 0
+export const isBlocked = () => blockedAt > 0
+const setBlocked = (t: number) => { const was = isBlocked(); blockedAt = t; if (was !== isBlocked()) listeners.forEach(f => f()) }
 /** Envoie (ou met à jour) la ligne du joueur, si quelque chose a changé. */
 export async function submitScore(e: Omit<Entry, 'id'>) {
   if (!firebaseEnabled() || inTrial()) return
   const key = `${e.name}|${e.score}|${e.marees}|${e.finished}|${Math.floor((e.play ?? 0) / 60)}`
-  if (key === lastSent) return
+  if (key === lastSent || (blockedAt && Date.now() - blockedAt < BLOCK_MS)) return
   const lock = await claimLine(myId())
+  // les règles exigent la connexion anonyme, qui n'est pas activée : la ligne serait refusée
+  if (lock === 'auth') return
   if (lock === 'taken') {
     if (moved) return // une seule fois par visite
     moved = true
@@ -84,7 +91,15 @@ export async function submitScore(e: Omit<Entry, 'id'>) {
   const { db, database } = await getFirebase()
   const { play, ...rest } = e
   const send = (line: object) => db.set(db.ref(database, `leaderboard/${myId()}`), { ...line, t: db.serverTimestamp() })
-  if (noPlay || play === undefined) await send(rest)
+  if (lock === 'on' || moved) {
+    // la ligne est à nous : un refus ne peut venir que d'un retrait du classement
+    try { await send(e) } catch (err) {
+      if (!denied(err)) throw err
+      setBlocked(Date.now())
+      return
+    }
+    setBlocked(0)
+  } else if (noPlay || play === undefined) await send(rest)
   else {
     try { await send(e) } catch (err) {
       if (!/permission/i.test(String(err))) throw err

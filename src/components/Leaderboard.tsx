@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { duration, fmt } from '../game/format'
 import { cleanName, getPseudo, setPseudo } from '../game/leaderboard'
 import { sendScore } from './useLeaderboardSync'
-import { useRanking } from './useTop'
+import { useBlocked, useRanking } from './useTop'
 
 const Clock = () => (
   <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden><circle cx={12} cy={12} r={9} /><path d="M12 7 V12 L15.5 14" /></svg>
@@ -13,6 +13,7 @@ const Clock = () => (
 
 export function Leaderboard() {
   const { rows: list, down, name, at } = useRanking()
+  const blocked = useBlocked()
   const [draft, setDraft] = useState(getPseudo)
   const [error, setError] = useState('')
 
@@ -34,6 +35,7 @@ export function Leaderboard() {
           <button className="quiz__btn" type="submit" disabled={draft.trim() === name}>{name ? 'changer' : 'apparaître'}</button>
         </form>
         {error && <div className="lb__note">{error}</div>}
+        {blocked && <div className="lb__note lb__blocked" role="status">Ta ligne a été retirée du classement : ton score n’est plus envoyé. Tu peux continuer à jouer.</div>}
         {!name && !error && <div className="lb__note">Choisis un pseudo pour apparaître dans le classement. Ton score est mis à jour toutes les 20 secondes.</div>}
       </section>
 

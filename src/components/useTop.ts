@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { getPseudo, myId, onPseudo, watchTop, type Entry } from '../game/leaderboard'
+import { getPseudo, isBlocked, myId, onPseudo, watchTop, type Entry } from '../game/leaderboard'
 import { useGame } from '../game/store'
 
 // ——— Le haut du classement, partagé : une seule écoute de la base, quel que soit le nombre de
@@ -24,6 +24,9 @@ const subscribe = (f: () => void) => {
 export const useTop = () => useSyncExternalStore(subscribe, () => top)
 /** Le pseudo choisi ('' : aucun), tenu à jour. */
 export const usePseudo = () => useSyncExternalStore(onPseudo, getPseudo)
+
+/** Le joueur a été retiré du classement. */
+export const useBlocked = () => useSyncExternalStore(onPseudo, isBlocked)
 
 export interface Row extends Entry { rank: number; me: boolean }
 /** Le classement avec la ligne du joueur à jour (son vrai score, sans attendre l'envoi). */

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { cineSound } from '../../game/cineSound'
+import { makeHero } from '../battle/heroes'
 import { makeHeron } from '../battle/heron'
 import { lookFor, MOM_LOOK, type Look } from '../otter'
 import { all, clamp01, ease, over, wait, type Script } from '../script'
@@ -7,8 +8,9 @@ import { CineCam, reading, type Stage } from './cinema'
 import { bake } from '../bake'
 import { makePebbles, makePlateau, makeRocket, makeShadow, makeStars, NIGHT, PAPER } from './sets'
 import { strips } from './pages'
+import { makeWorkshop } from './workshop'
 
-// ——— La fin : le Percepteur s'en va, le plan se déplie, tout ce qu'on a acheté devient une fusée,
+// ——— La fin : le Percepteur s'en va, la maquette se dévoile, tout ce qu'on a acheté devient une fusée,
 // la famille se tient la patte, et le papier noircit. Quelque chose ouvre les yeux.
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
@@ -84,19 +86,107 @@ export function* outro(S: Stage): Script {
   S.hush(b)
   ui({ lines: false })
 
-  // ——— le plan, enfin entier (dessiné par-dessus, cf. Cinema.tsx)
-  ui({ card: 'plan' })
-  cineSound.paper()
-  yield* wait(0.4)
+  // ——— retour à l'atelier : toute l'équipe, et le drap qui cachait la maquette
+  S.clear()
+  const shop = makeWorkshop(kit, otters, scene)
+  shop.cloth.visible = true
+  shop.cloth.scale.set(0.86, 0.98, 0.86)
+  shop.pebble.visible = false
+  shop.pencil.visible = false
+  shop.look(3, 1.6, 2)
+  const team = ([['cousin', 3.05, 0.95, -1.75], ['sainte', 3.95, 0.1, -1.5], ['grandmere', -1.75, 2.15, 1.9]] as const).map(([id, x, z, turn]) => {
+    const actor = makeHero(kit, otters, id)
+    actor.root.position.set(x, 0, z)
+    actor.root.rotation.y = turn
+    scene.add(actor.root)
+    return { actor, mouth: mark(actor.root, id === 'cousin' ? 1.45 : 1.4, 0.2) }
+  })
+  const [cousin, saint, granny] = team
+  S.every((t, dt) => {
+    shop.tick(t, dt)
+    team.forEach(o => o.actor.tick(t, dt))
+  })
+  cam.cut(V(0.6, 2.4, 8.4), V(0.6, 1.4, 0.2), 33)
+  cam.to(V(0.6, 2.3, 7.6), V(0.6, 1.4, 0.2), 33, 0.5)
+  const place = S.say('box', 'À l’atelier.', { corner: 'tl' })
+  yield* wait(0.9)
+  S.hush(place)
+  const speak = function* (kind: 'say' | 'shout', text: string, at: THREE.Object3D, off: [number, number], extra = 0): Script {
+    const id = S.say(kind, text, { at, off })
+    cineSound.paper()
+    yield* wait(reading(text) + extra)
+    S.hush(id)
+  }
+  shop.look(-1.7, 1.4, 3)
+  yield* speak('say', 'Et sous le drap ?', granny.mouth, [-0.1, -0.24])
+  shop.look(1.4, 1.6, 4)
+  shop.state.hands = 1
+  yield* speak('say', 'Ce n’est rien.', shop.mouth, [-0.34, -0.16], 0.2)
+  // personne ne la croit
+  shop.state.hands = 0
+  cam.cut(V(1.7, 2.25, 6.1), V(1.5, 1.6, 0.4), 33)
+  cam.to(V(1.7, 2.2, 5.7), V(1.5, 1.6, 0.4), 33, 0.5)
+  const hmm = S.say('sfx', '…', { at: cousin.mouth, off: [0.02, -0.3], size: 0.16, tilt: 0 })
+  shop.look(3, 1.5, 1.5)
+  yield* wait(1.1)
+  S.hush(hmm)
+  cineSound.slip()
+  shop.state.bump = 0.16
+  shop.bits.forEach(p => { p.g.visible = true })
+  shop.look(1.4, 1.8, 2)
+  const hop = S.say('sfx', 'HOP', { at: shop.model, off: [-0.16, -0.4], size: 0.12, tilt: -10 })
+  yield* over(0.34, k => {
+    const q = ease.out(k)
+    shop.cloth.position.set(-q * 1.2, q * 2.4, 0)
+    shop.cloth.rotation.z = q * 1.1
+    shop.cloth.scale.set(0.86 + q * 0.5, 0.98 - q * 0.4, 0.86 + q * 0.5)
+  })
+  shop.cloth.visible = false
+  S.hush(hop)
+  cineSound.slam()
+  ui({ lines: true })
+  cam.shake(0.1)
+  shop.state.hands = 1
+  cousin.actor.pose('hurt', 9)
+  saint.actor.pose('cast', 8)
+  yield* speak('shout', 'UNE FUSÉE ?!', cousin.mouth, [-0.1, -0.34], 0.1)
+  ui({ lines: false })
+  shop.state.hands = 0
+  shop.look(1, 1.9, 5)
+  cousin.actor.pose('idle', 6)
+  yield* speak('say', 'Il ne manque que les pièces.', shop.mouth, [-0.38, -0.14], 0.1)
+
+  // ——— une planche : elles étaient là depuis le début
   S.clear()
   const land = makePlateau(kit, scene)
   const rocket = makeRocket(kit, otters)
   rocket.set(0)
   scene.add(rocket.root)
   S.every(t => land.tick(t))
+  const shots = [new CineCam(), new CineCam(), new CineCam()]
+  const aim = (c: CineCam, at: THREE.Vector3, far: number) => {
+    c.cut(at.clone().add(V(far, far * 0.42, far)), at, 30)
+    c.to(at.clone().add(V(far * 0.82, far * 0.34, far * 0.82)), at, 30, 0.7)
+  }
+  const nose = V(-1.6, 2.5, -5), tower = V(4.4, 1.5, -2.6), wheels = V(-4.6, 0.75, 1)
+  aim(shots[0], nose, 3.4)
+  aim(shots[1], tower, 4.6)
+  aim(shots[2], wheels, 2.9)
+  const trio = strips([1, 1, 1], S.narrow)
+  S.page(shots.map((c, i) => ({ poly: trio[i], cam: c, from: ([[-0.5, 0], [0, -0.7], [0.5, 0]] as [number, number][])[i] })))
+  const names: [string, THREE.Vector3][] = [['LE NEZ', nose], ['LE CORPS', tower], ['LES MOTEURS', wheels]]
+  for (let i = 0; i < 3; i++) {
+    S.show(i)
+    cineSound.clunk(i)
+    yield* wait(0.3)
+    S.say('sfx', names[i][0], { at: names[i][1], off: [0, i === 1 ? 0.3 : 0.24], size: S.narrow ? 0.085 : 0.075, tilt: [-6, 5, -5][i], panel: i })
+    shots[i].shake(0.06)
+    yield* wait(0.5)
+  }
+  yield* wait(0.9)
+  S.hush()
+  S.page([])
   cam.cut(V(15, 10.5, 15), V(0, 1, 0), 34)
-  yield* wait(3.7)
-  ui({ card: '' })
 
   // ——— tout se soulève, et s'assemble
   cam.to(V(12, 6.6, 12), V(0, 1.6, 0), 34, 0.7)

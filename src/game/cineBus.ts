@@ -9,8 +9,8 @@ export interface CineUi {
   lines: boolean
   /** trame de points (nuit) */
   tone: boolean
-  /** grand écran-titre, plan de la fusée, « n° 2 », générique */
-  card: '' | 'title' | 'plan' | 'next' | 'credits'
+  /** grand écran-titre, chapitre suivant, générique */
+  card: '' | 'title' | 'next' | 'credits'
   /** la scène est sombre : le texte passe en blanc */
   dark: boolean
 }

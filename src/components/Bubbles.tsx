@@ -114,7 +114,7 @@ function Sfx({ b }: { b: Bubble }) {
   return (
     <div ref={box} className="sfx" style={{ visibility: 'hidden' }} aria-hidden>
       <b style={{ rotate: `${b.tilt}deg` }}>
-        {[...b.text].map((c, i) => (
+        {[...b.text.replaceAll(' ', ' ')].map((c, i) => (
           <i key={i} style={{ transform: `translateY(${((i * 37) % 5 - 2) * 0.045}em) rotate(${((i * 53) % 7 - 3) * 3.2}deg) scale(${0.9 + ((i * 29) % 5) * 0.07})` }}><span style={{ animationDelay: `${i * 34}ms` }}>{c}</span></i>
         ))}
       </b>

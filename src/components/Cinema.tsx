@@ -4,11 +4,10 @@ import { fmt } from '../game/format'
 import { useGame } from '../game/store'
 import { LogoMark } from './Boil'
 import { Bubbles } from './Bubbles'
-import { PlanDrawing } from './Plan'
 import { usePseudo } from './useTop'
 
-// ——— Ce qui s'écrit par-dessus les animations d'histoire : bandes noires, phrases, titre, plan de
-// la fusée, « n° 2 », générique, et le bouton pour passer.
+// ——— Ce qui s'écrit par-dessus les animations d'histoire : bandes noires, bulles, titre,
+// chapitre suivant, générique, et le bouton pour passer.
 
 export function Cinema() {
   const kind = useGame(s => s.cine)
@@ -39,7 +38,6 @@ function CineOverlay({ kind }: { kind: 'intro' | 'outro' }) {
           <small>chapitre 1 · la flaque</small>
         </div>
       )}
-      {ui.card === 'plan' && <div className="cine__plan"><PlanDrawing parts={3} labels draw /></div>}
       {ui.card === 'next' && <div className="cine__next"><b>chapitre 2</b><span>le ciel</span></div>}
       {ui.card === 'credits' && <Credits />}
       {ready && <button className="cine__skip" onClick={skip}>passer ›</button>}

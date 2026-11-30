@@ -1,5 +1,8 @@
 /* ——— Les animations d'histoire (arrivée, fin) : plein écran, et ce qui s'écrit par-dessus. */
 .game--cine > :not(.scene, .probe, .cine, .debug, .hand-cursor, .wipe, svg) { display: none !important; }
+/* le filtre « boil » déplace les bords de l'image : on la laisse dépasser un peu, sinon le papier blanc
+   apparaît en points sur les côtés */
+.game--cine .scene canvas, .in-battle .scene canvas { transform: scale(1.01); }
 .cine { position: absolute; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; color: var(--ink); }
 .cine::before, .cine::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: var(--ink); z-index: 3; }
 .cine::before { top: 0; }
@@ -46,23 +49,8 @@
 .cine__title small { padding: 4px 14px; font-size: clamp(13px, 1.2vw, 18px); background: #fff; border: 2px solid var(--ink); animation: cine-fade 400ms 700ms both; }
 @keyframes cine-fade { from { opacity: 0; } }
 
-/* le plan */
-.cine__plan { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; background: #dedad1; animation: cine-plan 4.3s linear both; }
-@keyframes cine-plan { 0% { opacity: 0; } 7%, 92% { opacity: 1; } 100% { opacity: 0; } }
+/* le plan (marées) */
 .plan { display: block; width: 100%; overflow: visible; }
-.cine__plan .plan { width: min(86vw, 108vh); filter: drop-shadow(6px 6px 0 var(--ink)); animation: plan-open 620ms cubic-bezier(.2, 1.1, .3, 1) both; }
-@keyframes plan-open { from { transform: rotate(-9deg) scale(0.3, 0.06); } 60% { transform: rotate(1deg) scale(1, 0.5); } }
-.plan--draw .plan__ink { stroke-dasharray: 1; stroke-dashoffset: 1; animation: plan-ink 1s 600ms ease-in-out forwards; }
-.plan--draw .plan__ink--2 { animation-delay: 1.3s; }
-.plan--draw .plan__ink--3 { stroke-dasharray: 7 8; stroke-dashoffset: 0; opacity: 0; animation: plan-show 500ms 2s forwards; }
-.plan--draw .plan__star { transform-box: fill-box; transform-origin: center; animation: end-word 420ms 2.3s cubic-bezier(.2, 1.6, .4, 1) both; }
-.plan--draw .plan__labels text { opacity: 0; animation: plan-show 300ms 1.7s forwards; }
-.plan--draw .plan__labels text:nth-child(2) { animation-delay: 1.9s; }
-.plan--draw .plan__labels text:nth-child(3) { animation-delay: 2.1s; }
-.plan--draw .plan__labels text:nth-child(4) { animation-delay: 2.3s; }
-.plan--draw .plan__labels text:nth-child(5) { animation-delay: 2.6s; }
-@keyframes plan-ink { to { stroke-dashoffset: 0; } }
-@keyframes plan-show { to { opacity: 1; } }
 .chooser__plan { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; color: var(--graphite); }
 .chooser__plan .plan { width: 190px; }
 

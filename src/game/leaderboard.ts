@@ -1,9 +1,10 @@
 import { firebaseEnabled, getFirebase } from './firebase'
+import { adoptKey, claimLine } from './identity'
 import { inTrial } from './trial'
 
 // ——— Le classement en ligne (Firebase Realtime Database, avec la même base que le compteur).
 //
-// Pas de compte ni de connexion : chaque navigateur tire un identifiant au hasard, gardé dans
+// Pas de compte à créer : chaque navigateur tire un identifiant au hasard, gardé dans
 // son localStorage, et y range sa ligne : /leaderboard/{id} = pseudo, galets gagnés sur toute
 // la partie, marées, partie finie, temps de jeu (en secondes). Les règles (database.rules.json) vérifient les valeurs.
 // Pour retirer un joueur, l'administrateur tape un code secret (rangé dans /adminKey, que
@@ -52,13 +53,18 @@ export const onPseudo = (f: () => void) => { listeners.add(f); return () => { li
 
 /** Une sauvegarde chargée : on reprend le pseudo et l'identifiant qu'elle contient. */
 export function adopt(who: unknown) {
-  const w = (who && typeof who === 'object' ? who : {}) as { id?: unknown; name?: unknown }
-  if (typeof w.id === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(w.id)) store.set(ID_KEY, w.id)
+  const w = (who && typeof who === 'object' ? who : {}) as { id?: unknown; name?: unknown; key?: unknown }
+  if (typeof w.id === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(w.id)) {
+    // un ancien code, sans clé, pour sa propre ligne : on garde la sienne
+    if (w.key || w.id !== store.get(ID_KEY)) adoptKey(w.key)
+    store.set(ID_KEY, w.id)
+  }
   const name = typeof w.name === 'string' ? cleanName(w.name) : null
   if (name) setPseudo(name)
 }
 
 let lastSent = ''
+let moved = false
 /** les règles publiées n'acceptent pas encore le temps de jeu : on envoie la ligne sans lui */
 let noPlay = false
 /** Envoie (ou met à jour) la ligne du joueur, si quelque chose a changé. */
@@ -66,6 +72,15 @@ export async function submitScore(e: Omit<Entry, 'id'>) {
   if (!firebaseEnabled() || inTrial()) return
   const key = `${e.name}|${e.score}|${e.marees}|${e.finished}|${Math.floor((e.play ?? 0) / 60)}`
   if (key === lastSent) return
+  const lock = await claimLine(myId())
+  if (lock === 'taken') {
+    if (moved) return // une seule fois par visite
+    moved = true
+    // cette ligne est à quelqu'un d'autre (vieux code de sauvegarde, sans sa clé) : on en ouvre une nouvelle
+    adoptKey(null)
+    try { localStorage.removeItem(ID_KEY) } catch { /* navigation privée */ }
+    if (await claimLine(myId()) !== 'on') return
+  }
   const { db, database } = await getFirebase()
   const { play, ...rest } = e
   const send = (line: object) => db.set(db.ref(database, `leaderboard/${myId()}`), { ...line, t: db.serverTimestamp() })

@@ -1,5 +1,5 @@
 import type { Auth } from 'firebase/auth'
-import { getFirebase } from './firebase'
+import { getFirebase, openFirebase } from './firebase'
 import type { Entry } from './leaderboard'
 
 // ——— L'administration du jeu (panel ouvert par ?admin, ou depuis le menu de test).
@@ -23,9 +23,13 @@ const fakes = (): Player[] => ['Loutre masquée', 'Moustache', 'Le rocher', 'Gal
   id: `demo-${i}`, name, score: i === 5 ? 9e14 : 4e9 / (i * i + 1), marees: 3 - (i % 4), finished: i === 0 || i === 5, play: i === 5 ? 40 : 12000 - i * 1700, t: Date.now() - i * i * 5e6,
 }))
 
+/** la base, vue par l'administrateur (connexion à part de celle du joueur) */
+let base: ReturnType<typeof openFirebase> | null = null
+const getAdminBase = () => (base ??= openFirebase('admin').catch(err => { base = null; throw err }))
+
 let authing: Promise<{ lib: typeof import('firebase/auth'); auth: Auth }> | null = null
 const getAuth = () => (authing ??= (async () => {
-  const [{ database }, lib] = await Promise.all([getFirebase(), import('firebase/auth')])
+  const [{ database }, lib] = await Promise.all([getAdminBase(), import('firebase/auth')])
   return { lib, auth: lib.initializeAuth(database.app, { persistence: lib.browserSessionPersistence }) }
 })().catch(err => { authing = null; throw err }))
 
@@ -39,7 +43,7 @@ const reason = (err: unknown): LoginError => {
 }
 /** Ce compte est-il inscrit dans /admins ? */
 async function checkAdmin(uid: string) {
-  const { db, database } = await getFirebase()
+  const { db, database } = await getAdminBase()
   return (await db.get(db.ref(database, `admins/${uid}`))).val() === true
 }
 
@@ -89,9 +93,9 @@ export async function changePassword(old: string, next: string): Promise<LoginEr
 }
 
 /** Écoute un chemin de la base ; renvoie de quoi arrêter. */
-function listen(path: string, onData: (snap: import('firebase/database').DataSnapshot) => void, onError: () => void, top = 0) {
+function listen(path: string, onData: (snap: import('firebase/database').DataSnapshot) => void, onError: () => void, top = 0, open = getAdminBase) {
   let off = () => {}, cancelled = false
-  getFirebase().then(({ db, database }) => {
+  open().then(({ db, database }) => {
     if (cancelled) return
     const ref = db.ref(database, path)
     off = db.onValue(top ? db.query(ref, db.orderByChild('score'), db.limitToLast(top)) : ref, onData, onError)
@@ -128,7 +132,7 @@ export function watchNotice(onData: (n: Notice | null) => void) {
   return listen('config/notice', snap => {
     const v = snap.val() as Notice | null
     onData(v && typeof v.text === 'string' && typeof v.t === 'number' ? v : null)
-  }, () => { /* règles pas encore publiées : pas d'annonce */ })
+  }, () => { /* règles pas encore publiées : pas d'annonce */ }, 0, getFirebase)
 }
 
 // ——— actions : elles échouent si la base ne reconnaît pas l'administrateur
@@ -136,23 +140,23 @@ export function watchNotice(onData: (n: Notice | null) => void) {
 /** Retire un joueur : il ne peut plus revenir. */
 export async function ban(p: Player) {
   if (demo()) return
-  const { db, database } = await getFirebase()
+  const { db, database } = await getAdminBase()
   await db.update(db.ref(database), { [`banned/${p.id}`]: { name: p.name, t: db.serverTimestamp() }, [`leaderboard/${p.id}`]: null })
 }
 /** Efface sa ligne sans le bannir : elle revient s'il rejoue. */
 export async function eraseLine(p: Player) {
   if (demo()) return
-  const { db, database } = await getFirebase()
+  const { db, database } = await getAdminBase()
   await db.remove(db.ref(database, `leaderboard/${p.id}`))
 }
 export async function unban(id: string) {
   if (demo()) return
-  const { db, database } = await getFirebase()
+  const { db, database } = await getAdminBase()
   await db.remove(db.ref(database, `banned/${id}`))
 }
 export async function setNotice(text: string) {
   if (demo()) return
-  const { db, database } = await getFirebase()
+  const { db, database } = await getAdminBase()
   const ref = db.ref(database, 'config/notice')
   if (text) await db.set(ref, { text, t: db.serverTimestamp() })
   else await db.remove(ref)

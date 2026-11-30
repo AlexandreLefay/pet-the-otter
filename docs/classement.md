@@ -37,9 +37,8 @@ Plus confortable et plus sûr : le panel admin, avec un vrai mot de passe (voir 
 ## Bon à savoir
 
 - Le menu de test est public, mais sans le code la base refuse de retirer qui que ce soit.
-- Sans connexion, les lignes ne sont pas « verrouillées » : quelqu'un de très motivé, qui
-  lit le code du jeu, pourrait modifier la ligne d'un autre. Pour un petit jeu entre amis,
-  c'est un compromis raisonnable ; si ça arrive, on retire le fautif.
+- Une fois `admin.md` suivi, chaque ligne est liée à son joueur : personne ne peut modifier celle
+  d'un autre.
 - Les parties où l'on a utilisé le menu de test apparaissent aussi au classement : si
   quelqu'un en abuse, on le retire.
 - Le score est le nombre de galets gagnés sur toute la partie (marées comprises). Il est

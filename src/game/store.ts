@@ -4,6 +4,7 @@ import { fmt } from './format'
 import { sound } from './sound'
 import { isFrozen } from './trial'
 import { bossMet, calmMotion, introSeen, markBoss, markIntro, type CineKind } from './cineBus'
+import { lineKey } from './identity'
 import { adopt, getPseudo, myId } from './leaderboard'
 import { RECRUITS } from './recruits'
 import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
@@ -266,7 +267,7 @@ export const lastSaveTime = () => lastSaved
 /** Code de sauvegarde à copier, pour transférer sa partie sur un autre appareil. */
 export function exportSave() {
   // avec la partie voyagent le pseudo et l'identifiant : la même ligne du classement continue
-  const json = JSON.stringify({ ...snapshot(useGame.getState()), who: { id: myId(), name: getPseudo() } })
+  const json = JSON.stringify({ ...snapshot(useGame.getState()), who: { id: myId(), name: getPseudo(), key: lineKey() } })
   return 'LOUTRE-' + btoa(String.fromCharCode(...new TextEncoder().encode(json)))
 }
 /** Charge un code de sauvegarde ; renvoie false s'il est illisible. */

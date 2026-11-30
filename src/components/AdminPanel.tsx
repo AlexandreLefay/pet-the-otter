@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { adminLogin, adminLogout, adminSession, ban, changePassword, eraseLine, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
 import { duration, fmt } from '../game/format'
+import { lockState } from '../game/identity'
 import '../admin.css'
 
 // ——— Le panel admin, chargé seulement quand on l'ouvre (Admin.tsx). Tout est vérifié par la base :
@@ -16,6 +17,14 @@ const ERRORS: Record<LoginError | 'weak', string> = {
 }
 const TABS = [['apercu', 'Aperçu'], ['joueurs', 'Classement'], ['bannis', 'Retirés'], ['annonce', 'Annonce'], ['compte', 'Mot de passe']] as const
 type Tab = (typeof TABS)[number][0]
+/** les lignes du classement sont-elles liées à leur joueur ? (vu depuis ce navigateur) */
+const LOCKS = {
+  on: 'Lignes du classement protégées : oui.',
+  auth: 'Lignes du classement protégées : pas encore, la connexion anonyme n’est pas activée dans Firebase.',
+  rules: 'Lignes du classement protégées : pas encore, les nouvelles règles ne sont pas publiées.',
+  taken: 'Ta propre ligne est déjà prise par un autre navigateur : une nouvelle va s’ouvrir.',
+  '?': 'Protection des lignes : pas vérifiée, choisis un pseudo dans le jeu et attends 20 secondes.',
+}
 const DAY = 864e5
 const when = (t: number) => {
   if (!t) return '—'
@@ -137,6 +146,7 @@ function Overview({ players, online }: { players: Player[] | null; online: numbe
   return (
     <>
       <div className="admin__tiles">{tiles.map(([k, v]) => <div key={k} className="admin__tile"><b>{v}</b><span>{k}</span></div>)}</div>
+      <p className="admin__note">{LOCKS[lockState()]}</p>
       {online !== null && online >= 80 && <p className="admin__error">L’offre gratuite s’arrête à 100 connexions en même temps : pense à passer à l’offre Blaze.</p>}
     </>
   )

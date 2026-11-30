@@ -21,6 +21,12 @@ type Loaded = {
 }
 let loading: Promise<Loaded> | null = null
 
+/** Une deuxième application, à part, pour l'administrateur : sa connexion ne remplace pas celle du joueur. */
+export async function openFirebase(name: string): Promise<Loaded> {
+  const [{ initializeApp }, db] = await Promise.all([import('firebase/app'), import('firebase/database')])
+  return { db, database: db.getDatabase(initializeApp(CONFIG, name)) }
+}
+
 /** L'application Firebase, chargée une seule fois. */
 export function getFirebase(): Promise<Loaded> {
   return (loading ??= (async () => {

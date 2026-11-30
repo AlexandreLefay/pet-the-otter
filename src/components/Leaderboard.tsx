@@ -12,7 +12,7 @@ const Clock = () => (
 // (galets gagnés sur toute la partie, marées, partie finie, temps de jeu).
 
 export function Leaderboard() {
-  const { rows: list, down, name } = useRanking()
+  const { rows: list, down, name, at } = useRanking()
   const [draft, setDraft] = useState(getPseudo)
   const [error, setError] = useState('')
 
@@ -34,11 +34,12 @@ export function Leaderboard() {
           <button className="quiz__btn" type="submit" disabled={draft.trim() === name}>{name ? 'changer' : 'apparaître'}</button>
         </form>
         {error && <div className="lb__note">{error}</div>}
-        {!name && !error && <div className="lb__note">Choisis un pseudo pour apparaître dans le classement. Ton score est mis à jour toutes les 30 secondes.</div>}
+        {!name && !error && <div className="lb__note">Choisis un pseudo pour apparaître dans le classement. Ton score est mis à jour toutes les 20 secondes.</div>}
       </section>
 
       <section>
         <h3 className="shop__title">Les meilleures loutres</h3>
+        {list && !down && <div className="lb__note lb__live"><i aria-hidden />en direct · mis à jour à {new Date(at).toLocaleTimeString('fr-FR')}</div>}
         {down ? (
           <div className="lb__note">Le classement n’est pas disponible pour le moment.</div>
         ) : !list ? (

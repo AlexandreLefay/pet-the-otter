@@ -72,7 +72,15 @@ export async function submitScore(e: Omit<Entry, 'id'>) {
   lastSent = key
 }
 
-/** Suit les `n` meilleurs joueurs ; `onError` si la base refuse (règles pas encore publiées). */
+/** Les règles refusent un score à partir de 10¹⁵ : au-delà, la ligne resterait figée. */
+export const MAX_SCORE = 999_999_999_999_999
+/** Même si la liaison en direct s'est endormie, on relit le classement à ce rythme. */
+const REFRESH_MS = 30_000
+
+/**
+ * Suit les `n` meilleurs joueurs : en direct, et relu toutes les 30 s (et quand on revient sur
+ * l'onglet, ou que le réseau revient). `onError` si la base refuse (règles pas encore publiées).
+ */
 export function watchTop(n: number, onData: (list: Entry[]) => void, onError: () => void): () => void {
   if (!firebaseEnabled()) { onError(); return () => {} }
   let off = () => {}
@@ -80,11 +88,23 @@ export function watchTop(n: number, onData: (list: Entry[]) => void, onError: ()
   getFirebase().then(({ db, database }) => {
     if (cancelled) return
     const q = db.query(db.ref(database, 'leaderboard'), db.orderByChild('score'), db.limitToLast(n))
-    off = db.onValue(q, snap => {
+    const read = (snap: import('firebase/database').DataSnapshot) => {
+      if (cancelled) return
       const list: Entry[] = []
       snap.forEach(c => { list.push({ id: c.key!, ...(c.val() as Omit<Entry, 'id'>) }) })
       onData(list.sort((a, b) => b.score - a.score))
-    }, onError)
+    }
+    const unlisten = db.onValue(q, read, onError)
+    const refresh = () => { if (!document.hidden && !cancelled) db.get(q).then(read, () => { /* hors ligne : au prochain tour */ }) }
+    const timer = window.setInterval(refresh, REFRESH_MS)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
+    off = () => {
+      unlisten()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('online', refresh)
+    }
   }).catch(onError)
   return () => { cancelled = true; off() }
 }

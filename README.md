@@ -13,7 +13,7 @@ npm run build:single   # un seul fichier HTML autonome dans dist/
 
 ## En ligne
 
-https://alexandrelefay.github.io/pet-the-otter/ — redéployé automatiquement à chaque push sur `main`
+https://pettheotter.com/ — redéployé automatiquement à chaque push sur `main`
 (workflow `.github/workflows/deploy.yml`).
 
 ## Où est quoi

@@ -65,12 +65,12 @@ Le filtre « boil » ne s'applique pas au texte, sauf aux gains flottants au cli
 Fait : scène 3D complète, boucle de jeu, 4 onglets (Boutique, Succès, Histoire, Marée — visible dès la première perle possible),
 32 améliorations (`max` pour les uniques, `requires` pour le deuxième bébé, `minMarees` pour celles réservées aux marées), 14 succès, 35 pages d'histoire, prestige, écran de chargement (index.html + src/boot.ts), notifications absurdes, sons,
 confirmation « recommencer » intégrée, mobile de base, curseur main dessinée (moufle avec le gant),
-logo (choisi par Alexandre le 30/11 : en négatif, la loutre blanche qui sort de l'eau sur un carré d'encre, sans couleur ; `src/assets/logo-mark.svg` = le dessin, repris par `LogoMark`, l'écran de chargement et `public/logo.svg` ; `favicon.svg` simplifié ; icônes d'écran d'accueil `apple-touch-icon.png`, `icon-*.png` et `manifest.webmanifest` ; `og.png` pour les partages, adresse à changer dans index.html avec le nom de domaine).
+logo (choisi par Alexandre le 30/11 : en négatif, la loutre blanche qui sort de l'eau sur un carré d'encre, sans couleur ; `src/assets/logo-mark.svg` = le dessin, repris par `LogoMark`, l'écran de chargement et `public/logo.svg` ; `favicon.svg` simplifié ; icônes d'écran d'accueil `apple-touch-icon.png`, `icon-*.png` et `manifest.webmanifest` ; `og.png` pour les partages).
 Chaque achat est visible dans la scène : nœud papillon et lunettes sur la loutre, plume qui la chatouille,
 galets qu'elle jongle, rochers, nénuphars, vapeur du bain, rivière, amies en petits groupes libres (24 affichées au plus) dont la première se
 tiennent la patte, cousin à chapeau. Toutes les loutres se caressent. La mare grandit et la caméra recule avec
 la famille (`growthFor` / `applyGrowth`, variable G). Boutique sur un seul écran, dans la colonne de droite (`--side`), avec un sélecteur ×1 / ×10 / ×100 / max en tête (`buyAmount`, mémorisé dans `loutre-buy-amount` ; prix d'un lot = `bulk()` dans store.ts ; les achats uniques restent à l'unité).
-Déployé sur GitHub Pages à chaque push sur `main` : https://alexandrelefay.github.io/pet-the-otter/
+Déployé sur GitHub Pages à chaque push sur `main` : https://pettheotter.com/
 
 ## Prochaines étapes envisagées
 1. Équilibrage : revu le 29/11 (rentabilité de chaque achat + simulation complète, ~3 marées / ~3 h) ; à ajuster après retours de jeu

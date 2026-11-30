@@ -433,19 +433,8 @@ export function* revolution(S: Stage): Script {
       S.hush(cry)
     }
     chant.finale()
-    yield* wait(1.1)
+    yield* wait(2.2)
     ui({ lines: false })
-
-    // ——— et lui
-    pep = sing = 0
-    wave = 0.4
-    crew.forEach(o => { o.gob.visible = false })
-    drum.position.set(-3.4, 0.36, 0.9)
-    cam.cut(V(-0.6, 0.75, 5.6), V(-0.5, 0.75, 1.4), 35)
-    cam.to(V(-0.7, 0.75, 4.9), V(-0.6, 0.75, 1.4), 35, 0.5)
-    yield* wait(0.5)
-    yield* line('say', 'Moi aussi, j’ai deux passions…', { at: beak, off: S.narrow ? [0.1, -0.4] : [0.22, -0.34] }, 0.2)
-    yield* line('say', 'Les formulaires. La révolution.', { at: beak, off: S.narrow ? [0.1, -0.4] : [0.22, -0.34] }, 0.7)
   } finally {
     chant.stop()
     maps.forEach(m => m.dispose())

@@ -202,13 +202,11 @@ export function Story() {
           </section>
         )
       })}
-      {finished && (
-        <header className="story__head story__head--next">
-          <span className="story__no">Chapitre 2</span>
-          <h3 className="story__title">Le ciel</h3>
-          <div className="story__count">pas encore ouvert</div>
-        </header>
-      )}
+      <header className="story__head story__head--next">
+        <span className="story__no">Chapitre 2</span>
+        <h3 className="story__title">{finished ? 'Le ciel' : '? ? ?'}</h3>
+        <div className="story__count">à venir</div>
+      </header>
     </div>
   )
 }

@@ -185,7 +185,7 @@ export function Ending() {
         <div><b>{fmt(caresses)}</b>caresses</div>
         <div><b>{unlocked}</b>succès</div>
       </div>
-      <div className="ending__next">chapitre 2 · le ciel <span>pas encore ouvert</span></div>
+      <div className="ending__next">chapitre 2 · le ciel <span>à venir</span></div>
       <button className="tide__btn" style={{ marginTop: 18 }} onClick={close}>continuer à flotter</button>
     </div>
   )

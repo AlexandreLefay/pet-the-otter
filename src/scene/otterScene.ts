@@ -18,7 +18,7 @@ import * as THREE from 'three'
 import type { TableCard, Venue } from '../game/casino'
 import { buildAmbience } from './ambience'
 import { bake, batch } from './bake'
-import { createBattleFx } from './battle/fx'
+import { createStage, type Stage } from './battle/stage'
 import { createFlight, type FlightInput } from './flight'
 import { createBand } from './band'
 import { CameraRig } from './camera'
@@ -30,7 +30,7 @@ import { createOtters } from './otter'
 import { buildPlateau } from './plateau'
 import { capOf, createProps } from './props'
 import { layCards, rollDice, spinRoulette, updateCasino, venueFocus } from './props/casino'
-import type { Prop, PropCtx, SceneState, StageView } from './props/types'
+import type { Prop, PropCtx, SceneState } from './props/types'
 import { createQuality, isSoftware } from './quality'
 import { createRipples } from './ripples'
 import { disposeCardTextures } from './textures'
@@ -89,7 +89,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   scene.add(plateau)
   const state: SceneState = {
     G: 1, venue: 'none', heading: 0.3, squish: 0, hop: 0, owned: {},
-    tickleUntil: 0, nextTickle: 4000, seatStart: 0, spin: null, ballRel: 0, roll: null, battle: { units: [], fx: null },
+    tickleUntil: 0, nextTickle: 4000, seatStart: 0, spin: null, ballRel: 0, roll: null,
   }
   // objets du décor dont la position s'écarte avec la mare (x, z de départ)
   const spreadList: { o: THREE.Object3D; x: number; z: number }[] = []
@@ -121,8 +121,6 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const props: Record<string, Prop[]> = {}
   const ctx: PropCtx = {
     kit, otters, water, scene, plateau, mom: mother.rig, spread, state, props, gaze, ripple,
-    battleFx: createBattleFx(scene),
-    camera: { cinema: (pt, zoom, yaw) => rig.cinema(pt, zoom, yaw), shake: n => rig.shake(n) },
     places: { casino: null, games: {}, arena: null, plane: null, lanterns: [], river: null },
     flight,
     swims: band.swims,
@@ -178,6 +176,16 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     synced = true
   }
 
+  // ——— la scène de combat : son propre monde, construit au premier combat
+  let stage: Stage | null = null
+  const battle = () => {
+    if (!stage) {
+      stage = createStage(kit, otters, renderer, el)
+      quality.watch(size => stage?.setShadows(size))
+    }
+    return stage
+  }
+
   // ——— le pointeur
   const unbind = bindPointer(el, renderer.domElement, rig, {
     pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))].map(o => o.userData.hit as THREE.Object3D),
@@ -194,6 +202,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       if (go) onVenue(v)
       return true
     },
+    busy: () => !!stage?.active,
     steer: { active: () => state.venue === 'avion' && flight.active, set: (x, y) => flight.steer(x, y) },
     pet(e, strong) {
       if (strong) {
@@ -214,6 +223,12 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     quality.frame(t - last)
     last = t
     clock = t
+    // pendant un combat, on ne dessine que l'arène
+    if (stage?.active) {
+      stage.frame(dt)
+      raf = requestAnimationFrame(loop)
+      return
+    }
     mother.update(state, props, gaze, t, dt)
     water.update(t)
     ambience.update(t)
@@ -229,7 +244,6 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     tide.update(t, dt)
     // la vague emporte le décor, puis il repousse : on met le lot à jour (et une fois après)
     if (tide.active || decorMoves) { decor.flush(); decorMoves = tide.active }
-    ctx.battleFx.update(t)
     if (t > nextRip) { if (!ripples.busy()) ripple(false); nextRip = t + 900 + Math.random() * 2200 }
     ripples.update(dt)
     // aux commandes du biplan : vue cockpit, en perspective
@@ -274,8 +288,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     setCards: (dealerCards: TableCard[], playerCards: TableCard[]) => layCards(ctx, dealerCards, playerCards),
     /** La vague de la grande marée : elle part (true), ou s'est retirée (false). */
     setTide: (on: boolean) => (on ? tide.start() : tide.stop()),
-    /** Montre le combat en cours dans l'arène (combattants, dernier coup). */
-    setBattle: (stage: StageView) => { state.battle = stage },
+    /** La scène de combat (construite au premier combat). */
+    battle: () => battle().api,
     /** Fait tourner la vue d'un quart de tour (dir = 1 ou -1). */
     rotate: (dir: number) => rig.rotate(dir),
     /** Commandes du biplan (boutons tactiles) ; le clavier est lu directement. */
@@ -297,6 +311,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         m.dispose()
       })
       flight.dispose()
+      stage?.dispose()
       disposeCardTextures()
       kit.grad.dispose()
       renderer.dispose()

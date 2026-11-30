@@ -4,9 +4,6 @@ import type { Spread } from '../ambience'
 import type { Kit } from '../kit'
 import type { OtterRig, Otters } from '../otter'
 import type { Water } from '../water'
-import type { createBattleFx } from '../battle/fx'
-
-export type BattleFx = ReturnType<typeof createBattleFx>
 import type { Flight } from '../flight'
 
 // ——— Contrat commun des achats visibles dans la scène.
@@ -38,25 +35,6 @@ export interface SceneState {
   ballRel: number
   /** lancer de dés en cours */
   roll: { start: number } | null
-  /** le combat en cours dans l'arène (publié par le panneau de combat) */
-  battle: StageView
-}
-
-/** Un combattant de l'arène, tel que la scène le montre. */
-export interface StageUnit { key: string; side: 'hero' | 'enemy'; model: string; hp: number; maxHp: number; broken: boolean; active: boolean }
-/** Les combattants, et le dernier coup à animer (`id` change à chaque coup). */
-export interface StageView {
-  units: StageUnit[]
-  fx: {
-    id: number
-    actor: string
-    targets: string[]
-    kind: 'hit' | 'heal' | 'defend'
-    /** attaque simple ou technique (les techniques ont leur nom à l'écran) */
-    skill?: string
-    /** dégâts ou soins de chaque coup, et ce qu'il a provoqué */
-    hits: { key: string; amount: number; weak: boolean; broke: boolean; ko: boolean }[]
-  } | null
 }
 
 /** Un achat posé dans la scène. */
@@ -102,12 +80,8 @@ export interface PropCtx {
   gaze(head: THREE.Object3D): void
   /** une onde sur l'eau */
   ripple(big: boolean, at?: THREE.Vector3): void
-  /** effets de combat (éclats, chiffres, soins, griffures) */
-  battleFx: BattleFx
   /** le vol en vue cockpit */
   flight: Flight
-  /** plans de caméra pendant un combat */
-  camera: { cinema(pt: THREE.Vector3 | null, zoom?: number, yaw?: number): void; shake(amount: number): void }
 }
 
 export interface Built {

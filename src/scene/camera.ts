@@ -5,8 +5,6 @@ import * as THREE from 'three'
 // que l'isométrie stricte (35,26°) pour accentuer le relief. Visée un peu en avant du centre :
 // le bord avant du plateau reste visible en bas, le reste déborde et remplit la zone de jeu.
 // Elle sait aussi « cadrer un lieu » (le casino, une table) : focusK glisse de 0 (plateau) à 1.
-// Pendant un combat, une couche « cinéma » s'ajoute : caméra plus basse, qui se rapproche de
-// celui qui frappe, pivote un peu, et tremble à l'impact.
 
 const ELEVATION = THREE.MathUtils.degToRad(28)
 const AIM = 0.85
@@ -41,15 +39,6 @@ export class CameraRig {
   /** élévation voulue pour le lieu cadré (le combat se regarde de plus bas) */
   private focusElev = ELEVATION
   private elev = ELEVATION
-  // cinéma : point visé en plus, zoom relatif, rotation en plus ; et tremblement
-  private readonly cinePt = new THREE.Vector3()
-  private readonly cineTarget = new THREE.Vector3()
-  private cineK = 0
-  private cineKTarget = 0
-  private cineZoom = 1
-  private cineZoomTarget = 1
-  private cineYaw = 0
-  private cineYawTarget = 0
   private shakeAmp = 0
   /** plan large : tout le plateau à l'écran (la grande marée), de 0 à 1 */
   private wideK = 0
@@ -72,18 +61,11 @@ export class CameraRig {
     const { eye, cam } = this
     const e = ease(this.focusK)
     const el = ELEVATION + (this.elev - ELEVATION) * e
-    const yaw = this.yaw + this.cineYaw * e
-    eye.set(Math.cos(el) * Math.sin(yaw), Math.sin(el), Math.cos(el) * Math.cos(yaw))
-    let tx = Math.sin(this.yaw) * AIM * this.scale * (1 - e) + this.curPt.x * e
-    let tz = Math.cos(this.yaw) * AIM * this.scale * (1 - e) + this.curPt.z * e
-    let ty = 0
-    // cinéma : on glisse vers le point d'action
-    const c = ease(this.cineK) * e
-    tx += (this.cinePt.x - tx) * c
-    tz += (this.cinePt.z - tz) * c
-    ty += this.cinePt.y * c
-    cam.position.set(tx + eye.x * 30 + this.shakeOff.x, ty + eye.y * 30 + this.shakeOff.y, tz + eye.z * 30 + this.shakeOff.z)
-    cam.lookAt(tx + this.shakeOff.x, ty + this.shakeOff.y, tz + this.shakeOff.z)
+    eye.set(Math.cos(el) * Math.sin(this.yaw), Math.sin(el), Math.cos(el) * Math.cos(this.yaw))
+    const tx = Math.sin(this.yaw) * AIM * this.scale * (1 - e) + this.curPt.x * e
+    const tz = Math.cos(this.yaw) * AIM * this.scale * (1 - e) + this.curPt.z * e
+    cam.position.set(tx + eye.x * 30 + this.shakeOff.x, eye.y * 30 + this.shakeOff.y, tz + eye.z * 30 + this.shakeOff.z)
+    cam.lookAt(tx + this.shakeOff.x, this.shakeOff.y, tz + this.shakeOff.z)
     this.lookDir.copy(eye).setY(eye.y + 0.3).normalize()
   }
 
@@ -99,7 +81,7 @@ export class CameraRig {
     }
     const as = W / H
     const e = ease(this.focusK)
-    const zoom = FRAME * this.scale * (1 - e) + this.curZoom * (1 + (this.cineZoom - 1) * ease(this.cineK)) * e
+    const zoom = FRAME * this.scale * (1 - e) + this.curZoom * e
     this.aim()
     const base = as < 1 ? zoom * Math.min(1.9, 1.15 / as) : zoom
     const fr = base + (Math.max(base, (WHOLE_W * this.scale) / as, WHOLE_H * this.scale) - base) * ease(this.wideK)
@@ -126,22 +108,9 @@ export class CameraRig {
       this.focusZoom = zoom
       this.lift = lift
       this.focusElev = elevationDeg === undefined ? ELEVATION : THREE.MathUtils.degToRad(elevationDeg)
-    } else this.cinema(null)
+    }
   }
 
-  /**
-   * Plan de cinéma (combat) : `pt` le point d'action (null : retour au plan large), `zoom`
-   * relatif (0,7 = plus près), `yaw` rotation en plus (radians).
-   */
-  cinema(pt: THREE.Vector3 | null, zoom = 1, yaw = 0) {
-    this.cineKTarget = pt ? 1 : 0
-    if (pt) {
-      this.cineTarget.copy(pt)
-      if (this.cineK < 0.02) this.cinePt.copy(pt) // premier plan : on part du bon endroit
-    }
-    this.cineZoomTarget = pt ? zoom : 1
-    this.cineYawTarget = pt ? yaw : 0
-  }
   /** Plan large sur le plateau entier, ou retour à la vue habituelle. */
   wide(on: boolean) { this.wideTarget = on ? 1 : 0 }
   /** Secousse d'impact (amplitude en unités du monde). */
@@ -180,15 +149,7 @@ export class CameraRig {
       this.wideK = THREE.MathUtils.clamp(this.wideK + Math.sign(this.wideTarget - this.wideK) * dt * 0.9, 0, 1)
       this.resize()
     }
-    // cinéma : tout glisse vite (plans courts), la secousse s'amortit
-    const cineMoving = Math.abs(this.cineKTarget - this.cineK) > 0.001 || this.cineK > 0 || Math.abs(this.elev - this.focusElev) > 0.0005 || this.shakeAmp > 0
-    if (cineMoving) {
-      const k = Math.min(1, dt * 5)
-      this.cineK += (this.cineKTarget - this.cineK) * k
-      if (this.cineK < 0.001 && !this.cineKTarget) this.cineK = 0
-      this.cinePt.lerp(this.cineTarget, Math.min(1, dt * 6))
-      this.cineZoom += (this.cineZoomTarget - this.cineZoom) * k
-      this.cineYaw += (this.cineYawTarget - this.cineYaw) * k
+    if (Math.abs(this.elev - this.focusElev) > 0.0005 || this.shakeAmp > 0) {
       this.elev += (this.focusElev - this.elev) * Math.min(1, dt * 3)
       this.shakeAmp = this.shakeAmp < 0.002 ? 0 : this.shakeAmp * Math.pow(0.0005, dt)
       this.shakeOff.set((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2).multiplyScalar(this.shakeAmp)

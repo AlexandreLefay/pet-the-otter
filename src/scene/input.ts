@@ -20,6 +20,8 @@ export interface PointerHandlers {
   placeAt(hit: (o: THREE.Object3D) => boolean, go: boolean): boolean
   /** une caresse : forte au clic, légère en glissant */
   pet(e: PointerEvent, strong: boolean): void
+  /** un combat est en cours : la scène de combat suit elle-même la souris */
+  busy?(): boolean
   /** aux commandes du biplan : le pointeur pilote (x, y de −1 à 1 ; null pour lâcher) */
   steer?: { active(): boolean; set(x: number | null, y?: number): void }
 }
@@ -49,6 +51,7 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     h.pet(e, strong)
   }
   const onDown = (e: PointerEvent) => {
+    if (h.busy?.()) return
     // en vol, un bouton maintenu (droit ou gauche) pilote le biplan
     if (h.steer?.active()) {
       steering = true
@@ -80,6 +83,7 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     frame ||= requestAnimationFrame(() => { frame = 0; if (pending) move(pending); pending = null })
   }
   const move = (e: PointerEvent) => {
+    if (h.busy?.()) return
     if (steering) { stickAt(e); return }
     if (h.steer?.active()) { clearHover(); return }
     if (turning) {
@@ -110,7 +114,7 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     turning = false
   }
   const noMenu = (e: Event) => e.preventDefault()
-  const onLeave = () => { pending = null; clearHover() }
+  const onLeave = () => { pending = null; if (!h.busy?.()) clearHover() }
 
   el.addEventListener('pointerdown', onDown)
   el.addEventListener('pointermove', onMove)

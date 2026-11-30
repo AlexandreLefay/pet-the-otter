@@ -1,31 +1,34 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
-import { Battle, MAX_BOOST, MAX_ELAN, type Action, type BattleEvent, type Unit } from '../game/battle'
-import { ELEMENTS, FINALE, waveEnemies, type Skill } from '../game/battleData'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { Battle, MAX_BOOST, MAX_ELAN, MAX_FEVER, type Action, type BattleEvent, type Unit } from '../game/battle'
+import { battleBus, type StageUnit } from '../game/battleBus'
+import { ELEMENTS, FINALE, SUMMONS, waveEnemies, type Skill } from '../game/battleData'
+import { battleSound } from '../game/battleSound'
 import { fmt } from '../game/format'
 import { sound } from '../game/sound'
-import { perSecond, useGame, type StageUnit } from '../game/store'
+import { perSecond, useGame } from '../game/store'
 import { pay, take } from '../game/wallet'
+import { BattleScreen, type CutIn } from './BattleScreen'
 
-// ——— Le panneau de combat : l'ordre des tours, l'équipe, les ennemis (leur garde et leurs
-// faiblesses découvertes), et les actions de la loutre dont c'est le tour.
-// La scène anime chaque coup : on attend la fin de l'animation avant de rejouer.
+// ——— Le combat vu par le joueur : l'ordre des tours, l'équipe, les étiquettes accrochées aux
+// ennemis, le menu de la loutre dont c'est le tour. On vise en cliquant l'ennemi dans la scène
+// (ou son étiquette, ou au clavier). La scène joue chaque coup et prévient quand il porte.
 
-/** une scène de coup dure 1,15 s dans l'arène : on attend la fin avant de rejouer */
-const ANIM_MS = 1200
-const ENEMY_DELAY_MS = 450
-
+type Menu = 'root' | 'skills'
 type Pending = { kind: 'attack' } | { kind: 'skill'; skill: Skill } | null
+interface Portraits { small: Record<string, string>; big: Record<string, string> }
 
-/** Ce que l'arène montre : les combattants et le dernier coup. */
-function publish(b: Battle, ev: BattleEvent | null, fxId: number) {
-  const units: StageUnit[] = b.units.map(u => ({
-    key: u.key, side: u.side, model: u.hero?.look ?? u.enemy!.model, hp: u.hp, maxHp: u.maxHp,
-    broken: u.broken > 0, active: (b.phase === 'hero' || b.phase === 'enemy') && b.current?.key === u.key,
-  }))
-  useGame.setState({
-    battleStage: { units, fx: ev ? { id: fxId, actor: ev.actor, targets: ev.hits.map(h => h.key), kind: ev.kind, skill: ev.skill, hits: ev.hits } : useGame.getState().battleStage.fx },
-  })
-}
+const modelOf = (u: Unit) => u.hero?.look ?? u.enemy!.model
+const toStage = (b: Battle): StageUnit[] => b.units.map(u => ({
+  key: u.key, side: u.side, model: modelOf(u), hp: u.hp, maxHp: u.maxHp, broken: u.broken > 0, charging: u.charging, defending: u.defending,
+}))
+const snapshot = (b: Battle) => b.units.map(u => ({ ...u }))
+/** au clavier, la scène absente (3D indisponible) : un coup dure ce temps */
+const FLAT_MS = 700
+const IN_BATTLE = 'in-battle'
+/** numéro des bandeaux (pour relancer leur animation) */
+let ids = 0
+/** le combat est toujours là (on n'est pas sorti pendant une animation) */
+const playing = () => !!useGame.getState().battle
 
 export function BattlePanel() {
   const battle = useGame(s => s.battle)
@@ -37,28 +40,78 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   const finale = mode === 'finale'
   const [wave, setWave] = useState(1)
   const make = (w: number, keep?: Battle) => new Battle(finale ? FINALE : waveEnemies(w), keep?.heroes.map(h => ({
-    // entre deux vagues, l'équipe souffle un peu : 35 % de PV et 4 coquillages
-    key: h.key, hp: Math.min(h.maxHp, h.hp + h.maxHp * 0.35), sp: Math.min(h.maxSp, h.sp + 4),
+    // entre deux vagues, l'équipe souffle un peu : 35 % de PV et 4 coquillages ; la jauge reste
+    key: h.key, hp: Math.min(h.maxHp, h.hp + h.maxHp * 0.35), sp: Math.min(h.maxSp, h.sp + 4), fever: h.fever,
   })))
   // le moteur est un objet qu'on modifie sur place ; `redraw` rafraîchit l'affichage
   const [b, setBattle] = useState(() => make(1))
   const [, redraw] = useReducer((x: number) => x + 1, 0)
-  const [busy, setBusy] = useState(false)
+  // ce que l'affichage montre : les barres bougent quand le coup porte, pas avant
+  const [view, setView] = useState(() => snapshot(b))
+  const [order, setOrder] = useState<string[]>([])
+  const [shown, setShown] = useState(false)
+  const [busy, setBusy] = useState(true)
+  const [menu, setMenu] = useState<Menu>('root')
+  const [cursor, setCursor] = useState(0)
   const [boost, setBoost] = useState(0)
   const [pending, setPending] = useState<Pending>(null)
-  const [skills, setSkills] = useState(false)
+  const [hover, setHover] = useState<string | null>(null)
   const [result, setResult] = useState('')
-  const fxId = useRef(0)
-  // le nom de la technique s'affiche en grand pendant le coup
-  const [cut, setCut] = useState<{ id: number; text: string; foe: boolean } | null>(null)
+  const [banner, setBanner] = useState<{ id: number; text: string; foe: boolean } | null>(null)
+  const [cut, setCut] = useState<CutIn | null>(null)
+  const [line, setLine] = useState('')
+  const [cine, setCine] = useState(false)
+  const [fast, setFast] = useState(false)
+  const [faces, setFaces] = useState<Portraits>({ small: {}, big: {} })
 
-  // un nouveau combat (première vague, vague suivante, nouvel essai) : la scène le montre
-  useEffect(() => { publish(b, null, fxId.current) }, [b])
+  const refresh = (bt: Battle) => {
+    setView(snapshot(bt))
+    setOrder(bt.upcoming.map(u => u.key))
+  }
+
+  // pour les essais, en développement
+  useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { __battle: b }) }, [b])
+
+  // ——— entrée en scène (premier combat, vague suivante, nouvel essai)
+  useEffect(() => {
+    let cancelled = false
+    const enter = () => {
+      if (cancelled) return
+      document.documentElement.classList.add(IN_BATTLE)
+      setView(snapshot(b))
+      setOrder([])
+      setShown(true)
+      const ready = () => {
+        if (cancelled) return
+        setOrder(b.upcoming.map(u => u.key))
+        setBusy(false)
+      }
+      const stage = battleBus.stage?.()
+      if (!stage) return ready()
+      // les portraits sont dessinés avec les vrais modèles, sous le rideau
+      const small: Portraits['small'] = {}, big: Portraits['big'] = {}
+      b.units.forEach(u => {
+        small[modelOf(u)] ??= stage.portrait(modelOf(u), u.side)
+        if (u.hero || u.enemy?.ultimate) big[modelOf(u)] ??= stage.portrait(modelOf(u), u.side, true)
+      })
+      setFaces({ small, big })
+      stage.open(toStage(b), ready)
+    }
+    if (battleBus.wipe) battleBus.wipe(enter)
+    else enter()
+    return () => { cancelled = true }
+  }, [b])
+  useEffect(() => () => {
+    document.documentElement.classList.remove(IN_BATTLE)
+    battleBus.stage?.().close()
+  }, [])
+  useEffect(() => { battleBus.stage?.().setSpeed(fast ? 1.7 : 1) }, [fast, shown])
 
   const finish = () => {
     const s = useGame.getState()
-    if (b.phase === 'won') {
-      sound.success()
+    const won = b.phase === 'won'
+    battleBus.stage?.().finish(won)
+    if (won) {
       if (finale) { setResult('Le Grand Goéland s’enfuit en laissant tomber ses galets. Les loutres ont gagné !'); return }
       const reward = Math.round(Math.max(200, perSecond(s) * 15 * (1 + wave * 0.25)))
       pay(reward + b.stolen)
@@ -83,168 +136,275 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
       const amount = Math.floor(Math.min(g, Math.max(10, g * 0.004)) * stolen)
       if (take(amount)) b.addStolen(amount)
     }
-    if (ev.kind === 'hit') sound.plop(ev.hits.some(h => h.weak) ? 70 : 30)
-    if (ev.hits.some(h => h.broke)) sound.success()
-    publish(b, ev, ++fxId.current)
-    if (ev.skill) setCut({ id: fxId.current, text: ev.skill, foe: b.get(ev.actor).side === 'enemy' })
-    else setCut(null)
+    const foe = b.get(ev.actor).side === 'enemy'
+    const wasFull = new Set(view.filter(u => u.fever >= MAX_FEVER).map(u => u.key))
     setBusy(true)
-    redraw()
-    window.setTimeout(() => {
+    setHover(null)
+    setLine('')
+    setCine(ev.kind === 'summon' || !!ev.ultimate)
+    if (ev.skill && ev.kind !== 'summon' && !ev.ultimate) setBanner({ id: ++ids, text: ev.skill, foe })
+    else setBanner(null)
+    const impact = () => {
+      if (!playing()) return
+      setView(snapshot(b))
+      setLine(b.log[0] ?? '')
+      if (b.heroes.some(h => h.fever >= MAX_FEVER && !wasFull.has(h.key))) battleSound.full()
+    }
+    const done = () => {
+      if (!playing()) return
+      refresh(b)
+      battleBus.stage?.().sync(toStage(b))
+      setBanner(null)
+      setCut(null)
+      setCine(false)
       setBusy(false)
-      publish(b, null, fxId.current)
       if (b.phase === 'won' || b.phase === 'lost') finish()
       redraw()
-    }, ANIM_MS)
+    }
+    const stage = battleBus.stage?.()
+    if (stage) stage.play(ev, { impact, done })
+    else { impact(); window.setTimeout(done, FLAT_MS) }
   }
 
   // le tour des ennemis se joue tout seul
+  const foeTurn = useRef(() => {})
+  // (l'affectation seule : rien n'est joué pendant cet effet)
+  // oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
+  useEffect(() => { foeTurn.current = () => { if (b.phase === 'enemy') play(b.enemyAct()) } })
   useEffect(() => {
-    if (busy || b.phase !== 'enemy') return
-    const id = window.setTimeout(() => play(b.enemyAct()), ENEMY_DELAY_MS)
+    if (busy || result) return
+    const id = window.setTimeout(() => foeTurn.current(), fast ? 180 : 320)
     return () => window.clearTimeout(id)
-  })
+  }, [busy, result, b, fast])
 
   const choose = (a: Action) => {
+    battleSound.select()
     setPending(null)
-    setSkills(false)
+    setMenu('root')
+    setCursor(0)
     setBoost(0)
     play(b.act(a))
   }
   const u = b.current
-  const heroTurn = b.phase === 'hero' && !busy && !result
+  const heroTurn = !busy && !result && b.phase === 'hero'
   const maxBoost = heroTurn ? Math.min(MAX_BOOST, u.elan) : 0
-  const pickTarget = (t: Unit) => {
-    if (!pending || !heroTurn) return
-    if (pending.kind === 'attack') choose({ type: 'attack', target: t.key, boost })
-    else choose({ type: 'skill', skill: pending.skill.id, target: t.key, boost })
+  const wantsAlly = pending?.kind === 'skill' && pending.skill.target === 'ally'
+  const targets = heroTurn ? (wantsAlly ? b.heroes : b.enemies).filter(x => x.hp > 0).map(x => x.key) : []
+
+  const pick = (key: string) => {
+    if (!heroTurn || !targets.includes(key)) return
+    // sans rien choisir d'autre, cliquer un ennemi l'attaque
+    if (pending?.kind === 'skill') choose({ type: 'skill', skill: pending.skill.id, target: key, boost })
+    else choose({ type: 'attack', target: key, boost })
   }
   const onSkill = (s: Skill) => {
     // une technique sur tous (ennemis ou alliés) part tout de suite ; sinon on choisit la cible
     if (s.target === 'all' || s.target === 'allies') choose({ type: 'skill', skill: s.id, boost })
-    else setPending({ kind: 'skill', skill: s })
+    else { battleSound.select(); setPending({ kind: 'skill', skill: s }); setCursor(0) }
   }
-  const wantsAlly = pending?.kind === 'skill' && pending.skill.target === 'ally'
-  const wantsEnemy = !!pending && !wantsAlly
+  const cancel = () => {
+    if (pending) { setPending(null); setCursor(0) }
+    else if (menu === 'skills') { setMenu('root'); setCursor(1) }
+  }
 
-  const nextWave = () => {
-    const w = wave + 1
-    setBattle(make(w, b))
+  // ——— le menu de la loutre dont c'est le tour
+  const items: { id: string; label: string; note: string; glyph?: string; ok: boolean; special?: boolean; run: () => void }[] = !heroTurn ? []
+    : menu === 'skills' ? b.skillsOf(u).map(({ skill: s, ok }) => ({
+      id: s.id, label: s.name, note: s.desc, glyph: `${s.element ? ELEMENTS[s.element].glyph : '✚'} ${s.cost}`, ok, run: () => onSkill(s),
+    })) : [
+      { id: 'attack', label: 'Attaque', glyph: ELEMENTS[u.hero!.weapon].glyph, note: 'choisir un ennemi (ou cliquer directement dessus)', ok: true, run: () => { battleSound.select(); setPending({ kind: 'attack' }); setCursor(0) } },
+      { id: 'skills', label: 'Techniques', glyph: '›', note: `${u.sp} coquillages sur ${u.maxSp}`, ok: true, run: () => { battleSound.select(); setMenu('skills'); setCursor(0) } },
+      { id: 'defend', label: 'Défense', glyph: '', note: 'moitié moins de dégâts jusqu’à son prochain tour', ok: true, run: () => choose({ type: 'defend' }) },
+      { id: 'summon', label: 'Appel', glyph: u.fever >= MAX_FEVER ? '!!' : `${Math.floor(u.fever)} %`, note: u.fever >= MAX_FEVER ? `${SUMMONS[u.hero!.summon].name} : ${SUMMONS[u.hero!.summon].desc}` : 'la jauge monte en frappant et en encaissant', ok: u.fever >= MAX_FEVER, special: true, run: () => choose({ type: 'summon' }) },
+    ]
+  const list = pending ? targets : items.map(i => i.id)
+  const at = Math.min(cursor, Math.max(0, list.length - 1))
+  const pointed = pending ? hover ?? targets[at] ?? null : hover
+
+  // la scène suit : qui joue, qui on peut viser, qui est visé
+  const handlers = useRef({ pick, setHover })
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { handlers.current = { pick, setHover } })
+  const turnKey = heroTurn ? u.key : null
+  useEffect(() => { if (shown) battleBus.stage?.().turn(turnKey) }, [turnKey, shown])
+  const aimKeys = targets.join()
+  useEffect(() => {
+    if (!shown) return
+    battleBus.stage?.().aim(aimKeys ? aimKeys.split(',') : null, k => handlers.current.pick(k), k => { if (k) battleSound.hover(); handlers.current.setHover(k) })
+  }, [aimKeys, shown])
+  useEffect(() => { battleBus.stage?.().point(pointed) }, [pointed])
+
+  // ——— au clavier : flèches, Entrée, Échap ; gauche / droite règle l'élan
+  const onKey = (e: KeyboardEvent) => {
+    if (!heroTurn || e.ctrlKey || e.metaKey || e.altKey) return
+    const k = e.key
+    if (k === 'ArrowDown' || k === 'ArrowUp') {
+      if (!list.length) return
+      setCursor((at + (k === 'ArrowDown' ? 1 : list.length - 1)) % list.length)
+      setHover(null)
+      battleSound.hover()
+    } else if (k === 'ArrowLeft' || k === 'ArrowRight') {
+      if (pending) { setCursor((at + (k === 'ArrowRight' ? 1 : list.length - 1)) % list.length); setHover(null) }
+      else setBoost(x => Math.max(0, Math.min(maxBoost, x + (k === 'ArrowRight' ? 1 : -1))))
+    } else if (k === 'Enter' || k === ' ') {
+      if (pending) { if (pointed) pick(pointed) } else if (items[at]?.ok) items[at].run()
+    } else if (k === 'Escape' || k === 'Backspace') cancel()
+    else return
+    e.preventDefault()
+  }
+  useEffect(() => {
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const restart = (w: number, keep?: Battle) => {
+    setBusy(true)
+    setBattle(make(w, keep))
     setWave(w)
     setResult('')
+    setPending(null)
+    setMenu('root')
+    setBoost(0)
   }
-  const retry = () => {
-    setBattle(make(wave))
-    setResult('')
+  const leave = () => {
+    const out = () => {
+      if (!playing()) return
+      useGame.getState().closeBattle(finale ? (b.phase === 'won' ? 'won' : 'lost') : 'fled')
+    }
+    if (battleBus.wipe) battleBus.wipe(out)
+    else out()
   }
-  const leave = () => useGame.getState().closeBattle(finale ? (b.phase === 'won' ? 'won' : 'lost') : 'fled')
+  const onCut = useCallback((key: string) => {
+    const x = b.get(key)
+    const s = x.hero ? SUMMONS[x.hero.summon] : null
+    setCut({ id: ++ids, foe: !x.hero, model: modelOf(x), who: x.name, title: s?.name ?? x.enemy?.ultimate?.name ?? '', quote: s?.quote ?? x.enemy?.ultimate?.quote ?? '' })
+  }, [b])
+
+  const heroes = view.filter(x => x.side === 'hero'), enemies = view.filter(x => x.side === 'enemy')
+  const boss = enemies.find(x => x.enemy?.ultimate)
+  const note = pending
+    ? wantsAlly ? 'choisir une loutre' : 'choisir un ennemi : clique dessus'
+    : items[at]?.note ?? ''
 
   return (
     <>
-    {cut && busy && <div key={cut.id} className={'battle__cut' + (cut.foe ? ' battle__cut--foe' : '')}>{cut.text}</div>}
-    <div className={'bj battle' + (finale ? ' battle--finale' : '')} role="dialog" aria-label="Combat">
-      <div className="bj__head">
-        <b>{finale ? 'Combat final' : `Arène · vague ${wave}`}</b>
-        <span className="bj__rules">{finale ? 'le Grand Goéland veut vos galets' : `manche ${b.round}`}</span>
-        {!result && <button className="btn-s" onClick={leave} disabled={busy}>{finale ? 'plus tard' : 'sortir'}</button>}
-      </div>
-
-      {/* l'ordre des tours de la manche */}
-      <div className="battle__order" aria-label="Ordre des tours">
-        {b.upcoming.map((x, i) => (
-          <span key={x.key + i} className={'battle__turn' + (x.side === 'enemy' ? ' battle__turn--foe' : '') + (i === 0 ? ' battle__turn--now' : '')}>{short(x.name)}</span>
-        ))}
-      </div>
-
-      <div className="battle__sides">
-        <div className="battle__col">
-          {b.heroes.map(h => (
-            <button key={h.key} className={'battle__unit' + (h.hp ? '' : ' battle__unit--ko') + (u?.key === h.key && heroTurn ? ' battle__unit--now' : '')}
-              disabled={!wantsAlly || !h.hp} onClick={() => pickTarget(h)}>
-              <span className="battle__name">{h.name}</span>
-              <Bar v={h.hp} max={h.maxHp} />
-              <span className="battle__stats">{h.hp}/{h.maxHp} PV · {h.sp} coq.</span>
-              <span className="battle__elan" aria-label={`élan ${h.elan}`}>{Array.from({ length: MAX_ELAN }, (_, i) => (i < h.elan ? '◆' : '◇')).join('')}</span>
-            </button>
-          ))}
+      <div className={'bt' + (shown ? ' bt--on' : '') + (busy ? ' bt--busy' : '') + (cine ? ' bt--cine' : '')} role="dialog" aria-label="Combat">
+        {/* ——— qui joue, et qui jouera */}
+        <ol className="bt-order" aria-label="Ordre des tours">
+          {order.slice(0, 8).map((key, i) => {
+            const x = view.find(v => v.key === key)
+            if (!x) return null
+            return (
+              <li key={key + i} className={'bt-order__tile' + (x.side === 'enemy' ? ' bt-order__tile--foe' : '') + (i === 0 ? ' bt-order__tile--now' : '') + (hover === key ? ' bt-order__tile--hot' : '')} title={x.name}>
+                <img src={faces.small[modelOf(x)]} alt={x.name} />
+              </li>
+            )
+          })}
+        </ol>
+        <div className="bt-top">
+          <span className="bt-top__title">{finale ? 'Final' : `Vague ${wave}`} · manche {b.round}</span>
+          <button className="btn-s" onClick={() => setFast(f => !f)} aria-pressed={fast}>{fast ? '▸▸ rapide' : '▸ normal'}</button>
+          {!result && <button className="btn-s" onClick={leave} disabled={busy}>{finale ? 'plus tard' : 'sortir'}</button>}
         </div>
-        <div className="battle__col">
-          {b.enemies.map(e => (
-            <button key={e.key} className={'battle__unit battle__unit--foe' + (e.hp ? '' : ' battle__unit--ko') + (e.broken ? ' battle__unit--broken' : '')}
-              disabled={!wantsEnemy || !e.hp} onClick={() => pickTarget(e)}>
-              <span className="battle__name">{e.name}</span>
-              <Bar v={e.hp} max={e.maxHp} />
-              <span className="battle__stats">
-                {e.broken ? 'sonné !' : `garde ${e.guard}`}
-                <span className="battle__weak">
-                  {e.weak.map((el, i) => {
-                    const known = e.known.includes(el)
-                    return <i key={i} title={known ? `faible au ${ELEMENTS[el].name}` : 'faiblesse inconnue'}>{known ? ELEMENTS[el].glyph : '?'}</i>
+        {boss && (
+          <div className="bt-boss">
+            <div className="bt-boss__name">{boss.name}{boss.charging && <em>prend son élan : sonne-le !</em>}</div>
+            <Bar v={boss.hp} max={boss.maxHp} />
+          </div>
+        )}
+
+        {/* ——— l'étiquette de chaque ennemi, à ses pieds */}
+        {enemies.map(x => (
+          <div key={x.key} className="bt-anchor" ref={el => { battleBus.stage?.().anchor(x.key, el) }}>
+            {x.hp > 0 && (
+              <button className={'bt-plate' + (pointed === x.key ? ' bt-plate--hot' : '') + (x.broken ? ' bt-plate--broken' : '')} disabled={!targets.includes(x.key)}
+                onClick={() => pick(x.key)} onPointerEnter={() => targets.includes(x.key) && setHover(x.key)} onPointerLeave={() => setHover(null)}>
+                <span className="bt-plate__name">{x.name}</span>
+                <span className="bt-plate__row">
+                  <span className="bt-shield" title={x.broken ? 'sonné' : `garde ${x.guard}`}>{x.broken ? '✸' : x.guard}</span>
+                  {x.weak.map(el => {
+                    const known = x.known.includes(el)
+                    return <i key={el} className={known ? 'on' : ''} title={known ? `faible : ${ELEMENTS[el].name}` : 'faiblesse inconnue'}>{known ? ELEMENTS[el].glyph : '?'}</i>
                   })}
                 </span>
-              </span>
-            </button>
-          ))}
+                <Bar v={x.hp} max={x.maxHp} />
+              </button>
+            )}
+          </div>
+        ))}
+
+        {/* ——— l'équipe */}
+        <div className="bt-party">
+          {heroes.map(h => {
+            const full = h.fever >= MAX_FEVER
+            const can = wantsAlly && targets.includes(h.key)
+            return (
+              <button key={h.key} className={'bt-hero' + (h.hp ? '' : ' bt-hero--ko') + (turnKey === h.key ? ' bt-hero--now' : '') + (pointed === h.key ? ' bt-hero--hot' : '') + (full ? ' bt-hero--full' : '')}
+                disabled={!can} onClick={() => pick(h.key)} onPointerEnter={() => can && setHover(h.key)} onPointerLeave={() => setHover(null)}>
+                <img className="bt-hero__face" src={faces.small[modelOf(h)]} alt="" />
+                <span className="bt-hero__name">{h.name}{h.defending && <em>en garde</em>}</span>
+                <span className="bt-hero__pv"><b>{h.hp}</b>/{h.maxHp}</span>
+                <Bar v={h.hp} max={h.maxHp} />
+                <span className="bt-hero__sp" title="coquillages">◗ {h.sp}</span>
+                <span className="bt-hero__elan" title={`élan ${h.elan}`}>{Array.from({ length: MAX_ELAN }, (_, i) => <i key={i} className={i < h.elan ? 'on' : ''} />)}</span>
+                <span className="bt-fever" title="jauge d’appel"><span style={{ width: `${(h.fever / MAX_FEVER) * 100}%` }} />{full && <b>APPEL</b>}</span>
+              </button>
+            )
+          })}
         </div>
-      </div>
 
-      {result ? (
-        <>
-          <div className="bj__result">{result}</div>
-          <div className="bj__row">
-            {b.phase === 'won' && !finale && <button className="quiz__btn" onClick={nextWave}>vague suivante</button>}
-            {b.phase === 'lost' && !finale && <button className="quiz__btn" onClick={retry}>réessayer</button>}
-            <button className="quiz__btn" onClick={leave}>{finale && b.phase === 'won' ? 'voir la fin' : 'sortir'}</button>
-          </div>
-        </>
-      ) : heroTurn ? (
-        <>
-          <div className="bj__row battle__prompt">
-            <span><b>{u.name}</b>{pending ? ` · choisir ${wantsAlly ? 'une loutre' : 'un ennemi'}` : ' · à toi'}</span>
-            <span className="battle__boost">
-              élan
-              <button className="bj__chip" onClick={() => setBoost(x => Math.max(0, x - 1))} disabled={boost === 0}>−</button>
-              <b>{boost}</b>
-              <button className="bj__chip" onClick={() => setBoost(x => Math.min(maxBoost, x + 1))} disabled={boost >= maxBoost}>+</button>
-            </span>
-          </div>
-          {pending ? (
-            <div className="bj__row"><button className="quiz__btn" onClick={() => setPending(null)}>annuler</button></div>
-          ) : skills ? (
-            <div className="battle__skills">
-              {b.skillsOf(u).map(({ skill: s, ok }) => (
-                <button key={s.id} className="casino__game" disabled={!ok} onClick={() => onSkill(s)}>
-                  <b>{s.name} · {s.cost} coq.{s.element ? ` · ${ELEMENTS[s.element].glyph}` : ''}</b>
-                  <span>{s.desc}</span>
-                </button>
+        {/* ——— le menu */}
+        {heroTurn && (
+          <div className="bt-menu" key={u.key + b.round}>
+            <div className="bt-menu__who"><img src={faces.small[modelOf(u)]} alt="" /><b>{u.name}</b></div>
+            {pending ? (
+              <div className="bt-menu__list">
+                <div className="bt-menu__pick">{pending.kind === 'skill' ? pending.skill.name : 'Attaque'} : {note}</div>
+                <button className="bt-item" onClick={cancel}><span>retour</span><i>Échap</i></button>
+              </div>
+            ) : (
+              <div className="bt-menu__list">
+                {items.map((it, i) => (
+                  <button key={it.id} className={'bt-item' + (i === at ? ' bt-item--on' : '') + (it.special ? ' bt-item--special' : '') + (it.special && it.ok ? ' bt-item--ready' : '')} disabled={!it.ok}
+                    onClick={it.run} onPointerEnter={() => { if (i !== at) { setCursor(i); battleSound.hover() } }}>
+                    <span>{it.label}</span><i>{it.glyph}</i>
+                  </button>
+                ))}
+                {menu === 'skills' && <button className="bt-item bt-item--back" onClick={cancel}><span>retour</span><i>Échap</i></button>}
+              </div>
+            )}
+            <div className="bt-boost">
+              <span>élan</span>
+              {Array.from({ length: MAX_BOOST }, (_, i) => (
+                <button key={i} className={'bt-boost__pip' + (i < boost ? ' on' : '')} disabled={i >= maxBoost} aria-label={`dépenser ${i + 1} d’élan`}
+                  onClick={() => { battleSound.select(); setBoost(boost === i + 1 ? i : i + 1) }} />
               ))}
-              <button className="btn-s" onClick={() => setSkills(false)}>retour</button>
+              <span className="bt-boost__note">{boost ? `× ${boost + 1}` : maxBoost ? '← →' : 'vide'}</span>
             </div>
-          ) : (
-            <div className="bj__row">
-              <button className="quiz__btn" onClick={() => setPending({ kind: 'attack' })}>attaque {ELEMENTS[u.hero!.weapon].glyph}</button>
-              <button className="quiz__btn" onClick={() => setSkills(true)}>techniques</button>
-              <button className="quiz__btn" onClick={() => choose({ type: 'defend' })}>défense</button>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="bj__rules">{busy ? '…' : `${u?.name ?? ''} réfléchit…`}</div>
-      )}
+          </div>
+        )}
+        {heroTurn && !pending && <div className="bt-note">{note}</div>}
+        {!heroTurn && line && !result && <div className="bt-note bt-note--log">{line}</div>}
 
-      {b.log[0] && <div className="battle__log">{b.log[0]}</div>}
-    </div>
+        {result && (
+          <div className={'bt-end' + (b.phase === 'won' ? '' : ' bt-end--lost')}>
+            <div className="bt-end__band"><b>{b.phase === 'won' ? 'VICTOIRE' : 'K.-O.'}</b></div>
+            <div className="bt-end__box">
+              <p>{result}</p>
+              <div className="bj__row">
+                {b.phase === 'won' && !finale && <button className="quiz__btn" onClick={() => restart(wave + 1, b)}>vague suivante</button>}
+                {b.phase === 'lost' && !finale && <button className="quiz__btn" onClick={() => restart(wave)}>réessayer</button>}
+                <button className="quiz__btn" onClick={leave}>{finale && b.phase === 'won' ? 'voir la fin' : 'sortir'}</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      <BattleScreen banner={busy ? banner : null} cut={cut} face={cut ? faces.big[cut.model] : undefined} speed={fast ? 1.7 : 1} onCut={onCut} />
     </>
   )
 }
 
 function Bar({ v, max }: { v: number; max: number }) {
-  return <span className="battle__bar"><span style={{ width: `${(v / max) * 100}%` }} /></span>
-}
-
-/** Nom court pour la frise des tours (« Mouette chapardeuse A » → « Mouette A »). */
-const short = (name: string) => {
-  const w = name.replace(/^(La |Le |L’)/, '').replace(/^Grand /, '').split(' ')
-  const letter = /^[A-Z]$/.test(w[w.length - 1]) && w.length > 1 ? ' ' + w[w.length - 1] : ''
-  return w[0] + letter
+  return <span className="bt-bar"><span className="bt-bar__ghost" style={{ width: `${(v / max) * 100}%` }} /><span style={{ width: `${(v / max) * 100}%` }} /></span>
 }

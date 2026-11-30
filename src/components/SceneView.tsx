@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createOtterScene } from '../scene/otterScene'
+import { battleBus } from '../game/battleBus'
 import { useGame } from '../game/store'
 import { hideBoot } from '../boot'
 import { LogoMark } from './Boil'
@@ -35,9 +36,9 @@ export function SceneView() {
       if (st.owned !== prev.owned) s.sync(st.owned)
       if (st.venue !== prev.venue) s.setVenue(st.venue)
       if (st.tableCards !== prev.tableCards) s.setCards(st.tableCards.dealer, st.tableCards.player)
-      if (st.battleStage !== prev.battleStage) s.setBattle(st.battleStage)
     })
     // les jeux du casino animent la scène (roulette, dés)
+    battleBus.stage = s.battle
     gameBus.spin = n => s.spinRoulette(n)
     gameBus.roll = (a, b) => s.rollDice(a, b)
     gameBus.fly = input => s.setFlightInput(input)
@@ -45,8 +46,8 @@ export function SceneView() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
       if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') || e.ctrlKey || e.metaKey || e.altKey) return
-      // aux commandes du biplan, ces touches servent à piloter
-      if (useGame.getState().venue === 'avion') return
+      // aux commandes du biplan ou en combat, ces touches servent à autre chose
+      if (useGame.getState().venue === 'avion' || useGame.getState().battle) return
       const k = e.key.toLowerCase()
       if (k === 'q' || k === 'a') s.rotate(-1)
       else if (k === 'e') s.rotate(1)
@@ -54,6 +55,7 @@ export function SceneView() {
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
+      battleBus.stage = null
       gameBus.spin = gameBus.roll = gameBus.fly = undefined
       unsub()
       s.dispose()

@@ -46,9 +46,13 @@ export function createQuality(el: HTMLElement, renderer: THREE.WebGLRenderer, ri
       rig.refresh()
     }
   }
-  const down = () => { level++; apply() }
+  let shadows: ((size: number | null) => void) | null = null
+  const tell = () => shadows?.(level >= 3 ? null : level === 2 ? 1024 : 2048)
+  const down = () => { level++; apply(); tell() }
   if (software) while (level < LIMITS.length) down()
   return {
+    /** Une autre scène suit la qualité des ombres (taille, ou null : aucune). */
+    watch(f: (size: number | null) => void) { shadows = f; tell() },
     /** Une image de plus, `ms` après la précédente. */
     frame(ms: number) {
       if (level >= LIMITS.length || ms > 2500) return // au plus bas, ou l'onglet revient

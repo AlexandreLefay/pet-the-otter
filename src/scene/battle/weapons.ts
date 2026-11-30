@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Kit } from '../kit'
 
-// ——— Les armes de l'équipe, portées dans le dos et dégainées à chaque coup.
+// ——— Les armes de l'équipe, tenues dans la patte droite.
 // Chaque arme a sa poignée à l'origine et s'allonge vers +y.
 //   la loutre      : une grande lame de bois flotté, plus haute qu'elle
 //   le cousin      : sa canne à pommeau, qu'il manie comme une rapière
@@ -48,27 +48,4 @@ export function makeWeapon(kit: Kit, hero: string) {
     g.add(halo)
   }
   return g
-}
-
-/** Pose de l'arme dans le repère de l'épaule (+z : vers l'adversaire, +y : en haut). */
-export interface Pose { y: number; z: number; tilt: number; roll: number }
-
-/** dans le dos, en travers */
-export const REST: Pose = { y: -0.1, z: -0.2, tilt: -0.3, roll: 0.7 }
-/** levée au-dessus de la tête, prête à frapper */
-export const RAISED: Pose = { y: 0.25, z: 0.0, tilt: -1.15, roll: 0 }
-/** fin du coup : pointée vers l'avant et vers le bas */
-export const STRUCK: Pose = { y: 0.0, z: 0.2, tilt: 1.9, roll: 0 }
-/** tenue devant soi, en garde */
-export const GUARD: Pose = { y: 0.05, z: 0.25, tilt: 0.25, roll: 1.35 }
-
-/** Mélange deux poses (k de 0 à 1). */
-export const blend = (a: Pose, b: Pose, k: number): Pose => ({
-  y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, tilt: a.tilt + (b.tilt - a.tilt) * k, roll: a.roll + (b.roll - a.roll) * k,
-})
-
-/** Applique une pose à l'arme. */
-export function setPose(w: THREE.Object3D, p: Pose) {
-  w.position.set(0, p.y, p.z)
-  w.rotation.set(p.tilt, 0, p.roll)
 }

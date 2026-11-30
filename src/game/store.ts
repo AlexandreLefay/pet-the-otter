@@ -105,8 +105,6 @@ interface GameState extends SavedState {
   tableCards: { dealer: TableCard[]; player: TableCard[] }
   /** combat en cours (non sauvegardé) : à l'arène, ou le combat final contre les goélands */
   battle: { mode: 'arena' | 'finale' } | null
-  /** ce que la scène montre du combat (le panneau le publie) */
-  battleStage: BattleStage
   openBattle: (mode: 'arena' | 'finale') => void
   /** quitte le combat ; `won` : pour le combat final, la fin du jeu */
   closeBattle: (outcome?: 'won' | 'lost' | 'fled') => void
@@ -136,23 +134,6 @@ export const multiplier = (humeur: number, moodBonus = 2) => (humeur >= 80 ? moo
 export const moodLabel = (humeur: number) => MOODS.find(m => humeur >= m.min)!.label
 export const cost = (u: Upgrade, owned: Record<string, number>, mult = 1) =>
   Math.ceil(u.base * Math.pow(COST_GROWTH, count(owned, u.id)) * mult)
-/** Un combattant tel que la scène l'affiche. */
-export interface StageUnit { key: string; side: 'hero' | 'enemy'; model: string; hp: number; maxHp: number; broken: boolean; active: boolean }
-/** Le combat vu par la scène : les combattants, et le dernier coup à animer. */
-export interface BattleStage {
-  units: StageUnit[]
-  fx: {
-    id: number
-    actor: string
-    targets: string[]
-    kind: 'hit' | 'heal' | 'defend'
-    /** attaque simple ou technique (les techniques ont leur nom à l'écran) */
-    skill?: string
-    /** dégâts ou soins de chaque coup, et ce qu'il a provoqué */
-    hits: { key: string; amount: number; weak: boolean; broke: boolean; ko: boolean }[]
-  } | null
-}
-
 /** Quantité choisie dans la boutique. */
 export type BuyAmount = 1 | 10 | 100 | 'max'
 export const BUY_AMOUNTS: BuyAmount[] = [1, 10, 100, 'max']
@@ -326,7 +307,6 @@ export const useGame = create<GameState>((set, get) => ({
   quiz: null,
   tiding: false,
   battle: null,
-  battleStage: { units: [], fx: null },
   openBattle: mode => {
     const s = get()
     if (s.battle || s.tiding) return
@@ -338,7 +318,7 @@ export const useGame = create<GameState>((set, get) => ({
     const s = get()
     if (!s.battle) return
     const finale = s.battle.mode === 'finale'
-    set({ battle: null, venue: 'none', battleStage: { units: [], fx: null } })
+    set({ battle: null, venue: 'none' })
     if (finale && outcome === 'won') {
       set({ finished: true, ending: true, stats: { ...get().stats, finishedAt: Date.now() } })
       sound.chapter()

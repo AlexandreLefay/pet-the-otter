@@ -34,7 +34,10 @@ export function createKit() {
   }
   const inkMat = makeInk()
   /** Trait qui tremble : on re-tire l'épaisseur du contour (appelé toutes les 140 ms). */
-  const boil = () => { inkU.value = 0.038 + Math.random() * 0.016 }
+  let inkK = 1
+  const boil = () => { inkU.value = (0.038 + Math.random() * 0.016) * inkK }
+  /** Trait plus fin (gros plans des combats). */
+  const thin = (k: number) => { inkK = k; boil() }
 
   const black = new THREE.MeshBasicMaterial({ color: INK })
   const tones = new Map<number, THREE.Material>()
@@ -91,7 +94,7 @@ export function createKit() {
   const batched = merged(makeInk())
 
   return {
-    baked, batched, grad, toon, tone, black, inkMat, boil, add, addPeb,
+    baked, batched, grad, toon, tone, black, inkMat, boil, thin, add, addPeb,
     stone: toon(0xf4f2ee),
     stoneTones: [0xf4f2ee, 0xe4e1da, 0xd6d2ca].map(c => toon(c)),
     feather: toon(0xffffff),

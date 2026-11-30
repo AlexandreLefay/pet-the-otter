@@ -333,10 +333,9 @@ export function venueFocus(ctx: PropCtx, v: Venue, yaw: number): { pt: THREE.Vec
   if (v === 'none') return null
   if (v === 'arene') {
     if (!ctx.places.arena) return null
-    // l'arène se cadre dans le haut de l'écran (le panneau de combat occupe le bas), vue de plus
-    // bas que le plateau, comme une scène de théâtre
+    // on s'approche de l'arène, puis le combat passe dans sa propre scène
     ctx.places.arena.updateWorldMatrix(true, false) // tout juste construite : pas encore dessinée
-    return { pt: ctx.places.arena.getWorldPosition(new THREE.Vector3()), zoom: 4.9, lift: 0.17, elevation: 17 }
+    return { pt: ctx.places.arena.getWorldPosition(new THREE.Vector3()), zoom: 4.2, elevation: 20 }
   }
   if (v === 'avion') return null // le vol a sa propre caméra
   const target = v === 'casino' ? ctx.places.casino : ctx.places.games[v]

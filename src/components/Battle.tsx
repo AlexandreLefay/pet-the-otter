@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Battle, MAX_BOOST, MAX_ELAN, MAX_FEVER, type Action, type BattleEvent, type Unit } from '../game/battle'
 import { battleBus, type StageUnit } from '../game/battleBus'
-import { BUFFS, ELEMENTS, FINALE, SUMMONS, waveEnemies, type Buff, type Skill } from '../game/battleData'
+import { BUFFS, ELEMENTS, FINALE, SUMMONS, waveEnemies, type Buff, type Skill, HEROES } from '../game/battleData'
 import { battleSound } from '../game/battleSound'
 import { fmt } from '../game/format'
 import { sound } from '../game/sound'
+import { teamEase, teamOf } from '../game/recruits'
 import { perSecond, useGame } from '../game/store'
 import { pay, take } from '../game/wallet'
 import { BattleScreen, type CutIn } from './BattleScreen'
@@ -41,10 +42,13 @@ export function BattlePanel() {
 function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   const finale = mode === 'finale'
   const [wave, setWave] = useState(1)
-  const make = (w: number, keep?: Battle) => new Battle(finale ? FINALE : waveEnemies(w), keep?.heroes.map(h => ({
+  // dans l'arène, seules les loutres recrutées se battent ; pour le combat final, toutes accourent
+  const [team] = useState(() => (finale ? HEROES : teamOf(useGame.getState().owned)))
+  const foes = (w: number) => (finale ? FINALE : waveEnemies(w).map(e => ({ ...e, scale: e.scale * teamEase(team.length) })))
+  const make = (w: number, keep?: Battle) => new Battle(foes(w), keep?.heroes.map(h => ({
     // entre deux vagues, l'équipe souffle un peu : 35 % de PV et 4 coquillages ; la jauge reste
     key: h.key, hp: Math.min(h.maxHp, h.hp + h.maxHp * 0.35), sp: Math.min(h.maxSp, h.sp + 4), fever: h.fever,
-  })))
+  })), team)
   // le moteur est un objet qu'on modifie sur place ; `redraw` rafraîchit l'affichage
   const [b, setBattle] = useState(() => make(1))
   const [, redraw] = useReducer((x: number) => x + 1, 0)

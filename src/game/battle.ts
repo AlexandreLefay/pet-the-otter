@@ -117,8 +117,8 @@ export class Battle {
   private shift: string | null = null
 
   /** `heroes` : état gardé d'un combat à l'autre (PV, coquillages), sinon l'équipe repart neuve. */
-  constructor(foes: { def: EnemyDef; scale: number }[], heroes?: Pick<Unit, 'key' | 'hp' | 'sp' | 'fever'>[]) {
-    HEROES.forEach(h => {
+  constructor(foes: { def: EnemyDef; scale: number }[], heroes?: Pick<Unit, 'key' | 'hp' | 'sp' | 'fever'>[], team: HeroDef[] = HEROES) {
+    team.forEach(h => {
       const kept = heroes?.find(k => k.key === h.id)
       this.units.push({
         key: h.id, side: 'hero', name: h.name, hp: kept ? Math.max(1, Math.round(kept.hp)) : h.hp * SCALE, maxHp: h.hp * SCALE, sp: kept?.sp ?? h.sp, maxSp: h.sp,

@@ -15,6 +15,7 @@ import { BossCall } from './components/BossCall'
 import { BattleWipe } from './components/BattleScreen'
 import { Cinema } from './components/Cinema'
 import { Guide } from './components/Guide'
+import { RecruitBanner } from './components/Recruits'
 import { FlightHud } from './components/FlightHud'
 import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
 import { BlessingChooser, Ending, TidePanel } from './components/Tide'
@@ -90,6 +91,7 @@ export default function App() {
       <Ending />
       <Cinema />
       <Guide />
+      <RecruitBanner />
       <Welcome />
       <DebugMenu />
       <BattleWipe />

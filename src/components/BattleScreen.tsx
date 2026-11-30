@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { battleBus, type ScreenFx } from '../game/battleBus'
 import { battleSound } from '../game/battleSound'
+import { words } from './words'
 
 // ——— Ce qui se passe « sur l'écran » pendant un combat : bannière d'appel façon manga, noms des
 // techniques, flashs, images inversées, traits de vitesse, bandes noires, et le rideau d'encre.
 
 export interface CutIn { id: number; foe: boolean; model: string; who: string; title: string; quote: string }
 
-/** Les mots d'un titre, et le rang de leur première lettre. */
-const words = (s: string) => {
-  let at = 0
-  return s.split(' ').map(text => { const w = { text, at }; at += text.length + 1; return w })
-}
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function BattleScreen({ banner, cut, face, speed, onCut }: {

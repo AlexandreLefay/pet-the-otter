@@ -23,7 +23,7 @@ const TEXT: Record<Step, string> = {
 export function Guide() {
   const done = useSyncExternalStore(onGuide, guideDone)
   const name = usePseudo()
-  const busy = useGame(s => !!s.cine || !!s.battle || s.tiding || s.ending || !!s.pending || s.venue !== 'none')
+  const busy = useGame(s => !!s.cine || !!s.battle || s.tiding || s.ending || !!s.pending || s.bossCall === 'ask' || s.joined.length > 0 || s.venue !== 'none')
   // un joueur déjà lancé n'a pas besoin des premiers gestes
   const fresh = useGame(s => s.marees === 0 && s.totalGalets < 4000) || isForced()
   const caresses = useGame(s => s.caresses)
@@ -37,7 +37,7 @@ export function Guide() {
   const bought = useGame(s => Object.keys(s.owned).length > 0)
   const rich = useGame(s => s.galets >= 15)
   const mood = useGame(s => Math.floor(s.humeur / 5) * 5)
-  const full = useGame(s => s.galets >= capacity(s) * 0.98 && pearlGain(s.totalGalets, s.blessings, s.skills) >= 1)
+  const full = useGame(s => (s.marees === 0 || isForced()) && s.galets >= capacity(s) * 0.98 && pearlGain(s.totalGalets, s.blessings, s.skills) >= 1)
   const [closedWelcome, setClosedWelcome] = useState(false)
   useEffect(() => {
     // on attend que l'accueil soit refermé

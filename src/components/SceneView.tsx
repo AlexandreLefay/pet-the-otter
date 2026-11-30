@@ -41,6 +41,7 @@ export function SceneView() {
     s.sync(useGame.getState().owned)
     // elle occupe tout l'écran, et se cadre dans la partie que l'interface laisse libre
     const side = probe.current
+    s.setMood(() => useGame.getState().humeur)
     const inset = (now = false) => s.inset(side?.offsetWidth ?? 0, side && useGame.getState().sheet ? side.offsetHeight : dockHeight(), now)
     inset(true)
     const onResize = () => inset(true)
@@ -61,6 +62,7 @@ export function SceneView() {
     window.addEventListener('loutre-passer', onSkip)
     // les jeux du casino animent la scène (roulette, dés)
     battleBus.stage = s.battle
+    battleBus.face = s.portrait
     gameBus.spin = n => s.spinRoulette(n)
     gameBus.roll = (a, b) => s.rollDice(a, b)
     gameBus.fly = input => s.setFlightInput(input)
@@ -79,7 +81,7 @@ export function SceneView() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('resize', onResize)
       window.removeEventListener('loutre-passer', onSkip)
-      battleBus.stage = null
+      battleBus.stage = battleBus.face = null
       gameBus.spin = gameBus.roll = gameBus.fly = undefined
       unsub()
       s.dispose()

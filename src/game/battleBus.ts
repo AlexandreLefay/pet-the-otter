@@ -54,4 +54,6 @@ export const battleBus: {
   wipe: ((then: () => void) => void) | null
   /** triche du menu de test, pendant un combat */
   cheat: ((what: 'fever' | 'heal' | 'weaken') => void) | null
-} = { stage: null, screen: null, wipe: null, cheat: null }
+  /** grand portrait d'une loutre de l'équipe (bannière « a rejoint l'équipe ») */
+  face: ((model: string) => string) | null
+} = { stage: null, screen: null, wipe: null, cheat: null, face: null }

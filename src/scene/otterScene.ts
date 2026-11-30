@@ -18,6 +18,7 @@ import * as THREE from 'three'
 import type { TableCard, Venue } from '../game/casino'
 import { buildAmbience } from './ambience'
 import { bake, batch } from './bake'
+import { createPortraits } from './battle/portrait'
 import { createStage, type Stage } from './battle/stage'
 import type { CineKind } from '../game/cineBus'
 import { createCinema, type Cinema } from './story/cinema'
@@ -35,6 +36,7 @@ import { layCards, rollDice, spinRoulette, updateCasino, venueFocus } from './pr
 import type { Prop, PropCtx, SceneState } from './props/types'
 import { createQuality, isSoftware, LOW_POWER } from './quality'
 import { createReflection } from './reflection'
+import { createSun } from './sun'
 import { createRipples } from './ripples'
 import { disposeCardTextures } from './textures'
 import { createTide } from './tide'
@@ -111,6 +113,9 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const ripple = (big: boolean, at?: THREE.Vector3) => ripples.spawn(big, mother.rig.root, at)
   const band = createBand()
   const reflection = createReflection(scene)
+  const sky = createSun(scene)
+  let mood = () => 0
+  let portraits: ReturnType<typeof createPortraits> | null = null
 
   /** Oriente une tête : face à nous, légèrement inclinée vers le ciel et vers l'avant. */
   const gq = new THREE.Quaternion(), gUp = new THREE.Vector3(), gFwd = new THREE.Vector3(), gp = new THREE.Vector3()
@@ -266,9 +271,13 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     // aux commandes du biplan : vue cockpit, en perspective
     const plane = ctx.places.plane?.userData.plane as THREE.Object3D | undefined
     if (state.venue === 'avion' && flight.active && plane) {
+      sky.far(flight.cam)
       flight.place(plane, el.clientWidth / Math.max(1, el.clientHeight), dt)
       renderer.render(scene, flight.cam)
-    } else renderer.render(scene, rig.cam)
+    } else {
+      sky.update(rig.cam, el.clientWidth, el.clientHeight, mood(), t, Math.max(rig.focusK, tide.active ? 1 : 0))
+      renderer.render(scene, rig.cam)
+    }
     if (onReady) { onReady(); onReady = undefined }
     raf = requestAnimationFrame(loop)
   }
@@ -312,6 +321,10 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       cinema.play(kind, () => onDone?.())
     },
     skipCine: () => cinema?.skip(),
+    /** Grand portrait d'une loutre de l'équipe. */
+    portrait: (model: string) => (portraits ??= createPortraits(kit, otters, renderer))(model, 'hero', true),
+    /** D'où vient l'humeur (le soleil la suit). */
+    setMood(f: () => number) { mood = f },
     /** La scène de combat (construite au premier combat). */
     battle: () => battle().api,
     /** Place prise par l'interface, à droite et en bas (pixels). */

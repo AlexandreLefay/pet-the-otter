@@ -1,5 +1,7 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { seeded, type Kit } from '../kit'
+import { makeRain } from './rain'
 import { rim } from './sets'
 
 // ——— La tempête de l'arrivée : pluie, houle, éclairs, nuages, et une tornade de bande dessinée
@@ -12,14 +14,7 @@ export const funnelRadius = (y: number) => 0.28 + 0.1 * y + 0.016 * y * y
 export function makeStorm(kit: Kit, scene: THREE.Object3D) {
   const r = seeded(19)
 
-  // ——— la pluie : des traits penchés
-  const N = 260
-  const rain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, 0.7, 0.018), new THREE.MeshBasicMaterial({ color: 0xa9a49b, fog: false }), N)
-  rain.frustumCulled = false
-  rain.count = 0
-  scene.add(rain)
-  const drops = Array.from({ length: N }, () => ({ x: (r() - 0.5) * 16, z: 5 - r() * 15, y: r() * 9, v: 9 + r() * 5 }))
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.34)), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1)
+  const rain = makeRain(scene)
 
   // ——— la houle : des dos de vagues qui roulent vers nous
   const humpGeo = new THREE.SphereGeometry(1, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2)
@@ -44,12 +39,9 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D) {
     kit.add(new THREE.TorusGeometry(rad * 0.72, rad * 0.34 + 0.08, 12, 34), kit.tone(i % 2 ? 0x8f8a83 : 0xa9a49b), g, [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.62])
     const spin = new THREE.Group()
     g.add(spin)
-    ;[0, 2.2, 4.1].forEach((a, k) => {
-      const arc = new THREE.Mesh(new THREE.TorusGeometry(rad * 1.06 + 0.085, 0.022 + rad * 0.012, 5, 18, 0.5 + r() * 0.7), streak)
-      arc.rotation.set(Math.PI / 2, 0, a + r())
-      arc.position.y = (k - 1) * 0.05
-      spin.add(arc)
-    })
+    // les trois traits blancs, en une seule pièce
+    spin.add(new THREE.Mesh(mergeGeometries([0, 2.2, 4.1].map((a, k) => new THREE.TorusGeometry(rad * 1.06 + 0.085, 0.022 + rad * 0.012, 5, 18, 0.5 + r() * 0.7)
+      .rotateZ(a + r()).rotateX(Math.PI / 2).translate(0, (k - 1) * 0.05, 0))), streak))
     funnel.add(g)
     return { g, spin, y, p: r() * 6 }
   })
@@ -60,8 +52,8 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D) {
   deck.visible = false
   scene.add(deck)
   const puff = new THREE.IcosahedronGeometry(1, 3)
-  const clouds = Array.from({ length: 22 }, (_, i) => {
-    const a = i * 2.4, d = 0.5 + Math.sqrt(i) * 1.15
+  const clouds = Array.from({ length: 16 }, (_, i) => {
+    const a = i * 2.4, d = 0.5 + Math.sqrt(i) * 1.3
     const c = new THREE.Group()
     const s = 1.1 + r() * 0.9
     kit.add(puff, kit.tone(i % 3 ? 0x57534d : 0x6b6863), c, [0, 0, 0], null, [s * 1.35, s * 0.62, s])
@@ -71,6 +63,8 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D) {
     return { c, home, p: r() * 6 }
   })
   rim(kit, deck)
+  // ni ombre portée ni ombre reçue : de nuit, on ne les voit pas, et elles doublent le dessin
+  ;[funnel, deck, ...waves.map(w => w.g)].forEach(o => o.traverse(c => { c.castShadow = c.receiveShadow = false }))
 
   // ——— l'éclair
   const bolt = new THREE.Mesh((() => {
@@ -85,10 +79,9 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D) {
   let part = 0
   return {
     funnel, bolt,
-    /** force de la pluie, de 0 à 1 */
-    rain(k: number) { rain.count = Math.round(N * k) },
-    /** rien ne tombe plus près que ça (gros plans : pas de goutte devant l'objectif) */
-    front: 2.4,
+    /** la pluie : force de 0 à 1, et limite devant l'objectif (gros plans) */
+    rain: rain.force,
+    set front(z: number) { rain.front = z },
     /** force de la houle, de 0 à 1 */
     swell: 0,
     /** pose la tornade (et ses nuages) */
@@ -108,13 +101,7 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D) {
       bolt.visible = true
     },
     tick(t: number, dt: number) {
-      for (let i = 0; i < rain.count; i++) {
-        const d = drops[i]
-        d.y -= d.v * dt
-        if (d.y < 0) d.y += 9
-        rain.setMatrixAt(i, m.compose(p.set(d.x - d.y * 0.35, d.z > this.front ? -9 : d.y, d.z), q, one))
-      }
-      rain.instanceMatrix.needsUpdate = true
+      rain.tick(t)
       waves.forEach(w => {
         w.at = (w.at + dt * 0.11) % 1
         const h = Math.sin(w.at * Math.PI) * this.swell

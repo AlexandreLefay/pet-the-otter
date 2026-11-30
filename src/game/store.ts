@@ -4,6 +4,7 @@ import { fmt } from './format'
 import { sound } from './sound'
 import { isFrozen } from './trial'
 import { calmMotion, introSeen, markIntro, type CineKind } from './cineBus'
+import { RECRUITS } from './recruits'
 import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
 import { FACTS } from './facts'
 import { GOAL, SKILLS, bonuses, capacity, drawBlessings, pearlGain, startingState, type PrestigeState } from './prestige'
@@ -109,6 +110,9 @@ interface GameState extends SavedState {
   cine: CineKind | null
   /** montrer l'écran de fin après l'animation */
   endAfter: boolean
+  /** loutres qui viennent de rejoindre l'équipe (bannières à montrer, non sauvegardé) */
+  joined: { id: string; back: boolean; n: number }[]
+  dismissJoined: () => void
   playCine: (kind: CineKind) => void
   endCine: () => void
   /** le tiroir du bas est ouvert (mobile, non sauvegardé) */
@@ -329,6 +333,8 @@ export const useGame = create<GameState>((set, get) => ({
     set({ cine: null, ending: s.ending || (s.cine === 'outro' && s.endAfter), endAfter: false })
   },
   endAfter: false,
+  joined: [],
+  dismissJoined: () => set(s => ({ joined: s.joined.slice(1) })),
   sheet: false,
   battle: null,
   bossCall: 'none',
@@ -392,6 +398,8 @@ export const useGame = create<GameState>((set, get) => ({
     set({ galets: s.galets - total, owned: { ...s.owned, [id]: count(s.owned, id) + n }, stats: { ...s.stats, buys: s.stats.buys + n } })
     sound.buy(count(s.owned, id) + n)
     if (first && u.firstBuy) get().notify(u.firstBuy)
+    // déjà venue avant une marée : elle est « de retour »
+    if (first && RECRUITS[id]) set(x => ({ joined: [...x.joined, { id, back: x.chapters.includes(id), n: Date.now() }] }))
     const fact = first && FACTS.find(f => f.item === id && !get().facts.includes(f.id))
     if (fact) get().learnFact(fact.id)
     checkAchievements()
@@ -442,7 +450,7 @@ export const useGame = create<GameState>((set, get) => ({
     } catch {
       /* rien */
     }
-    set({ galets: 0, totalGalets: 0, caresses: 0, owned: {}, unlocked: [], chapters: [], perles: 0, marees: 0, blessings: [], skills: [], pending: null, finished: false, stats: { ...EMPTY_STATS }, facts: [], quiz: null, ending: false, tiding: false, battle: null, venue: 'none', humeur: 0, gains: [], toast: null })
+    set({ galets: 0, totalGalets: 0, caresses: 0, owned: {}, unlocked: [], chapters: [], perles: 0, marees: 0, blessings: [], skills: [], pending: null, finished: false, stats: { ...EMPTY_STATS }, facts: [], quiz: null, joined: [], ending: false, tiding: false, battle: null, venue: 'none', humeur: 0, gains: [], toast: null })
   },
 
   tide: () => {

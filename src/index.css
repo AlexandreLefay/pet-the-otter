@@ -379,6 +379,40 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .hint { position: absolute; left: calc((100% - var(--side)) / 2); top: 62%; transform: translateX(-50%); color: var(--disabled); pointer-events: none; transition: opacity 600ms; }
 
+/* ——— Le mini-classement, dans le coin libre de la scène */
+.mini { position: absolute; z-index: 3; right: calc(var(--side) + 28px); bottom: 32px; width: 212px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); }
+.mini__open { display: block; width: 100%; padding: 0; background: none; border: 0; text-align: left; cursor: pointer; }
+.mini__head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-family: var(--font-display); font-weight: 700; font-size: 12.5px; border-bottom: 2px solid var(--ink); }
+.mini__head b { margin-left: auto; padding: 0 7px; color: var(--paper); background: var(--ink); }
+.mini__list { list-style: none; margin: 0; padding: 4px 0; }
+.mini__row { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; align-items: baseline; padding: 3px 10px; font-size: 12px; }
+.mini__row > :first-child { font-family: var(--font-display); font-weight: 700; color: var(--graphite); }
+.mini__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini__score { font-family: var(--font-display); font-weight: 700; font-size: 11.5px; color: var(--galet-text); }
+.mini__row--me { background: var(--ink); color: var(--paper); }
+.mini__row--me > :first-child, .mini__row--me .mini__score { color: var(--paper); }
+.mini__gap { padding-left: 11px; font-size: 10px; line-height: 10px; color: var(--graphite); }
+.mini__join { display: block; width: 100%; padding: 7px 10px; font-family: var(--font-display); font-weight: 700; font-size: 12px; color: var(--paper); background: var(--ink); border: 0; cursor: pointer; }
+@media (hover: hover) { .mini:has(.mini__open:hover) .mini__head { background: #efece5; } .mini__join:hover { background: #fff; color: var(--ink); } }
+/* peu de place en bas : la notification se serre entre les options et le classement */
+@media (min-width: 821px) { .game:has(.mini) .toast { max-width: max(260px, min(640px, calc(100vw - var(--side) - 610px))); } .game:has(.mini) .bj { z-index: 25; } }
+@media (min-width: 821px) and (max-width: 1080px) { .mini__list { display: none; } .mini { width: 170px; } .mini__head { border-bottom: 0; } }
+.rank-chip { display: none; }
+
+/* ——— L'accueil : choisir un pseudo */
+.welcome { position: absolute; inset: 0; z-index: 80; display: flex; justify-content: center; padding: 20px; overflow-y: auto; background: color-mix(in srgb, var(--paper) 78%, transparent); animation: fade-in 300ms ease-out; }
+.welcome__card { width: min(440px, 100%); margin: auto; display: flex; flex-direction: column; gap: 14px; padding: 26px 28px 20px; background: #fff; border: 2px solid var(--ink); box-shadow: 7px 7px 0 var(--ink); }
+.welcome__title { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.welcome__text { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--graphite); text-wrap: pretty; }
+.welcome__text b { color: var(--ink); }
+.welcome__row { display: flex; gap: 10px; align-items: stretch; }
+.welcome__row .lb__input { font-size: 16px; padding: 10px 12px; }
+.welcome__error { font-size: 12px; font-weight: 500; }
+.welcome__go { flex: none; padding: 12px; font-size: 15px; }
+.welcome__go:disabled { color: var(--disabled); border-color: var(--pencil); box-shadow: none; cursor: default; }
+.welcome__later { align-self: center; padding: 6px 10px; font-size: 12px; color: var(--graphite); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; }
+.in-battle :is(.mini, .rank-chip, .welcome), .game--flying :is(.mini, .rank-chip) { display: none; }
+
 /* ——— Mobile : la scène prend tout l'écran. En haut, les galets ; en bas, sous le pouce, une barre de
    boutons qui ouvre un tiroir ; tiroir fermé, les prochains achats s'offrent d'un toucher. */
 .dock, .sheet, .sheet-veil, .quick { display: none; }
@@ -405,6 +439,12 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .gauge { height: 7px; border-width: 1.5px; }
   .online { left: auto; right: 12px; top: calc(12px + var(--safe-t)); font-size: 10px; gap: 4px; }
   .online__word { display: none; }
+  .rank-chip { position: absolute; z-index: 11; right: 10px; top: calc(10px + var(--safe-t)); display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 9px; font-family: var(--font-display); font-weight: 700; font-size: 12px; white-space: nowrap; background: #fff; border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+  .game:has(.rank-chip) .online { top: calc(52px + var(--safe-t)); }
+  .game:has(.rank-chip) .counter { left: calc(50% + 8px); }
+  .welcome__card { padding: 22px 20px 16px; }
+  .welcome__go { min-height: 50px; }
+  .welcome__later { min-height: 42px; }
   .rotate { right: 10px; top: auto; bottom: calc(var(--dock) + 92px); flex-direction: column; }
   .rotate__btn { width: 42px; height: 42px; font-size: 19px; box-shadow: 2px 2px 0 var(--ink); }
   .hint { left: 50%; top: auto; bottom: calc(var(--dock) + 100px); font-size: 12px; white-space: nowrap; }

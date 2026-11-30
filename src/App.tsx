@@ -19,6 +19,7 @@ import { BlessingChooser, Ending, TidePanel } from './components/Tide'
 import { TideStory } from './components/TideStory'
 import { DebugMenu } from './components/DebugMenu'
 import { Leaderboard } from './components/Leaderboard'
+import { MiniBoard, Welcome } from './components/Ranking'
 import { useLeaderboardSync } from './components/useLeaderboardSync'
 import { SaveMenu } from './components/SaveMenu'
 
@@ -60,12 +61,16 @@ export default function App() {
       <Counter />
       <Mood />
       {mobile ? (
-        <Dock tab={tab} onTab={setTab} panel={panel} extras={extras} />
+        <>
+          <Dock tab={tab} onTab={setTab} panel={panel} extras={extras} />
+          <MiniBoard chip onOpen={() => { setTab('classement'); useGame.setState({ sheet: true }) }} />
+        </>
       ) : (
         <>
           <Tabs active={tab === 'plus' ? 'boutique' : tab} onChange={setTab} />
           {panel}
           <div className="extras">{extras}</div>
+          {tab !== 'classement' && <MiniBoard onOpen={() => setTab('classement')} />}
         </>
       )}
       <Quiz />
@@ -81,6 +86,7 @@ export default function App() {
       <TideStory />
       <BlessingChooser />
       <Ending />
+      <Welcome />
       <DebugMenu />
       <BattleWipe />
       <HandCursor />

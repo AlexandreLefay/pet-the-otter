@@ -42,7 +42,10 @@ export function cleanName(raw: string) {
   return /^[\p{L}\p{N} _\-'.]+$/u.test(name) ? name : null
 }
 export const getPseudo = () => store.get(NAME_KEY) ?? ''
-export const setPseudo = (name: string) => store.set(NAME_KEY, name)
+const listeners = new Set<() => void>()
+export const setPseudo = (name: string) => { store.set(NAME_KEY, name); listeners.forEach(f => f()) }
+/** Prévient quand le pseudo change. */
+export const onPseudo = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 
 let lastSent = ''
 /** Envoie (ou met à jour) la ligne du joueur, si quelque chose a changé. */

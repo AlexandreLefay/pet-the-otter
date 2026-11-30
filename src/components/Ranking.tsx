@@ -1,0 +1,133 @@
+import { useEffect, useRef, useState } from 'react'
+import { fmt } from '../game/format'
+import { cleanName, setPseudo } from '../game/leaderboard'
+import { useGame } from '../game/store'
+import { usePseudo, useRanking, useTop } from './useTop'
+import { sendScore } from './useLeaderboardSync'
+
+// ——— Le classement à portée de regard : l'accueil qui demande un pseudo, et le mini-classement
+// posé sur la scène (une pastille sur téléphone).
+
+const ASKED = 'loutre-pseudo-plus-tard'
+const skipped = () => { try { return sessionStorage.getItem(ASKED) === '1' } catch { return false } }
+const ordinal = (n: number) => (n === 1 ? '1ʳᵉ' : `${n}ᵉ`)
+
+/** Des pseudos au hasard (16 caractères au plus). */
+const IDEAS = ['Loutre masquée', 'Galet volant', 'Moustache', 'Plouf', 'Docteur Plouf', 'Sieste royale', 'Caillou Premier', 'Nage dorsale', 'Vice-loutre', 'Baron Galet', 'Madame Flaque', 'Patte humide', 'Loutre du matin', 'Amiral Bain', 'Oursin discret', 'Algue sauvage']
+
+/** À la première visite (et aux suivantes tant qu'il n'y en a pas) : choisir un pseudo. */
+export function Welcome() {
+  const name = usePseudo()
+  const blocked = useGame(s => !!s.battle || s.tiding || !!s.pending || s.ending || s.venue !== 'none')
+  const [closed, setClosed] = useState(skipped)
+  // le mini-classement peut rouvrir l'accueil
+  useEffect(() => {
+    const open = () => setClosed(false)
+    window.addEventListener('loutre-pseudo', open)
+    return () => window.removeEventListener('loutre-pseudo', open)
+  }, [])
+  if (name || closed || blocked) return null
+  const later = () => {
+    try { sessionStorage.setItem(ASKED, '1') } catch { /* navigation privée */ }
+    setClosed(true)
+  }
+  return <WelcomeCard onLater={later} />
+}
+
+function WelcomeCard({ onLater }: { onLater: () => void }) {
+  const { list } = useTop()
+  const [draft, setDraft] = useState('')
+  const [error, setError] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  // au doigt, on n'ouvre pas le clavier d'office : il cacherait tout
+  useEffect(() => { if (window.matchMedia('(pointer: fine)').matches) input.current?.focus() }, [])
+  const go = () => {
+    const clean = cleanName(draft)
+    if (!clean) { setError('2 à 16 caractères : lettres, chiffres, espaces, - _ \' .'); input.current?.focus(); return }
+    setPseudo(clean)
+    sendScore()
+    useGame.getState().notify(`Bienvenue, ${clean}. La loutre a noté ton nom sur un galet.`)
+  }
+  const best = list?.[0]
+  return (
+    <div className="welcome" role="dialog" aria-modal aria-label="Choisir un pseudo">
+      <form className="welcome__card" onSubmit={e => { e.preventDefault(); go() }}>
+        <div className="welcome__title">Comment la loutre doit-elle t’appeler ?</div>
+        <p className="welcome__text">
+          Ton pseudo et tes galets apparaissent dans le classement, vu par tous les joueurs.
+          {best && <> En tête : <b>{best.name}</b>, {fmt(best.score)} galets.</>}
+        </p>
+        <div className="welcome__row">
+          <input ref={input} className="lb__input" value={draft} maxLength={16} placeholder="ex. Loutre masquée" aria-label="Pseudo" autoComplete="off"
+            onChange={e => { setDraft(e.target.value); setError('') }} />
+          <button type="button" className="btn-s" onClick={() => { setDraft(IDEAS[Math.floor(Math.random() * IDEAS.length)]); setError('') }}>au hasard</button>
+        </div>
+        {error && <div className="welcome__error" role="alert">{error}</div>}
+        <button type="submit" className="quiz__btn welcome__go" disabled={!draft.trim()}>entrer dans la flaque</button>
+        <button type="button" className="welcome__later" onClick={onLater}>jouer sans classement pour l’instant</button>
+      </form>
+    </div>
+  )
+}
+
+const askPseudo = () => window.dispatchEvent(new Event('loutre-pseudo'))
+
+/** Prévient quand le joueur passe devant quelqu'un. */
+function useOvertake(me: { rank: number } | null, rows: { name: string; rank: number; me: boolean }[] | null) {
+  const last = useRef<number | null>(null)
+  const told = useRef(0)
+  const rank = me?.rank ?? null
+  useEffect(() => {
+    const was = last.current
+    last.current = rank
+    if (rank === null || was === null || rank >= was || Date.now() - told.current < 60_000) return
+    const passed = rows?.find(r => r.rank === rank + 1)
+    if (!passed) return
+    told.current = Date.now()
+    useGame.getState().notify(`Tu passes ${ordinal(rank)} du classement, devant ${passed.name}.`)
+  }, [rank, rows])
+}
+
+/** Le mini-classement : les trois premiers, et la place du joueur. Un clic ouvre l'onglet. */
+export function MiniBoard({ onOpen, chip = false }: { onOpen: () => void; chip?: boolean }) {
+  const { rows, me, down, name } = useRanking()
+  const hidden = useGame(s => s.venue !== 'none' || s.tiding || s.ending || !!s.pending)
+  useOvertake(me, rows)
+  if (hidden || down || !rows) return null
+  if (chip) {
+    return (
+      <button className="rank-chip" onClick={name ? onOpen : askPseudo} aria-label={name ? 'classement' : 'choisir un pseudo'}>
+        <Cup />{!name ? '?' : me ? ordinal(me.rank) : `${rows.length}ᵉ +`}
+      </button>
+    )
+  }
+  // les trois premiers, puis le joueur et ceux qui l'entourent s'il est plus bas
+  const head = rows.slice(0, 3)
+  const near = me && me.rank > 3 ? rows.filter(r => r.rank > 3 && Math.abs(r.rank - me.rank) <= 1) : []
+  return (
+    <div className="mini">
+      <button className="mini__open" onClick={onOpen} title="voir tout le classement">
+        <span className="mini__head"><Cup />Classement{me && <b>{ordinal(me.rank)}</b>}</span>
+        <ol className="mini__list">
+          {head.map(r => <MiniRow key={r.id} {...r} />)}
+          {near.length > 0 && near[0].rank > 4 && <li className="mini__gap" aria-hidden>···</li>}
+          {near.map(r => <MiniRow key={r.id} {...r} />)}
+          {name && !me && <li className="mini__row mini__row--me"><span>{rows.length}+</span><span className="mini__name">{name}</span></li>}
+        </ol>
+      </button>
+      {!name && <button className="mini__join" onClick={askPseudo}>choisir un pseudo</button>}
+    </div>
+  )
+}
+
+const MiniRow = ({ rank, name, score, me }: { rank: number; name: string; score: number; me: boolean }) => (
+  <li className={'mini__row' + (me ? ' mini__row--me' : '')}>
+    <span>{rank}</span><span className="mini__name">{name}</span><span className="mini__score">{fmt(score)}</span>
+  </li>
+)
+
+const Cup = () => (
+  <svg viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M7 4 H17 V10 a5 5 0 0 1 -10 0 Z M7 6 H4 C4 9 5 11 7.4 11 M17 6 H20 C20 9 19 11 16.6 11 M12 15 V19 M8 20 H16" />
+  </svg>
+)

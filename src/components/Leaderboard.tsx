@@ -1,32 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { fmt } from '../game/format'
-import { cleanName, getPseudo, myId, setPseudo, submitScore, watchTop, type Entry } from '../game/leaderboard'
-import { useGame } from '../game/store'
+import { cleanName, getPseudo, setPseudo } from '../game/leaderboard'
+import { sendScore } from './useLeaderboardSync'
+import { useRanking } from './useTop'
 
 // ——— L'onglet Classement : choisir son pseudo, et voir les 50 meilleurs joueurs
 // (galets gagnés sur toute la partie, marées, partie finie).
 
-const TOP = 50
-
 export function Leaderboard() {
-  const [list, setList] = useState<Entry[] | null>(null)
-  const [down, setDown] = useState(false)
-  const [name, setName] = useState(getPseudo)
+  const { rows: list, down, name } = useRanking()
   const [draft, setDraft] = useState(getPseudo)
   const [error, setError] = useState('')
-
-  useEffect(() => watchTop(TOP, l => { setList(l); setDown(false) }, () => setDown(true)), [])
-  const me = myId()
 
   const save = () => {
     const clean = cleanName(draft)
     if (!clean) { setError('2 à 16 caractères : lettres, chiffres, espaces, - _ \' .'); return }
     setError('')
     setPseudo(clean)
-    setName(clean)
     setDraft(clean)
-    const s = useGame.getState()
-    void submitScore({ name: clean, score: Math.floor(s.stats.allGalets), marees: s.marees, finished: s.finished }).catch(() => setDown(true))
+    sendScore()
   }
 
   return (
@@ -51,9 +43,9 @@ export function Leaderboard() {
           <div className="lb__note">Personne encore. Sois la première loutre du classement !</div>
         ) : (
           <ol className="lb__list">
-            {list.map((e, i) => (
-              <li key={e.id} className={'lb__row' + (e.id === me ? ' lb__row--me' : '')}>
-                <span className="lb__rank">{i + 1}</span>
+            {list.map(e => (
+              <li key={e.id} className={'lb__row' + (e.me ? ' lb__row--me' : '')}>
+                <span className="lb__rank">{e.rank}</span>
                 <span className="lb__name">{e.name}{e.finished && <span className="lb__done" title="a battu le Grand Percepteur"> ✦</span>}</span>
                 <span className="lb__score">{fmt(e.score)}</span>
                 <span className="lb__tides" title="grandes marées">{e.marees ? `⟲ ${e.marees}` : ''}</span>

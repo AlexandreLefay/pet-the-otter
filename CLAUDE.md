@@ -79,4 +79,4 @@ Déployé sur GitHub Pages à chaque push sur `main` : https://alexandrelefay.gi
 
 ## Workflow
 Commits au format Conventional Commits (`feat:`, `fix:`, `style:`…), titre court à l'impératif, corps qui explique quoi et pourquoi.
-Ne plus pousser sans accord (demande d’Alexandre du 30/11) : travailler en local, montrer sur localhost:5173, et pousser `main` seulement quand Alexandre le demande (un push redéploie GitHub Pages).
+Pousser `main` directement après chaque dev terminé et vérifié (demande d’Alexandre du 30/11 au soir, qui remplace le « ne plus pousser sans accord » du matin) : un push redéploie GitHub Pages ; vérifier ensuite que la nouvelle version est en ligne.

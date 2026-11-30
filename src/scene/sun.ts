@@ -1,17 +1,16 @@
 import * as THREE from 'three'
 
-// ——— Le soleil du plateau, façon gravure : un disque ombré de hachures courbes, une couronne de fins
-// rayons à l'encre, un voile de lumière, et un nuage qui passe devant. Une seule image calculée dans
-// la carte graphique, posée par rapport à l'écran (il reste là quand on tourne). Plus la loutre est
-// de bonne humeur, plus il rayonne.
+// ——— Le soleil, façon gravure : un disque ombré de hachures courbes, une couronne de fins rayons à
+// l'encre, un voile de lumière, et un nuage qui passe devant. Une seule image calculée dans la carte
+// graphique. On ne le voit qu'en avion, au loin, hors du plateau : vu de haut, il n'y a pas de ciel.
 
 /** côté de l'image, en rayons du disque */
 const REACH = 3.4
 
 export function createSun(scene: THREE.Scene) {
-  const uniforms = { time: { value: 0 }, boil: { value: 0 }, warm: { value: 0 }, px: { value: 0.02 } }
+  const uniforms = { time: { value: 0 }, boil: { value: 0 }, warm: { value: 1 }, px: { value: 1 / 46 } }
   const mat = new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, depthTest: false,
+    uniforms, transparent: true, depthWrite: false,
     vertexShader: `
       varying vec2 p;
       void main() {
@@ -96,6 +95,7 @@ export function createSun(scene: THREE.Scene) {
   })
   const g = new THREE.Mesh(new THREE.PlaneGeometry(REACH * 2, REACH * 2), mat)
   g.renderOrder = 60
+  g.visible = false
   scene.add(g)
 
   const p = new THREE.Vector3()
@@ -105,34 +105,14 @@ export function createSun(scene: THREE.Scene) {
     uniforms.boil.value = Math.floor(t / 210) % 64
   }
   return {
-    /** Le soleil, vu du plateau. `hide` : on regarde autre chose de près. */
-    update(cam: THREE.OrthographicCamera, W: number, H: number, humeur: number, t: number, hide: number) {
-      const small = W <= 820 || H <= 500
-      g.visible = hide < 0.5
-      if (!g.visible) return
-      tick(t)
-      mat.depthTest = false
-      uniforms.warm.value += (Math.min(1, humeur / 90) - uniforms.warm.value) * 0.04
-      const u = (cam.right - cam.left) / W
-      // sous le logo sur ordinateur, sous l'humeur sur téléphone
-      const r = small ? 25 : Math.min(46, H * 0.05)
-      const x = small ? 58 : 152, y = small ? 130 : H * 0.215
-      p.set(cam.left + x * u, cam.top - y * u, -80).applyMatrix4(cam.matrixWorld)
-      g.position.copy(p)
-      g.quaternion.copy(cam.quaternion)
-      g.scale.setScalar(r * u * (1 - hide))
-      uniforms.px.value = 1 / r
-    },
-    /** En vol : un vrai soleil, au loin, dans la direction de la lumière. */
-    far(cam: THREE.Camera, t: number) {
+    hide() { g.visible = false },
+    /** En vol : au loin, dans la direction de la lumière. À appeler une fois la caméra placée. */
+    show(cam: THREE.Camera, t: number) {
       g.visible = true
       tick(t)
-      // loin derrière : le biplan passe devant
-      mat.depthTest = true
       g.position.copy(cam.position).add(p.set(-62, 8, -22))
       g.quaternion.copy(cam.quaternion)
       g.scale.setScalar(5.5)
-      uniforms.px.value = 1 / 46
     },
   }
 }

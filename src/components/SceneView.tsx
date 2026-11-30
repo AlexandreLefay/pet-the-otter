@@ -41,7 +41,6 @@ export function SceneView() {
     s.sync(useGame.getState().owned)
     // elle occupe tout l'écran, et se cadre dans la partie que l'interface laisse libre
     const side = probe.current
-    s.setMood(() => useGame.getState().humeur)
     const inset = (now = false) => s.inset(side?.offsetWidth ?? 0, side && useGame.getState().sheet ? side.offsetHeight : dockHeight(), now)
     inset(true)
     const onResize = () => inset(true)

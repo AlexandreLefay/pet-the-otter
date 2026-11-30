@@ -114,7 +114,6 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const band = createBand()
   const reflection = createReflection(scene)
   const sky = createSun(scene)
-  let mood = () => 0
   let portraits: ReturnType<typeof createPortraits> | null = null
 
   /** Oriente une tête : face à nous, légèrement inclinée vers le ciel et vers l'avant. */
@@ -271,11 +270,11 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     // aux commandes du biplan : vue cockpit, en perspective
     const plane = ctx.places.plane?.userData.plane as THREE.Object3D | undefined
     if (state.venue === 'avion' && flight.active && plane) {
-      sky.far(flight.cam, t)
       flight.place(plane, el.clientWidth / Math.max(1, el.clientHeight), dt)
+      sky.show(flight.cam, t)
       renderer.render(scene, flight.cam)
     } else {
-      sky.update(rig.cam, el.clientWidth, el.clientHeight, mood(), t, Math.max(rig.focusK, tide.active ? 1 : 0))
+      sky.hide()
       renderer.render(scene, rig.cam)
     }
     if (onReady) { onReady(); onReady = undefined }
@@ -323,8 +322,6 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     skipCine: () => cinema?.skip(),
     /** Grand portrait d'une loutre de l'équipe. */
     portrait: (model: string) => (portraits ??= createPortraits(kit, otters, renderer))(model, 'hero', true),
-    /** D'où vient l'humeur (le soleil la suit). */
-    setMood(f: () => number) { mood = f },
     /** La scène de combat (construite au premier combat). */
     battle: () => battle().api,
     /** Place prise par l'interface, à droite et en bas (pixels). */

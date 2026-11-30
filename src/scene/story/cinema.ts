@@ -91,7 +91,7 @@ export interface SayOptions {
   corner?: Bubble['corner']
 }
 /** Le temps de lire. */
-export const reading = (text: string) => 0.75 + text.length * 0.042
+export const reading = (text: string) => 0.6 + text.length * 0.038
 
 export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRenderer, el: HTMLElement) {
   let scene: THREE.Scene | null = null

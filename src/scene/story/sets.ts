@@ -4,7 +4,6 @@ import { bake, batch } from '../bake'
 import { INK, seeded, type Kit } from '../kit'
 import { MOM_LOOK, type Look, type OtterRig, type Otters } from '../otter'
 import { buildPlateau } from '../plateau'
-import { painted } from '../textures'
 import { createWater } from '../water'
 
 // ——— Les décors et accessoires des animations d'histoire.
@@ -126,29 +125,6 @@ export function makeFloater(kit: Kit, otters: Otters, seed: number, look: Look, 
   }
 }
 export type Floater = ReturnType<typeof makeFloater>
-
-/** Le plan, dessiné sur un papier. */
-export function makePaper() {
-  const tex = painted(256, 176, x => {
-    x.fillStyle = '#fffdf8'
-    x.fillRect(0, 0, 256, 176)
-    x.strokeStyle = '#1b1a18'
-    x.lineWidth = 7
-    x.strokeRect(4, 4, 248, 168)
-    x.lineWidth = 4
-    x.beginPath()
-    x.moveTo(104, 132); x.lineTo(104, 66); x.quadraticCurveTo(116, 40, 128, 28); x.quadraticCurveTo(140, 40, 152, 66); x.lineTo(152, 132); x.closePath()
-    x.moveTo(104, 104); x.lineTo(76, 140); x.lineTo(104, 132); x.moveTo(152, 104); x.lineTo(180, 140); x.lineTo(152, 132)
-    x.stroke()
-    x.beginPath(); x.arc(128, 78, 11, 0, Math.PI * 2); x.stroke()
-    x.setLineDash([7, 7])
-    x.beginPath(); x.moveTo(150, 34); x.quadraticCurveTo(184, 14, 210, 38); x.stroke()
-    x.setLineDash([])
-    x.fillStyle = '#1b1a18'
-    x.beginPath(); x.arc(220, 44, 7, 0, Math.PI * 2); x.fill()
-  })
-  return new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.55), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))
-}
 
 // ——— la fusée : faite des achats du joueur. Chaque pièce connaît sa place sur le plateau et sa
 // place dans la fusée.

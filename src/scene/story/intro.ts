@@ -5,10 +5,11 @@ import { all, clamp01, ease, over, wait, type Script } from '../script'
 import { CineCam, reading, type SayOptions, type Stage } from './cinema'
 import { strips } from './pages'
 import { funnelRadius, makeStorm } from './storm'
-import { ASLEEP, makeFloater, makePaper, makePlateau, makeSea, makeStars, NIGHT, PAPER, SISTER_LOOK, type Floater } from './sets'
+import { makeWorkshop } from './workshop'
+import { ASLEEP, makeFloater, makePlateau, makeSea, makeStars, NIGHT, PAPER, SISTER_LOOK, type Floater } from './sets'
 
 // ——— L'arrivée, en manga : deux sœurs dorment côte à côte, patte dans la patte ; une patte glisse ;
-// un orage éclate, une tornade emporte l'une, qui devient une étoile. Au matin, l'autre est dans une flaque, avec un plan.
+// un orage éclate, une tornade emporte l'une, qui devient une étoile. Au matin, l'autre est dans une flaque, et elle monte un atelier.
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const UP = V(0, 1, 0)
@@ -310,11 +311,6 @@ export function* intro(S: Stage): Script {
   const lips = new THREE.Object3D()
   lips.position.set(0.1, 0.2, 0)
   mom.head.add(lips)
-  const paper = makePaper()
-  mom.chest.add(paper)
-  paper.position.set(0.1, 0.3, 0.1)
-  paper.rotation.set(-0.75, 0.15, -0.12)
-  paper.visible = false
   let eyes = 0
   land.reeds.forEach(r => { r.visible = false })
   const target = V(-3, 8, 5), goal = target.clone()
@@ -338,40 +334,154 @@ export function* intro(S: Stage): Script {
   cineSound.star()
   yield* line('think', 'Bouge pas. J’arrive.', { at: lips, off: [-0.42, -0.3] }, 0.3)
 
-  // ——— le plan
-  paper.visible = true
-  goal.set(0.9, 0.2, 1.4)
+  // ——— l'atelier : les idées défilent
+  S.clear()
+  const shop = makeWorkshop(kit, otters, scene)
+  S.every((t, dt) => shop.tick(t, dt))
+  shop.look(-2.4, 1.9, 1.4)
+  shop.state.busy = 1
+  cam.cut(V(-0.5, 2.5, 7.4), V(-0.5, 1.5, 0), 33)
+  cam.to(V(-0.5, 2.4, 6.6), V(-0.5, 1.55, 0), 33, 0.5)
+  const thought = S.say('box', 'Elle a réfléchi.', { corner: 'tl' })
+  const scratch = S.say('sfx', 'GRAT\u00a0GRAT', { at: V(-2.4, 1.5, 0), off: [0.1, 0.1], size: 0.075, tilt: -8 })
+  shop.sketches[0].visible = true
   cineSound.paper()
-  const flap = S.say('sfx', 'FRSH', { at: mom.chest, off: [-0.26, -0.12], size: 0.08, tilt: -10 })
-  yield* over(0.45, k => paper.scale.setScalar(ease.out(k)))
-  yield* wait(0.8)
-  S.hush(flap)
-  // elle te voit
-  goal.set(1.7, 1.2, 3.8)
-  yield* wait(0.25)
+  yield* wait(1.3)
+  S.hush(thought)
+  S.hush(scratch)
+  for (let i = 0; i < 2; i++) {
+    shop.sketches[i].visible = true
+    if (i) {
+      cineSound.paper()
+      yield* wait(0.85)
+    }
+    shop.cross.visible = true
+    shop.state.bump = 0.06
+    cineSound.clunk(i)
+    const no = S.say('say', i ? 'Trop de mouettes.' : 'Et pour freiner ?', { at: shop.mouth, off: [0.36, -0.14] })
+    yield* wait(1.05)
+    S.hush(no)
+    // la feuille finit en boulette
+    const froiss = S.say('sfx', 'FROISS', { at: V(-2.4, 2.1, 0), off: [0.04, 0], size: 0.09, tilt: i ? 9 : -9 })
+    S.fx.spray('puff', V(-2.4, 2, 0.2), 5, { speed: 1.1, up: 1, gravity: 3, life: 0.6, size: 0.3 })
+    shop.sketches[i].visible = false
+    shop.cross.visible = false
+    yield* wait(0.3)
+    S.hush(froiss)
+  }
+  // la bonne
+  shop.sketches[2].visible = true
+  cineSound.slam()
+  ui({ lines: true })
+  shop.state.busy = 0
+  shop.state.hands = 1
+  shop.state.bump = 0.22
+  shop.look(0, 2.2, 6)
+  cam.shake(0.1)
+  const idea = S.say('shout', 'UNE FUSÉE !', { at: shop.mouth, off: [0.4, -0.16] })
+  yield* wait(1.35)
+  S.hush(idea)
+  ui({ lines: false })
+
+  // ——— la maquette
+  shop.state.hands = 0
+  shop.state.busy = 1
+  shop.look(1.6, 1.4, 1.6)
+  cam.cut(V(1.7, 2.0, 4.6), V(0.75, 1.6, 0.4), 32)
+  cam.to(V(1.6, 1.95, 4.2), V(0.8, 1.6, 0.4), 32, 0.5)
+  const knock = ['TOC', 'TOC', 'TADAM']
+  for (let i = 0; i < 3; i++) {
+    const { g, y } = shop.bits[i]
+    g.visible = true
+    yield* over(0.22, k => { g.position.y = y + (1 - ease.in(k)) * 0.7 })
+    cineSound.clunk(i)
+    cam.shake(0.05)
+    S.fx.spray('puff', shop.model.position.clone().add(V(0, y, 0.2)), 3, { speed: 0.7, up: 0.5, gravity: 1, life: 0.4, size: 0.16 })
+    const id = S.say('sfx', knock[i], { at: shop.model, off: [0.2, -0.3 + i * 0.04], size: i === 2 ? 0.12 : 0.085, tilt: i % 2 ? 9 : -9 })
+    yield* wait(i === 2 ? 0.75 : 0.22)
+    S.hush(id)
+  }
+
+  // ——— le devis
+  shop.state.busy = 0
+  shop.look(0.1, 1.2, 1.6)
+  cam.cut(V(0.2, 2.0, 5.6), V(0.1, 1.2, 0.4), 34)
+  cam.to(V(0.15, 1.8, 5.0), V(0.1, 1.15, 0.4), 34, 0.8)
+  const price = S.say('say', 'Ça va coûter combien ?', { at: shop.mouth, off: [-0.42, -0.14] })
+  yield* wait(reading('Ça va coûter combien ?'))
+  S.hush(price)
+  cineSound.paper()
+  const frr = S.say('sfx', 'FRRRRRRT', { at: V(0.1, 0.6, 1.6), off: [0.3, 0], size: 0.11, tilt: 12 })
+  yield* over(0.9, k => {
+    shop.unroll(ease.out(k))
+    shop.look(0.1, 1.2 - k * 1.2, 1.6)
+  })
+  yield* wait(0.2)
+  S.hush(frr)
+
+  // deux cases : le papier, et sa tête
+  const c4 = new CineCam(), c5 = new CineCam()
+  c4.cut(V(0, 30.5, 4.2), V(0, 30.15, 0), 30)
+  c4.to(V(0, 29.75, 3.4), V(0, 29.6, 0), 30, 0.7)
+  c5.cut(V(0.1, 2.15, 2.9), V(0.1, 2.02, 0), 30)
+  c5.to(V(0.1, 2.12, 1.9), V(0.1, 2.05, 0), 30, 0.7)
+  const pair = strips(S.narrow ? [1.5, 1] : [1.1, 1], S.narrow)
+  S.page([{ poly: pair[0], cam: c4, from: [-0.5, 0] }, { poly: pair[1], cam: c5, from: [0.6, 0] }])
+  S.show(0)
+  cineSound.paper()
+  shop.look(0.1, 2.05, 6)
+  yield* wait(1.7)
+  S.show(1)
+  cineSound.slam()
+  S.say('sfx', '…', { at: shop.mouth, off: [0.16, -0.14], size: 0.2, tilt: 0, panel: 1 })
+  yield* wait(1.4)
+  S.hush()
+  S.page([])
+
+  // … et les économies
+  shop.look(0.1, 1.2, 1.5)
+  cam.cut(V(0.5, 2.0, 4.1), V(0.12, 1.62, 0.7), 34)
+  cam.to(V(0.4, 1.9, 3.8), V(0.12, 1.62, 0.7), 33, 0.6)
+  yield* wait(0.35)
+  const ploc = S.say('sfx', 'ploc', { at: shop.pebble, off: [0.16, -0.03], size: 0.085, tilt: 8 })
+  cineSound.clunk(0)
+  shop.state.bump = 0.03
+  yield* wait(0.55)
+  S.hush(ploc)
+  yield* line('say', 'J’en ai un.', { at: shop.mouth, off: [-0.42, -0.1] }, 0.35)
+
+  // ——— elle te voit
+  shop.look(0.4, 1.9, 5)
+  cam.cut(V(0.5, 2.3, 5.2), V(0.35, 1.6, 0.4), 34)
+  cam.to(V(0.5, 2.25, 4.9), V(0.35, 1.62, 0.4), 34, 0.6)
+  yield* wait(0.2)
   ui({ lines: true })
   cineSound.slam()
-  const oh = S.say('sfx', '!', { at: lips, off: [0.14, -0.2], size: 0.22, tilt: 10 })
-  yield* wait(0.75)
+  shop.state.bump = 0.2
+  const oh = S.say('sfx', '!', { at: shop.mouth, off: [0.2, -0.16], size: 0.22, tilt: 10 })
+  yield* wait(0.7)
   S.hush(oh)
   ui({ lines: false })
   cineSound.slip()
-  const hop = S.say('sfx', 'HOP', { at: mom.chest, off: [-0.22, -0.1], size: 0.1, tilt: -12 })
-  yield* all(
-    over(0.5, k => {
-      const q = ease.io(k)
-      paper.position.set(0.1 - q * 0.05, 0.3 - q * 0.55, 0.1 + q * 0.4)
-      paper.rotation.z = -0.12 - q * 0.8
-      paper.scale.setScalar(1 - q * 0.4)
-    }),
-    over(0.5, k => { mom.paws[1].rotation.x = -0.9 + Math.sin(clamp01(k) * Math.PI) * 0.7 }),
-  )
-  paper.visible = false
+  const hop = S.say('sfx', 'HOP', { at: shop.model, off: [0.14, -0.3], size: 0.11, tilt: -10 })
+  shop.cloth.visible = true
+  shop.state.hands = 1
+  yield* over(0.28, k => {
+    shop.cloth.position.y = (1 - ease.in(k)) * 1.1
+    shop.cloth.scale.set(0.86 + (1 - k) * 0.4, 0.98, 0.86 + (1 - k) * 0.4)
+  })
+  shop.bits.forEach(b => { b.g.visible = false })
+  shop.sketches[2].visible = false
+  shop.unroll(0)
+  S.fx.dust(shop.model.position.clone(), 5)
+  shop.state.hands = 0
+  yield* wait(0.3)
   S.hush(hop)
-  yield* line('say', 'Ce n’est rien.', { at: lips, off: [-0.32, -0.2] }, 0.2)
-  yield* line('say', 'Caresse-moi, plutôt.', { at: lips, off: [0.3, -0.22] }, 0.2)
+  yield* line('say', 'Ce n’est rien !', { at: shop.mouth, off: [-0.38, -0.12] }, 0.1)
+  yield* line('say', 'Dis… tu n’aurais pas un milliard de galets ?', { at: shop.mouth, off: [-0.44, -0.08] }, 0.2)
+  yield* line('say', 'Caresse-moi. Ça aide.', { at: shop.mouth, off: [-0.4, -0.12] }, 0.25)
   ui({ card: 'title' })
   cineSound.slam()
-  cam.to(V(2.2, 1.6, 5.2), V(0.6, 0.6, 0.4), 32, 1.5)
+  cam.to(V(0.5, 2.6, 6.4), V(0.2, 1.5, 0.2), 34, 1.5)
   yield* wait(2.3)
 }

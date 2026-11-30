@@ -139,12 +139,12 @@ function* melee(T: Tools, f: Fighter, t: Fighter, hits: Hit[], on: Callbacks, o:
   T.screen({ type: 'lines', ms: 420, foe: f.side === 'enemy' })
   f.actor.pose('run', 26)
   f.yaw = d > 0 ? Math.PI / 2 : -Math.PI / 2
-  T.camera.to(V(mid.x - d * 0.4, 1.15, t.pos.z + 5.4 + up * 3), V(t.pos.x - d * 0.7, 0.85 + up * 0.55, t.pos.z), 29 + up * 3, 9, -d * 0.05)
+  T.camera.to(V(mid.x - d * 0.4, 1.15, t.pos.z + 5.4 + up * 4.6), V(t.pos.x - d * 0.7, 0.85 + up * 0.95, t.pos.z), 29 + up * 3, 9, -d * 0.05)
   battleSound.dash()
   yield* move(f, spot, 0.27, isGull(f) ? 0.5 : 0.12, ease.in)
   // l'élan, puis les coups
   f.actor.pose('windup', 34)
-  T.camera.to(V(t.pos.x - d * 0.2, 1.1, t.pos.z + 5.6 + up * 2.6), V(t.pos.x - d * 0.5, 0.95 + up * 0.5, t.pos.z), 28 + up * 3, 10, -d * 0.07)
+  T.camera.to(V(t.pos.x - d * 0.2, 1.1, t.pos.z + 5.6 + up * 4.2), V(t.pos.x - d * 0.5, 0.95 + up * 0.9, t.pos.z), 28 + up * 3, 10, -d * 0.07)
   yield* wait(o.heavy ? 0.2 : 0.13)
   if (o.hat) {
     const hat = makeGiantHat(T.kit)
@@ -170,7 +170,7 @@ function* melee(T: Tools, f: Fighter, t: Fighter, hits: Hit[], on: Callbacks, o:
     yield* wait(last ? 0.16 : 0.13)
     if (!last) {
       f.actor.pose(i % 2 ? 'strike' : 'windup', 40)
-      T.camera.to(V(t.pos.x - d * (0.2 - i * 0.5), 1.0 + i * 0.2, t.pos.z + 5.3 + up * 2.6), V(t.pos.x - d * 0.4, 0.9 + up * 0.5, t.pos.z), 27 + up * 3, 10, (i % 2 ? 1 : -1) * 0.07)
+      T.camera.to(V(t.pos.x - d * (0.2 - i * 0.5), 1.0 + i * 0.2, t.pos.z + 5.3 + up * 4.2), V(t.pos.x - d * 0.4, 0.9 + up * 0.9, t.pos.z), 27 + up * 3, 10, (i % 2 ? 1 : -1) * 0.07)
       yield* wait(0.06)
     }
   }
@@ -993,7 +993,7 @@ export const direct = {
       } else if (ev.kind === 'charge') {
         f.busy = true
         f.actor.pose('charge', 10)
-        T.camera.to(V(f.pos.x + 2.8, 1.0, f.pos.z + 5), V(f.pos.x, 1.9, f.pos.z), 33, 6, 0.08)
+        T.camera.to(V(f.pos.x + 3, 1.0, f.pos.z + 7), V(f.pos.x + 0.4, 1.95, f.pos.z), 34, 6, 0.08)
         battleSound.rumble()
         for (let i = 0; i < 6; i++) {
           T.fx.ring(feet(f), 3 - i * 0.35, 0.4)
@@ -1001,7 +1001,7 @@ export const direct = {
           T.camera.shake(0.05)
           yield* wait(0.13)
         }
-        T.fx.label(V(f.pos.x, f.actor.height + 0.3, f.pos.z), 'IL PREND SON ÉLAN', { size: 0.8, light: true, drift: 0 })
+        T.fx.label(V(f.pos.x + 0.4, f.actor.hitY + 0.2, f.pos.z + 1), 'IL PREND SON ÉLAN', { size: 0.7, light: true, drift: 0 })
         f.unit = { ...f.unit, charging: true }
         yield* wait(0.5)
       } else if (ev.kind === 'phase') {

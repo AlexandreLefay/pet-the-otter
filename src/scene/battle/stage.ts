@@ -158,12 +158,12 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
   // ——— les plans de caméra « de repos »
   // (face à un chef, on recule et on lève les yeux)
   const tall = () => ([...fighters.values()].some(f => isBoss(f.unit.model) && f.unit.hp > 0) ? 1 : 0)
-  const wide = (rate = 3) => camera.to(V(0.2, 3.3 + tall() * 0.2, 13.2 + tall() * 1.6), V(0.1, 0.35 + tall() * 0.55, -0.2), 30, rate)
+  const wide = (rate = 3) => camera.to(V(0.2, 3.3 + tall() * 0.5, 13.2 + tall() * 3.8), V(0.1, 0.35 + tall() * 0.95, -0.2), 30, rate)
   const rest = (rate = 3) => {
     const f = turn ? fighters.get(turn) : null
     if (ended) return
     if (aimed && !f) return wide(rate)
-    if (f) camera.to(V(0.7, 2.9, 12.4 + tall() * 2), V(0.05, 0.32 + tall() * 0.6, -0.1), 30, rate, 0.006)
+    if (f) camera.to(V(0.7, 2.9 + tall() * 0.5, 12.4 + tall() * 3.8), V(0.05, 0.32 + tall() * 0.95, -0.1), 30, rate, 0.006)
     else wide(rate)
   }
 
@@ -341,8 +341,9 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
         W = w
         H = h
         camera.resize(w, h)
-        field.recede(camera.far)
       }
+      // la brume recule avec la caméra (écran étroit, chef)
+      field.recede(camera.far + tall() * 0.3)
       stop = Math.max(0, stop - realDt)
       const dt = realDt * speed * slow * (stop > 0 ? 0.03 : 1)
       clock += dt * 1000

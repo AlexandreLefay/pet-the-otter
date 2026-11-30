@@ -1,17 +1,12 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { seeded, type Kit } from '../kit'
 import { makeRain } from './rain'
 import { makeRollers } from './rollers'
 import type { Sea } from './sea'
 import { rim } from './sets'
+import { HEIGHT, makeTornado, swayAt } from './tornado'
 
-// ——— La tempête de l'arrivée : pluie, éclairs, nuages, et une tornade de bande dessinée
-// (des anneaux empilés qui tournent et se dandinent).
-
-const HEIGHT = 8
-/** Rayon de la tornade à la hauteur `y`. */
-export const funnelRadius = (y: number) => 0.28 + 0.1 * y + 0.016 * y * y
+// ——— La tempête de l'arrivée : pluie, éclairs, nuages, et la tornade (tornado.ts).
 
 export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
   const r = seeded(19)
@@ -19,25 +14,7 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
   const rain = makeRain(scene, sea)
   const rollers = makeRollers(scene, sea)
 
-  // ——— la tornade
-  const funnel = new THREE.Group()
-  funnel.visible = false
-  scene.add(funnel)
-  const streak = new THREE.MeshBasicMaterial({ color: 0xfaf9f6, fog: false })
-  const bands = Array.from({ length: 19 }, (_, i) => {
-    const y = (i / 18) * HEIGHT, rad = funnelRadius(y)
-    const g = new THREE.Group()
-    g.position.y = y + 0.12
-    kit.add(new THREE.TorusGeometry(rad * 0.72, rad * 0.34 + 0.08, 12, 34), kit.tone(i % 2 ? 0x8f8a83 : 0xa9a49b), g, [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.62])
-    const spin = new THREE.Group()
-    g.add(spin)
-    // les trois traits blancs, en une seule pièce
-    spin.add(new THREE.Mesh(mergeGeometries([0, 2.2, 4.1].map((a, k) => new THREE.TorusGeometry(rad * 1.06 + 0.085, 0.022 + rad * 0.012, 5, 18, 0.5 + r() * 0.7)
-      .rotateZ(a + r()).rotateX(Math.PI / 2).translate(0, (k - 1) * 0.05, 0))), streak))
-    funnel.add(g)
-    return { g, spin, y, p: r() * 6 }
-  })
-  rim(kit, funnel)
+  const tornado = makeTornado(scene, sea)
 
   // ——— les nuages, d'où elle descend
   const deck = new THREE.Group()
@@ -56,7 +33,7 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
   })
   rim(kit, deck)
   // ni ombre portée ni ombre reçue : de nuit, on ne les voit pas, et elles doublent le dessin
-  ;[funnel, deck].forEach(o => o.traverse(c => { c.castShadow = c.receiveShadow = false }))
+  deck.traverse(c => { c.castShadow = c.receiveShadow = false })
 
   // ——— l'éclair
   const bolt = new THREE.Mesh((() => {
@@ -70,21 +47,20 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
 
   let part = 0
   return {
-    funnel, bolt,
+    funnel: tornado.root, bolt,
     /** la pluie : force de 0 à 1, et limite devant l'objectif (gros plans) */
     rain: rain.force,
     set front(z: number) { rain.front = z },
     /** pose la tornade (et ses nuages) */
     put(x: number, z: number, k = 1) {
-      funnel.visible = deck.visible = k > 0.01
-      funnel.position.set(x, sea.height(x, z) * 0.5, z)
-      funnel.scale.set(k, 1, k)
+      tornado.put(x, z, k)
+      deck.visible = k > 0.01
       deck.position.set(x, HEIGHT + 0.5, z)
     },
     /** les nuages s'écartent, de 0 à 1 */
     part(k: number) { part = k },
     /** le centre de la tornade à la hauteur `y`, qui se dandine */
-    sway(y: number, t: number) { return Math.sin(t / 330 - y * 0.62) * 0.07 * y },
+    sway: swayAt,
     strike(x: number, z: number, s = 1) {
       bolt.position.set(x, 0, z)
       bolt.scale.setScalar(s)
@@ -92,13 +68,7 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
     },
     tick(t: number) {
       rollers.tick(t)
-      if (!funnel.visible) return
-      bands.forEach(b => {
-        b.g.position.x = this.sway(b.y, t)
-        b.g.position.z = Math.cos(t / 410 - b.y * 0.5) * 0.04 * b.y
-        b.g.rotation.z = Math.sin(t / 260 - b.y) * 0.08
-        b.spin.rotation.y = -t / (170 + b.y * 26) + b.p
-      })
+      if (!deck.visible) return
       clouds.forEach(o => {
         o.c.position.copy(o.home).multiplyScalar(1 + part * 2.4)
         o.c.position.y = o.home.y + Math.sin(t / 700 + o.p) * 0.08

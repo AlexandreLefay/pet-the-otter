@@ -103,6 +103,8 @@ export function makeSea(scene: THREE.Object3D) {
         // les crêtes : une lèvre d'écume en festons, bordée d'encre, quand la mer se lève
         float fest = abs(sin(p.x * 1.5 + noise(p * 0.8) * 5.0)) * 0.22 + abs(sin(p.x * 3.7 + 1.0)) * 0.07;
         float top = shape - 0.1 * noise(p * vec2(0.7, 2.0)) + (slope < 0.0 ? fest * 0.9 : fest * 0.25) - mix(1.5, 0.82, smoothstep(0.4, 1.0, swell)) - 0.35 * smoothstep(0.62, 0.3, noise(p * 0.16 + 7.0));
+        // (pas de grande plaque d'écume juste devant l'objectif)
+        top -= 0.9 * (1.0 - smoothstep(2.4, 4.6, away));
         float soft = fwidth(top) + 0.002;
         float foam = smoothstep(0.0, soft, top);
         float rim = smoothstep(-0.055, -0.055 + soft, top) * (1.0 - foam);

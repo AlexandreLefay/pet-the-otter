@@ -4,6 +4,8 @@ import { battleSound } from '../../game/battleSound'
 import type { PoseName } from './actor'
 import type { Bit } from './fx'
 import type { Fighter, Tools } from './stage'
+import { imprintTexture, makeStamp } from './heron'
+import { isBoss } from './stage'
 import { makeArchotter, makeCup, makeGiantHat, makeLeviathan, makeWave, makeYarnBall } from './summons'
 
 // ——— Le metteur en scène. Chaque coup est un petit script : il attend, déplace, frappe, coupe
@@ -121,10 +123,12 @@ const isGull = (f: Fighter) => f.unit.model === 'mouette' || f.unit.model === 'g
 function* melee(T: Tools, f: Fighter, t: Fighter, hits: Hit[], on: Callbacks, o: { heavy?: boolean; hat?: boolean } = {}): Script {
   f.busy = true
   const d = facing(f)
-  const big = f.unit.model === 'goeland'
+  const big = isBoss(f.unit.model)
   const gap = t.actor.radius + f.actor.radius + (big ? 0.1 : 0.3)
   const spot = V(t.pos.x - d * gap, 0, t.pos.z + 0.28)
   const mid = f.pos.clone().lerp(t.pos, 0.5)
+  // face à un géant, le cadre s'élargit
+  const up = big || isBoss(t.unit.model) ? 1 : 0
   f.actor.pose('ready', 18)
   T.camera.to(V(f.pos.x - d * 2.2, 1.35, f.pos.z + 5.2), V(f.pos.x + d * 0.6, 0.95, f.pos.z), 30, 6, d * 0.03)
   battleSound.charge()
@@ -135,12 +139,12 @@ function* melee(T: Tools, f: Fighter, t: Fighter, hits: Hit[], on: Callbacks, o:
   T.screen({ type: 'lines', ms: 420, foe: f.side === 'enemy' })
   f.actor.pose('run', 26)
   f.yaw = d > 0 ? Math.PI / 2 : -Math.PI / 2
-  T.camera.to(V(mid.x - d * 0.4, 1.15, t.pos.z + 5.4), V(t.pos.x - d * 0.7, 0.85, t.pos.z), 29, 9, -d * 0.05)
+  T.camera.to(V(mid.x - d * 0.4, 1.15, t.pos.z + 5.4 + up * 3), V(t.pos.x - d * 0.7, 0.85 + up * 0.55, t.pos.z), 29 + up * 3, 9, -d * 0.05)
   battleSound.dash()
   yield* move(f, spot, 0.27, isGull(f) ? 0.5 : 0.12, ease.in)
   // l'élan, puis les coups
   f.actor.pose('windup', 34)
-  T.camera.to(V(t.pos.x - d * 0.2, 1.1, t.pos.z + 5.6), V(t.pos.x - d * 0.5, 0.95, t.pos.z), 28, 10, -d * 0.07)
+  T.camera.to(V(t.pos.x - d * 0.2, 1.1, t.pos.z + 5.6 + up * 2.6), V(t.pos.x - d * 0.5, 0.95 + up * 0.5, t.pos.z), 28 + up * 3, 10, -d * 0.07)
   yield* wait(o.heavy ? 0.2 : 0.13)
   if (o.hat) {
     const hat = makeGiantHat(T.kit)
@@ -166,7 +170,7 @@ function* melee(T: Tools, f: Fighter, t: Fighter, hits: Hit[], on: Callbacks, o:
     yield* wait(last ? 0.16 : 0.13)
     if (!last) {
       f.actor.pose(i % 2 ? 'strike' : 'windup', 40)
-      T.camera.to(V(t.pos.x - d * (0.2 - i * 0.5), 1.0 + i * 0.2, t.pos.z + 5.3), V(t.pos.x - d * 0.4, 0.9, t.pos.z), 27, 10, (i % 2 ? 1 : -1) * 0.07)
+      T.camera.to(V(t.pos.x - d * (0.2 - i * 0.5), 1.0 + i * 0.2, t.pos.z + 5.3 + up * 2.6), V(t.pos.x - d * 0.4, 0.9 + up * 0.5, t.pos.z), 27 + up * 3, 10, (i % 2 ? 1 : -1) * 0.07)
       yield* wait(0.06)
     }
   }
@@ -373,6 +377,7 @@ const MOVES: Record<string, Move> = {
     yield* wait(0.2)
     targets.forEach(t => T.fx.spray('zzz', chest(t), 4, { speed: 0.4, up: 1.1, gravity: -0.3, life: 1.2, size: 0.34, spin: 0.3 }))
     yield* volley(T, ev.hits, 0.09, on)
+    blessed(T, ev, on)
     yield* wait(0.6)
   },
 
@@ -466,6 +471,199 @@ const MOVES: Record<string, Move> = {
     yield* move(f, f.home.clone(), 0.6, 0, ease.out)
     f.busy = false
   },
+  *ralliement(T, f, targets, ev, on) {
+    f.busy = true
+    f.actor.pose('cast', 14)
+    T.camera.to(V(f.pos.x + 2, 1.3, f.pos.z + 5), V(f.pos.x, 1.2, f.pos.z), 32, 7, 0.05)
+    battleSound.cry()
+    for (let i = 0; i < 3; i++) { T.fx.ring(chest(f), 1.2 + i * 0.7, 0.5, { flat: false, delay: i * 0.1 }); yield* wait(0.1) }
+    lookAtFoes(T, targets, 4)
+    yield* wait(0.2)
+    blessed(T, ev, on)
+    yield* wait(0.6)
+  },
+  *carapace(T, f, _targets, ev, on) {
+    f.busy = true
+    f.actor.pose('tired', 14)
+    T.camera.to(V(f.pos.x + 1.8, 1.0, f.pos.z + 4.4), V(f.pos.x, 0.7, f.pos.z), 30, 7, 0.04)
+    battleSound.guard()
+    T.fx.ring(feet(f), 1.6, 0.5)
+    yield* wait(0.25)
+    T.fx.burst(chest(f), 0.9)
+    blessed(T, ev, on)
+    yield* wait(0.6)
+  },
+  *poudre(T, f, targets, ev, on) {
+    f.busy = true
+    f.actor.pose('windup', 16)
+    T.camera.to(V(f.pos.x + 1.8, 1.1, f.pos.z + 4.6), V(f.pos.x, 0.9, f.pos.z), 30, 7, 0.04)
+    yield* wait(0.35)
+    f.actor.pose('strike', 36)
+    battleSound.poof()
+    const dir = centre(targets).sub(f.pos).setY(0).multiplyScalar(1.1)
+    T.fx.spray('puff', chest(f).add(V(0.4, 0.2, 0)), 18, { speed: 1.2, up: 0.8, gravity: 0.2, life: 0.9, size: 0.5, spin: 1, dir })
+    lookAtFoes(T, targets, 5)
+    yield* wait(0.4)
+    targets.forEach(t => T.fx.spray('puff', chest(t), 4, { speed: 0.8, up: 0.6, gravity: 0, life: 0.8, size: 0.55 }))
+    yield* volley(T, ev.hits, 0.06, on)
+    blessed(T, ev, on)
+    yield* wait(0.5)
+  },
+
+  // ——— le Grand Percepteur
+  *tampon(T, f, [t], ev, on) {
+    yield* melee(T, f, t, ev.hits, on, { heavy: true })
+  },
+  *demeure(T, f, [t], ev, on) {
+    f.busy = true
+    f.actor.pose('charge', 12)
+    T.camera.to(V(f.pos.x + 2.6, 2.4, f.pos.z + 5.4), V(f.pos.x, 2.6, f.pos.z), 32, 7, 0.05)
+    battleSound.magic()
+    T.fx.spray('paper', chest(f).setY(3), 8, { speed: 1, up: 1.4, gravity: 0, life: 0.8, size: 0.34, spread: 0.6 })
+    yield* wait(0.45)
+    f.actor.pose('throw', 34)
+    lookAtFoes(T, [t], 6)
+    battleSound.dash()
+    // une lettre recommandée, qui tournoie jusqu'à sa cible
+    const letter = new THREE.Group()
+    T.kit.add(new THREE.BoxGeometry(0.7, 0.45, 0.03), T.kit.tone(0xfaf7f0), letter, [0, 0, 0])
+    T.kit.add(new THREE.BoxGeometry(0.16, 0.16, 0.05), T.kit.tone(0x3a3935), letter, [0.2, 0.08, 0.01], null, null, false)
+    yield* lob(T, letter, chest(f).setY(2.6), chest(t), 0.36, 0.9, 22)
+    T.fx.slash(chest(t).add(V(0, 0.1, 0.5)), 1.8, 0.7, true)
+    yield* volley(T, ev.hits, 0.1, on, { size: 1.2 })
+    T.fx.label(V(t.pos.x, t.actor.height + 0.7, t.pos.z + 0.3), 'EN DEMEURE', { size: 0.75, light: true, drift: 0 })
+    blessed(T, ev, on)
+    yield* wait(0.6)
+  },
+  *penalite(T, f, targets, ev, on) {
+    f.busy = true
+    f.actor.pose('cast', 12)
+    T.camera.to(V(f.pos.x + 3.6, 1.4, f.pos.z + 7), V(f.pos.x + 0.6, 2.6, f.pos.z), 36, 6, 0.06)
+    battleSound.wind()
+    yield* wait(0.4)
+    lookAtFoes(T, targets, 3)
+    const c = centre(targets)
+    for (let i = 0; i < 6; i++) {
+      T.fx.spray('paper', V(c.x, 4.4, c.z), 10, { speed: 1.4, up: -2, gravity: 6, life: 1.1, size: 0.42, spread: 1.8, spin: 8 })
+      T.camera.shake(0.04)
+      yield* wait(0.09)
+    }
+    yield* volley(T, ev.hits, 0.08, on)
+    blessed(T, ev, on)
+    yield* wait(0.5)
+  },
+  *saisie(T, f, targets, ev, on) {
+    f.busy = true
+    f.actor.pose('throw', 14)
+    T.camera.to(V(0.4, 2.2, 11), V(0, 1.6, 0), 34, 5, 0.03)
+    battleSound.wind()
+    T.screen({ type: 'lines', ms: 900, foe: true })
+    // tout ce qui brille file vers sa serviette
+    const mouth = chest(f).setY(1.6)
+    for (let i = 0; i < 5; i++) {
+      targets.forEach(t => T.fx.spray('pebble', chest(t), 2, { speed: 0.6, up: 0.8, gravity: -0.4, life: 0.7, size: 0.26, dir: mouth.clone().sub(chest(t)).multiplyScalar(1.3) }))
+      T.fx.ring(mouth, 1.6 - i * 0.2, 0.3, { flat: false })
+      yield* wait(0.11)
+    }
+    battleSound.coins()
+    f.actor.pose('defend', 20)
+    yield* volley(T, ev.hits, 0.07, on)
+    yield* wait(0.5)
+  },
+  *avis(T, f, targets, ev, on) {
+    f.busy = true
+    T.field.mood(1)
+    const c = centre(targets)
+    f.actor.pose('cast', 12)
+    T.camera.cut(V(f.pos.x + 3.2, 0.6, f.pos.z + 6), V(f.pos.x, 3, f.pos.z), 42, 0.1)
+    battleSound.rumble()
+    T.fx.spray('paper', chest(f), 24, { speed: 3, up: 4, gravity: 0.5, life: 1.2, size: 0.5 })
+    yield* wait(0.6)
+    // un tampon grand comme une maison, vu de dessous
+    const stamp = makeStamp(T.kit)
+    stamp.scale.setScalar(6.5)
+    T.scene.add(stamp)
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }))
+    shade.rotation.x = -Math.PI / 2
+    shade.position.set(c.x, 0.05, c.z)
+    T.scene.add(shade)
+    T.camera.cut(V(c.x - 2.2, 0.5, c.z + 7), V(c.x, 4, c.z - 1), 54, -0.1)
+    yield* over(0.7, k => {
+      stamp.position.set(c.x, 12 - ease.out(k) * 5, c.z)
+      stamp.rotation.y = (1 - k) * 0.5
+      shade.scale.set(2 + k * 2.6, 1.4 + k * 1.7, 1)
+      T.camera.shake(0.03 + k * 0.07)
+    })
+    T.screen({ type: 'lines', ms: 400, foe: true })
+    battleSound.dash()
+    yield* over(0.2, k => { stamp.position.y = 7 - ease.in3(k) * 6.6 })
+    T.camera.cut(V(-1.6, 2.2, 10.4), V(c.x - 0.7, 1.5, c.z), 36, 0.05)
+    T.screen({ type: 'invert' })
+    battleSound.boom()
+    T.camera.shake(0.6)
+    T.stop(0.2)
+    for (let i = 0; i < 5; i++) T.fx.ring(c, 3 + i * 1.8, 0.8, { light: i % 2 === 0, delay: i * 0.06 })
+    T.fx.dust(c, 22)
+    T.fx.spray('paper', V(c.x, 1, c.z), 30, { speed: 4, up: 5, gravity: 3, life: 1.6, size: 0.45 })
+    yield* volley(T, ev.hits, 0.07, on, { size: 1.3 })
+    T.scene.remove(shade)
+    // l'empreinte reste sur le sable
+    const map = imprintTexture()
+    const mark = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.9), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+    mark.rotation.x = -Math.PI / 2
+    mark.position.set(c.x, 0.04, c.z)
+    T.fx.show(mark, 9, k => { mark.material.opacity = k < 0.8 ? 0.85 : (1 - k) * 4.2 }, () => { map.dispose(); mark.material.dispose(); mark.geometry.dispose() })
+    battleSound.coins()
+    yield* over(0.5, k => { stamp.position.y = 0.4 + ease.in(k) * 13 })
+    T.scene.remove(stamp)
+    T.field.mood(0)
+    yield* wait(0.2)
+  },
+
+  // ——— les soutiens
+  *cri(T, f, targets, ev, on) {
+    yield* gather(T, f, 'victory', 'star')
+    battleSound.fanfare()
+    T.camera.to(V(1.2, 1.8, 8.4), V(2.6, 1, -0.2), 32, 6)
+    T.fx.ring(feet(f), 4, 0.7)
+    T.fx.ring(feet(f), 5.5, 0.8, { delay: 0.12 })
+    targets.forEach(t => { if (t !== f) t.actor.pose('ready', 16) })
+    yield* wait(0.25)
+    blessed(T, ev, on)
+    yield* wait(0.8)
+  },
+  *reverence(T, f, _targets, ev, on) {
+    f.busy = true
+    f.actor.pose('tired', 9)
+    T.camera.to(V(f.pos.x - 1.7, 1.2, f.pos.z + 3.8), V(f.pos.x, 1.0, f.pos.z), 28, 8, 0.04)
+    battleSound.guard()
+    yield* wait(0.5)
+    f.actor.pose('defend', 18)
+    T.fx.ring(feet(f), 1.4, 0.5)
+    T.fx.ring(feet(f), 2.2, 0.6, { delay: 0.1 })
+    blessed(T, ev, on)
+    yield* wait(0.7)
+  },
+  *echarpe(T, f, [t], ev, on) {
+    yield* gather(T, f, 'cast')
+    T.camera.to(V(t.pos.x - 1.4, 1.4, t.pos.z + 4.3), V(t.pos.x, 1.1, t.pos.z), 30, 6)
+    // trois tours de laine
+    const wool = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.1, 8, 40), T.kit.tone(0xf3f0ea))
+    wool.add(new THREE.Mesh(wool.geometry, T.kit.inkMat))
+    wool.rotation.x = Math.PI / 2
+    T.scene.add(wool)
+    battleSound.heal()
+    yield* over(0.6, k => {
+      wool.position.set(t.pos.x, 0.3 + k * 0.9, t.pos.z)
+      wool.rotation.z = k * 12
+      wool.scale.setScalar(1.7 - k * 0.8)
+    })
+    T.scene.remove(wool)
+    wool.geometry.dispose()
+    blessed(T, ev, on)
+    yield* wait(0.7)
+  },
+
   *razzia(T, f, targets, ev, on) {
     f.busy = true
     T.field.mood(1)
@@ -504,6 +702,23 @@ const MOVES: Record<string, Move> = {
     yield* move(f, f.home.clone(), 0.7, 1.6)
     f.busy = false
   },
+}
+
+/** Les effets posés : flèches et mentions. */
+const EFFECT: Record<string, [string, Bit]> = { force: ['FORCE', 'up'], garde: ['PROTÉGÉ', 'plus'], faiblesse: ['AFFAIBLI', 'down'], cible: ['À MOI !', 'star'] }
+function blessed(T: Tools, ev: BattleEvent, on: Callbacks) {
+  on.impact()
+  const rank = new Map<string, number>()
+  ev.effects?.forEach(({ key, buff }) => {
+    const t = T.fighters.get(key)
+    if (!t) return
+    const n = rank.get(key) ?? 0
+    rank.set(key, n + 1)
+    const [text, bit] = EFFECT[buff]
+    T.fx.spray(bit, chest(t), 6, { speed: 0.5, up: buff === 'faiblesse' ? -0.4 : 1.4, gravity: buff === 'faiblesse' ? 1 : -0.4, life: 0.9, size: 0.26, spin: 0, spread: 0.45 })
+    T.fx.label(V(t.pos.x, t.actor.height + 0.15 + n * 0.45, t.pos.z + 0.3), text, { size: 0.62, light: true, drift: 0, delay: n * 0.12 })
+  })
+  if (ev.kind === 'buff') battleSound.success()
 }
 
 /** Les soins portent : anneaux, chiffres. */
@@ -713,7 +928,7 @@ export const direct = {
   /** L'ouverture : un long mouvement sur l'arène, chacun entre en scène. */
   *intro(T: Tools, ready: () => void): Script {
     const list = [...T.fighters.values()]
-    const boss = list.find(f => f.unit.model === 'goeland')
+    const boss = list.find(f => isBoss(f.unit.model))
     T.screen({ type: 'bars', on: true })
     list.forEach(f => { f.busy = true; f.actor.pose(f.side === 'hero' ? 'run' : 'ready', 30) })
     list.filter(f => f.side === 'hero').forEach(f => f.pos.set(f.home.x + 5, 0, f.home.z))
@@ -744,10 +959,11 @@ export const direct = {
     })()))
     if (boss) {
       // l'entrée du chef : gros plan, cri
-      T.camera.to(V(boss.pos.x + 3.2, 0.9, boss.pos.z + 4.8), V(boss.pos.x, 2.1, boss.pos.z), 34, 6, 0.08)
+      T.camera.to(V(boss.pos.x + 3.6, 0.7, boss.pos.z + 6), V(boss.pos.x, boss.actor.height * 0.62, boss.pos.z), 36, 6, 0.08)
       boss.actor.pose('cast', 12)
       battleSound.cry()
       T.camera.shake(0.15)
+      if (boss.unit.model === 'heron') T.fx.spray('paper', chest(boss), 24, { speed: 3, up: 4, gravity: 2, life: 1.5, size: 0.45 })
       yield* wait(0.9)
     } else yield* wait(0.35)
     list.forEach(f => { f.busy = false })
@@ -760,7 +976,7 @@ export const direct = {
   /** Joue un coup du combat. */
   *play(T: Tools, ev: BattleEvent, on: Callbacks): Script {
     const f = T.fighters.get(ev.actor)
-    const targets = [...new Set(ev.hits.map(h => h.key))].map(k => T.fighters.get(k)).filter((x): x is Fighter => !!x)
+    const targets = [...new Set([...ev.hits, ...(ev.hits.length ? [] : ev.effects ?? [])].map(h => h.key))].map(k => T.fighters.get(k)).filter((x): x is Fighter => !!x)
     if (!f) { on.impact(); on.done(); return }
     T.screen({ type: 'bars', on: true })
     let impacted = false
@@ -788,6 +1004,34 @@ export const direct = {
         T.fx.label(V(f.pos.x, f.actor.height + 0.3, f.pos.z), 'IL PREND SON ÉLAN', { size: 0.8, light: true, drift: 0 })
         f.unit = { ...f.unit, charging: true }
         yield* wait(0.5)
+      } else if (ev.kind === 'phase') {
+        f.busy = true
+        T.field.mood(0.85)
+        f.actor.pose('hurt', 20)
+        T.camera.to(V(f.pos.x + 3, 1.2, f.pos.z + 6), V(f.pos.x, 2.4, f.pos.z), 34, 6, 0.08)
+        battleSound.rumble()
+        for (let i = 0; i < 5; i++) {
+          T.fx.ring(feet(f), 4 - i * 0.5, 0.4)
+          T.fx.spray('paper', chest(f), 6, { speed: 2.4, up: 3, gravity: 2, life: 0.9, size: 0.4 })
+          T.camera.shake(0.07)
+          yield* wait(0.13)
+        }
+        T.screen({ type: 'cutin', key: ev.actor, title: ev.phase!.name, quote: ev.phase!.quote })
+        yield* wait(2.15)
+        T.screen({ type: 'invert' })
+        T.stop(0.12)
+        T.camera.cut(V(f.pos.x + 3.4, 0.8, f.pos.z + 7), V(f.pos.x, 2.6, f.pos.z), 40, 0.06)
+        f.unit = { ...f.unit, phase: f.unit.phase + 1, broken: false, charging: false }
+        f.actor.form?.(f.unit.phase)
+        f.actor.pose('cast', 20)
+        battleSound.cry()
+        battleSound.boom()
+        T.camera.shake(0.4)
+        T.fx.burst(chest(f), 3)
+        for (let i = 0; i < 4; i++) T.fx.ring(feet(f), 3 + i * 1.6, 0.7, { light: i % 2 === 0, delay: i * 0.07 })
+        T.fx.spray('paper', chest(f), 34, { speed: 4.5, up: 5, gravity: 3, life: 1.6, size: 0.5 })
+        yield* wait(0.9)
+        T.field.mood(0)
       } else if (ev.kind === 'summon') {
         f.busy = true
         T.field.mood(1)

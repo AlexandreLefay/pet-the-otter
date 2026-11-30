@@ -61,7 +61,7 @@ const slashTex = () => tex('slash', 512, 256, x => {
   ;[10, 24, 40].forEach(d => { x.beginPath(); x.moveTo(90 + d, 168 + d); x.quadraticCurveTo(256, 42 + d, 420 - d, 168 + d); x.stroke() })
 })
 
-export type Bit = 'drop' | 'feather' | 'note' | 'puff' | 'star' | 'pebble' | 'zzz' | 'shard' | 'plus'
+export type Bit = 'drop' | 'feather' | 'note' | 'puff' | 'star' | 'pebble' | 'zzz' | 'shard' | 'plus' | 'paper' | 'up' | 'down'
 const bitTex = (kind: Bit) => tex(kind, 64, 64, x => {
   x.beginPath()
   if (kind === 'drop') { x.moveTo(32, 6); x.bezierCurveTo(54, 32, 52, 58, 32, 58); x.bezierCurveTo(12, 58, 10, 32, 32, 6); ink(x, 5) }
@@ -71,6 +71,8 @@ const bitTex = (kind: Bit) => tex(kind, 64, 64, x => {
   else if (kind === 'star') { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 9 : 28; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r) } x.closePath(); ink(x, 4) }
   else if (kind === 'pebble') { x.ellipse(32, 34, 25, 17, 0.2, 0, Math.PI * 2); ink(x, 5, '#d6d2ca') }
   else if (kind === 'shard') { x.moveTo(6, 40); x.lineTo(58, 26); x.lineTo(22, 52); x.closePath(); ink(x, 3, '#1b1a18') }
+  else if (kind === 'paper') { x.rect(14, 8, 36, 48); ink(x, 4); x.fillStyle = '#1b1a18'; [18, 25, 32, 39].forEach((y, i) => x.fillRect(20, y, i === 3 ? 12 : 24, 3)) }
+  else if (kind === 'up' || kind === 'down') { const s = kind === 'up' ? 1 : -1; x.moveTo(32, 32 - 24 * s); x.lineTo(56, 32 + 4 * s); x.lineTo(42, 32 + 4 * s); x.lineTo(42, 32 + 24 * s); x.lineTo(22, 32 + 24 * s); x.lineTo(22, 32 + 4 * s); x.lineTo(8, 32 + 4 * s); x.closePath(); ink(x, 4, kind === 'up' ? '#ffffff' : '#57534d') }
   else if (kind === 'plus') { x.rect(25, 8, 14, 48); x.rect(8, 25, 48, 14); x.lineWidth = 7; x.strokeStyle = '#1b1a18'; x.stroke(); x.fillStyle = '#ffffff'; x.fill() }
   else { x.font = `700 46px ${FONT}`; x.lineWidth = 8; x.strokeStyle = '#ffffff'; x.strokeText('z', 18, 48); x.fillStyle = '#1b1a18'; x.fillText('z', 18, 48) }
 })
@@ -214,7 +216,7 @@ export function createFx(kit: Kit, scene: THREE.Scene) {
       s.position.set(at.x + (Math.random() - 0.5) * w * 2, at.y + (Math.random() - 0.5) * w, at.z + (Math.random() - 0.5) * w * 2)
       const size = (o.size ?? 0.22) * (0.6 + Math.random() * 0.7), spin = (o.spin ?? 4) * (Math.random() - 0.5) * 2
       s.material.rotation = Math.random() * 6
-      if (kind === 'note' || kind === 'plus' || kind === 'zzz') s.material.rotation = (Math.random() - 0.5) * 0.5
+      if (kind === 'note' || kind === 'plus' || kind === 'zzz' || kind === 'up' || kind === 'down') s.material.rotation = (Math.random() - 0.5) * 0.5
       add(s, (o.life ?? 0.7) * (0.7 + Math.random() * 0.5), (k, _age, dt) => {
         v.y -= (o.gravity ?? 6) * dt
         s.position.addScaledVector(v, dt)

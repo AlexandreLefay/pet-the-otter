@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { bake } from '../bake'
 import type { Kit } from '../kit'
+import { makeHeron } from './heron'
 import { makeCloth, Spring, type Actor, type Cloth, type PoseName } from './actor'
 
 // ——— Les chapardeurs, à l'encre (face vers +z), avec leurs parties mobiles : ailes, pinces,
@@ -42,7 +43,7 @@ const thiefEye = (kit: Kit, parent: THREE.Object3D, x: number, y: number, z: num
 }
 
 export const makeFoe = (kit: Kit, model: string): Actor =>
-  model === 'mouette' ? gull(kit, false) : model === 'goeland' ? gull(kit, true) : model === 'crabe' ? crab(kit) : raccoon(kit)
+  model === 'mouette' ? gull(kit, false) : model === 'goeland' ? gull(kit, true) : model === 'crabe' ? crab(kit) : model === 'heron' ? makeHeron(kit) : raccoon(kit)
 
 // ——— la mouette, et le Grand Goéland (trois fois plus grand, en pirate)
 function gull(kit: Kit, big: boolean): Actor {

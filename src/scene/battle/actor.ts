@@ -17,6 +17,8 @@ export interface Actor {
   radius: number
   /** prend une attitude (`speed` : plus grand = plus sec) */
   pose(name: PoseName, speed?: number): void
+  /** change d'allure (phases d'un chef) */
+  form?(k: number): void
   /** anime l'attitude (t en ms, dt en s) */
   tick(t: number, dt: number): void
 }

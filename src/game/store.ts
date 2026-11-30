@@ -103,8 +103,10 @@ interface GameState extends SavedState {
   venue: Venue
   /** cartes visibles sur la table (le panneau de jeu les publie, la scène les pose) */
   tableCards: { dealer: TableCard[]; player: TableCard[] }
-  /** combat en cours (non sauvegardé) : à l'arène, ou le combat final contre les goélands */
+  /** combat en cours (non sauvegardé) : à l'arène, ou le combat final contre le Grand Percepteur */
   battle: { mode: 'arena' | 'finale' } | null
+  /** le milliard est là : le dernier adversaire attend la réponse du joueur (non sauvegardé) */
+  bossCall: 'none' | 'ask' | 'later'
   openBattle: (mode: 'arena' | 'finale') => void
   /** quitte le combat ; `won` : pour le combat final, la fin du jeu */
   closeBattle: (outcome?: 'won' | 'lost' | 'fled') => void
@@ -307,23 +309,25 @@ export const useGame = create<GameState>((set, get) => ({
   quiz: null,
   tiding: false,
   battle: null,
+  bossCall: 'none',
   openBattle: mode => {
     const s = get()
     if (s.battle || s.tiding) return
     // on se bat dans l'arène : pour le combat final (ou un essai), les loutres en tracent une
     const owned = !s.owned.arene ? { ...s.owned, arene: 1 } : s.owned
-    set({ battle: { mode }, venue: 'arene', owned, quiz: null })
+    set({ battle: { mode }, venue: 'arene', owned, quiz: null, bossCall: mode === 'finale' ? 'later' : s.bossCall })
   },
   closeBattle: outcome => {
     const s = get()
     if (!s.battle) return
     const finale = s.battle.mode === 'finale'
     set({ battle: null, venue: 'none' })
+    battleClosedAt = Date.now()
     if (finale && outcome === 'won') {
       set({ finished: true, ending: true, stats: { ...get().stats, finishedAt: Date.now() } })
       sound.chapter()
       checkStory()
-    } else if (finale) finaleSnooze = Date.now() + 90_000 // on lui laisse le temps de se refaire
+    }
     save(get())
   },
   buyAmount: savedBuyAmount(),
@@ -504,16 +508,19 @@ function checkAchievements() {
 }
 
 /**
- * Le milliard : le Grand Goéland vient voler les galets, c'est le combat final. Gagné, c'est la
- * fin du jeu (on peut continuer à flotter ensuite) ; perdu, il repart avec une partie du butin
- * et revient quand la flaque est de nouveau pleine.
+ * Le milliard : le Grand Percepteur vient le réclamer. On demande au joueur s'il est prêt ; il
+ * peut remettre à plus tard et le rappeler quand il veut, tant que le milliard est là. Gagné,
+ * c'est la fin (une seule fois) ; perdu, il repart avec une partie des galets.
  */
-let finaleSnooze = 0
 function checkGoal() {
   const s = useGame.getState()
-  if (s.finished || s.galets < GOAL || s.battle || s.ending || s.tiding || Date.now() < finaleSnooze) return
-  s.openBattle('finale')
+  const due = !s.finished && s.galets >= GOAL
+  if (!due) { if (s.bossCall !== 'none') useGame.setState({ bossCall: 'none' }) }
+  else if (s.bossCall === 'none' && !s.battle && !s.ending && !s.tiding && !s.pending && s.venue === 'none') useGame.setState({ bossCall: 'ask' })
 }
+/** un combat vient de se fermer : le clic qui l'a fermé ne doit pas rouvrir l'arène */
+let battleClosedAt = 0
+export const justLeftBattle = () => Date.now() - battleClosedAt < 2200
 
 /** Un nouveau chapitre reste affiché plus longtemps qu'un succès, avec son propre son. */
 function checkStory() {

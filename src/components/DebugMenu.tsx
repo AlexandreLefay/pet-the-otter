@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../game/store'
+import { battleBus } from '../game/battleBus'
 import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { capacity } from '../game/prestige'
 import { fmt } from '../game/format'
@@ -28,6 +29,7 @@ export function DebugMenu() {
   const cap = useGame(s => capacity(s))
   const perles = useGame(s => s.perles)
   const marees = useGame(s => s.marees)
+  const fighting = useGame(s => !!s.battle)
   if (!open) return null
 
   const set = useGame.setState
@@ -76,9 +78,16 @@ export function DebugMenu() {
         <button className="debug__btn" onClick={() => set({ chapters: STORY.map(c => c.id) })}>toute l’histoire</button>
         <button className="debug__btn" onClick={() => set({ unlocked: ACHIEVEMENTS.map(a => a.id) })}>tous les succès</button>
         <button className="debug__btn" onClick={() => set({ ending: true })}>écran de fin</button>
+        <button className="debug__btn" onClick={() => set(s => ({ owned: { ...s.owned, avion: Math.max(1, s.owned.avion || 0) }, venue: 'avion' }))}>piloter le biplan</button>
+      </div>
+
+      <div className="debug__label">combat</div>
+      <div className="debug__row">
         <button className="debug__btn" onClick={() => get().openBattle('arena')}>combat d’arène</button>
         <button className="debug__btn" onClick={() => get().openBattle('finale')}>combat final</button>
-        <button className="debug__btn" onClick={() => set(s => ({ owned: { ...s.owned, avion: Math.max(1, s.owned.avion || 0) }, venue: 'avion' }))}>piloter le biplan</button>
+        <button className="debug__btn" disabled={!fighting} onClick={() => battleBus.cheat?.('fever')}>remplir les jauges d’appel</button>
+        <button className="debug__btn" disabled={!fighting} onClick={() => battleBus.cheat?.('heal')}>soigner l’équipe</button>
+        <button className="debug__btn" disabled={!fighting} onClick={() => battleBus.cheat?.('weaken')}>ennemis presque K.-O.</button>
       </div>
 
       <div className="debug__label">partie</div>

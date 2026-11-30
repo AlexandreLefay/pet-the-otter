@@ -41,6 +41,34 @@
 .bt-plate--broken .bt-shield { animation: bt-blink 400ms steps(2) infinite; }
 .bt-plate--hot { z-index: 2; transform: translateX(-50%) scale(1.1); background: #fff; box-shadow: 4px 4px 0 var(--ink); }
 
+/* ce que l'ennemi va faire, et les effets en cours */
+.bt-intent { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 22px; margin: 2px -6px -6px; padding: 1px 4px; font-family: var(--font-display); font-weight: 700; font-size: 10px; color: var(--paper); background: var(--ink); }
+.bt-intent img { width: 22px; height: 22px; object-fit: cover; background: #fff; }
+.bt-intent--big { animation: bt-blink 400ms steps(2) infinite; }
+.bt--busy .bt-intent { visibility: hidden; }
+.bt-buffs { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; }
+.bt-plate .bt-buffs { position: absolute; right: -2px; top: -13px; }
+.bt-buffs i { padding: 0 3px; font-family: var(--font-display); font-style: normal; font-size: 9.5px; line-height: 14px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); }
+.bt-buffs i.bad { background: #57534d; color: #fff; }
+.bt-hero__name .bt-hero__aimed { position: absolute; left: 4px; bottom: 22px; margin: 0; background: var(--ink); color: var(--paper); border: 0; }
+.bt-plate--boss > :is(.bt-plate__name, .bt-bar) { display: none; }
+.bt-boss__bar { position: relative; display: block; }
+.bt-boss__bar > i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--paper); outline: 1px solid var(--ink); }
+
+/* la lettre du Grand Percepteur, et le bouton pour le rappeler */
+.boss-call__letter { position: relative; width: min(520px, calc(100vw - 32px)); padding: 30px 34px 24px; background: #fff; border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); font-size: 14px; line-height: 1.55; transform: rotate(-1deg); animation: boss-letter 420ms cubic-bezier(.2, 1.3, .4, 1) both; }
+.boss-call__letter p { margin: 0 0 12px; text-wrap: pretty; }
+.boss-call__head { font-family: var(--font-display); font-weight: 700; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.boss-call__sign { font-family: var(--font-display); font-weight: 700; font-size: 18px; text-align: right; }
+.boss-call__note { font-size: 12px; color: var(--graphite); }
+.boss-call__stamp { position: absolute; right: 18px; top: -18px; padding: 4px 12px; font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: 0.1em; border: 3px double var(--ink); background: var(--paper); transform: rotate(6deg); animation: boss-stamp 260ms 420ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.boss-btn { position: absolute; left: calc((100% - var(--side)) / 2); top: 150px; z-index: 5; transform: translateX(-50%); }
+.boss-btn:hover:not(:disabled, :active) { transform: translate(calc(-50% - 2px), -2px); }
+.boss-btn:active { transform: translate(calc(-50% + 3px), 3px); }
+.in-battle .boss-btn { display: none; }
+@keyframes boss-letter { from { transform: rotate(4deg) translateY(40px); opacity: 0; } }
+@keyframes boss-stamp { from { transform: rotate(16deg) scale(2.4); opacity: 0; } }
+
 /* l'équipe, en bas à droite */
 .bt-party { position: absolute; right: 24px; bottom: 24px; width: 300px; display: flex; flex-direction: column; gap: 7px; }
 .bt-hero { position: relative; display: grid; grid-template-columns: 50px 1fr auto; column-gap: 9px; row-gap: 2px; align-items: center; padding: 5px 9px 6px 5px; background: rgba(250, 249, 246, 0.95); border: 2px solid var(--ink); color: var(--ink); font: inherit; text-align: left; transition: transform 160ms, box-shadow 160ms; }
@@ -226,6 +254,8 @@
   .bt-item--on:not(:disabled)::before { display: none; }
   .bt-note { left: 8px; right: 8px; bottom: auto; top: calc(66vh - 34px); max-width: none; padding: 3px 8px; font-size: 11px; }
   .bt--busy .bt-note { bottom: 130px; top: auto; }
+  .boss-btn { left: 50%; top: calc(var(--top) + 10px); white-space: nowrap; }
+  .bt-buffs { margin-left: 0; }
   .cut__band { height: 34vh; margin-top: -17vh; }
   .cut__face, .cut__ghost { height: 110%; right: -8%; }
   .cut--foe .cut__face, .cut--foe .cut__ghost { left: -8%; }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Battle, MAX_BOOST, MAX_ELAN, MAX_FEVER, type Action, type BattleEvent, type Unit } from '../game/battle'
 import { battleBus, type StageUnit } from '../game/battleBus'
-import { ELEMENTS, FINALE, SUMMONS, waveEnemies, type Skill } from '../game/battleData'
+import { BUFFS, ELEMENTS, FINALE, SUMMONS, waveEnemies, type Buff, type Skill } from '../game/battleData'
 import { battleSound } from '../game/battleSound'
 import { fmt } from '../game/format'
 import { sound } from '../game/sound'
@@ -19,9 +19,9 @@ interface Portraits { small: Record<string, string>; big: Record<string, string>
 
 const modelOf = (u: Unit) => u.hero?.look ?? u.enemy!.model
 const toStage = (b: Battle): StageUnit[] => b.units.map(u => ({
-  key: u.key, side: u.side, model: modelOf(u), hp: u.hp, maxHp: u.maxHp, broken: u.broken > 0, charging: u.charging, defending: u.defending,
+  key: u.key, side: u.side, model: modelOf(u), hp: u.hp, maxHp: u.maxHp, broken: u.broken > 0, charging: u.charging, defending: u.defending, phase: u.phase,
 }))
-const snapshot = (b: Battle) => b.units.map(u => ({ ...u }))
+const snapshot = (b: Battle) => b.units.map(u => ({ ...u, weak: [...u.weak], known: [...u.known], buffs: { ...u.buffs }, aim: u.side === 'enemy' && u.hp > 0 ? b.aimOf(u) : null }))
 /** au clavier, la scène absente (3D indisponible) : un coup dure ce temps */
 const FLAT_MS = 700
 const IN_BATTLE = 'in-battle'
@@ -95,12 +95,12 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
         if (u.hero || u.enemy?.ultimate) big[modelOf(u)] ??= stage.portrait(modelOf(u), u.side, true)
       })
       setFaces({ small, big })
-      stage.open(toStage(b), ready)
+      stage.open(toStage(b), ready, finale)
     }
     if (battleBus.wipe) battleBus.wipe(enter)
     else enter()
     return () => { cancelled = true }
-  }, [b])
+  }, [b, finale])
   useEffect(() => () => {
     document.documentElement.classList.remove(IN_BATTLE)
     battleBus.stage?.().close()
@@ -112,7 +112,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
     const won = b.phase === 'won'
     battleBus.stage?.().finish(won)
     if (won) {
-      if (finale) { setResult('Le Grand Goéland s’enfuit en laissant tomber ses galets. Les loutres ont gagné !'); return }
+      if (finale) { setResult('Le Grand Percepteur referme son dossier, sans sa veste. Le milliard reste dans la flaque. Les loutres ont gagné !'); return }
       const reward = Math.round(Math.max(200, perSecond(s) * 15 * (1 + wave * 0.25)))
       pay(reward + b.stolen)
       useGame.setState({ stats: { ...useGame.getState().stats, bestWave: Math.max(s.stats.bestWave, wave), fights: s.stats.fights + 1 } })
@@ -122,7 +122,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
       if (finale) {
         const loot = Math.floor(s.galets * 0.08)
         take(loot)
-        setResult(`L’équipe est K.-O. Le Grand Goéland repart avec ${fmt(loot + b.stolen)} galets. Il reviendra quand la flaque sera pleine.`)
+        setResult(`L’équipe est K.-O. Le Grand Percepteur repart avec ${fmt(loot + b.stolen)} galets. Il reviendra au prochain milliard.`)
       } else setResult(`L’équipe est K.-O.${b.stolen ? ` Les chapardeurs gardent ${fmt(b.stolen)} galets.` : ''} On peut réessayer.`)
     }
   }
@@ -141,8 +141,8 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
     setBusy(true)
     setHover(null)
     setLine('')
-    setCine(ev.kind === 'summon' || !!ev.ultimate)
-    if (ev.skill && ev.kind !== 'summon' && !ev.ultimate) setBanner({ id: ++ids, text: ev.skill, foe })
+    setCine(ev.kind === 'summon' || ev.kind === 'phase' || !!ev.ultimate)
+    if (ev.skill && ev.kind !== 'summon' && ev.kind !== 'phase' && !ev.ultimate) setBanner({ id: ++ids, text: ev.skill, foe })
     else setBanner(null)
     const impact = () => {
       if (!playing()) return
@@ -199,7 +199,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   }
   const onSkill = (s: Skill) => {
     // une technique sur tous (ennemis ou alliés) part tout de suite ; sinon on choisit la cible
-    if (s.target === 'all' || s.target === 'allies') choose({ type: 'skill', skill: s.id, boost })
+    if (s.target !== 'one' && s.target !== 'ally') choose({ type: 'skill', skill: s.id, boost })
     else { battleSound.select(); setPending({ kind: 'skill', skill: s }); setCursor(0) }
   }
   const cancel = () => {
@@ -210,7 +210,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   // ——— le menu de la loutre dont c'est le tour
   const items: { id: string; label: string; note: string; glyph?: string; ok: boolean; special?: boolean; run: () => void }[] = !heroTurn ? []
     : menu === 'skills' ? b.skillsOf(u).map(({ skill: s, ok }) => ({
-      id: s.id, label: s.name, note: s.desc, glyph: `${s.element ? ELEMENTS[s.element].glyph : '✚'} ${s.cost}`, ok, run: () => onSkill(s),
+      id: s.id, label: s.name, note: s.desc, glyph: `${s.element ? ELEMENTS[s.element].glyph : s.kind === 'buff' ? '▲' : '✚'} ◗${s.cost}`, ok, run: () => onSkill(s),
     })) : [
       { id: 'attack', label: 'Attaque', glyph: ELEMENTS[u.hero!.weapon].glyph, note: 'choisir un ennemi (ou cliquer directement dessus)', ok: true, run: () => { battleSound.select(); setPending({ kind: 'attack' }); setCursor(0) } },
       { id: 'skills', label: 'Techniques', glyph: '›', note: `${u.sp} coquillages sur ${u.maxSp}`, ok: true, run: () => { battleSound.select(); setMenu('skills'); setCursor(0) } },
@@ -233,6 +233,18 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
     battleBus.stage?.().aim(aimKeys ? aimKeys.split(',') : null, k => handlers.current.pick(k), k => { if (k) battleSound.hover(); handlers.current.setHover(k) })
   }, [aimKeys, shown])
   useEffect(() => { battleBus.stage?.().point(pointed) }, [pointed])
+
+  // le menu de test
+  useEffect(() => {
+    battleBus.cheat = what => {
+      if (what === 'fever') b.heroes.forEach(h => { if (h.hp > 0) h.fever = MAX_FEVER })
+      else if (what === 'heal') b.heroes.forEach(h => Object.assign(h, { hp: h.maxHp, sp: h.maxSp }))
+      else b.enemies.forEach(e => { if (e.hp > 0) e.hp = Math.max(1, Math.round(e.maxHp * (e.enemy?.phases?.[e.phase]?.at ?? 0)) + 10) })
+      setView(snapshot(b))
+      if (!busy) battleBus.stage?.().sync(toStage(b))
+    }
+    return () => { battleBus.cheat = null }
+  }, [b, busy])
 
   // ——— au clavier : flèches, Entrée, Échap ; gauche / droite règle l'élan
   const onKey = (e: KeyboardEvent) => {
@@ -274,14 +286,17 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
     if (battleBus.wipe) battleBus.wipe(out)
     else out()
   }
-  const onCut = useCallback((key: string) => {
+  const onCut = useCallback((key: string, title?: string, quote?: string) => {
     const x = b.get(key)
     const s = x.hero ? SUMMONS[x.hero.summon] : null
-    setCut({ id: ++ids, foe: !x.hero, model: modelOf(x), who: x.name, title: s?.name ?? x.enemy?.ultimate?.name ?? '', quote: s?.quote ?? x.enemy?.ultimate?.quote ?? '' })
+    setCut({ id: ++ids, foe: !x.hero, model: modelOf(x), who: x.name, title: title ?? s?.name ?? x.enemy?.ultimate?.name ?? '', quote: quote ?? s?.quote ?? x.enemy?.ultimate?.quote ?? '' })
   }, [b])
 
   const heroes = view.filter(x => x.side === 'hero'), enemies = view.filter(x => x.side === 'enemy')
-  const boss = enemies.find(x => x.enemy?.ultimate)
+  const boss = enemies.find(x => x.enemy?.boss)
+  // combien d'ennemis visent chaque loutre
+  const aimed = new Map<string, number>()
+  enemies.forEach(x => { if (x.aim && !x.broken && x.intent) aimed.set(x.aim, (aimed.get(x.aim) ?? 0) + 1) })
   const note = pending
     ? wantsAlly ? 'choisir une loutre' : 'choisir un ennemi : clique dessus'
     : items[at]?.note ?? ''
@@ -309,7 +324,10 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
         {boss && (
           <div className="bt-boss">
             <div className="bt-boss__name">{boss.name}{boss.charging && <em>prend son élan : sonne-le !</em>}</div>
-            <Bar v={boss.hp} max={boss.maxHp} />
+            <span className="bt-boss__bar">
+              <Bar v={boss.hp} max={boss.maxHp} />
+              {boss.enemy?.phases?.map(p => <i key={p.at} style={{ left: `${p.at * 100}%` }} />)}
+            </span>
           </div>
         )}
 
@@ -317,7 +335,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
         {enemies.map(x => (
           <div key={x.key} className="bt-anchor" ref={el => { battleBus.stage?.().anchor(x.key, el) }}>
             {x.hp > 0 && (
-              <button className={'bt-plate' + (pointed === x.key ? ' bt-plate--hot' : '') + (x.broken ? ' bt-plate--broken' : '')} disabled={!targets.includes(x.key)}
+              <button className={'bt-plate' + (pointed === x.key ? ' bt-plate--hot' : '') + (x.broken ? ' bt-plate--broken' : '') + (x.enemy?.boss ? ' bt-plate--boss' : '')} disabled={!targets.includes(x.key)}
                 onClick={() => pick(x.key)} onPointerEnter={() => targets.includes(x.key) && setHover(x.key)} onPointerLeave={() => setHover(null)}>
                 <span className="bt-plate__name">{x.name}</span>
                 <span className="bt-plate__row">
@@ -328,6 +346,10 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
                   })}
                 </span>
                 <Bar v={x.hp} max={x.maxHp} />
+                {(x.intent || x.charging) && !x.broken && <span className={'bt-intent' + (x.charging ? ' bt-intent--big' : '')} title={x.intent?.move.name}>
+                  {x.charging ? '!! grand coup' : x.intent!.move.target === 'one' ? <>⚔ {x.aim && <img src={faces.small[modelOf(view.find(v => v.key === x.aim)!)]} alt={view.find(v => v.key === x.aim)!.name} />}</> : x.intent!.move.target === 'all' ? '⚔ toute l’équipe' : '▲ se renforce'}
+                </span>}
+                <Buffs list={x.buffs} />
               </button>
             )}
           </div>
@@ -342,7 +364,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
               <button key={h.key} className={'bt-hero' + (h.hp ? '' : ' bt-hero--ko') + (turnKey === h.key ? ' bt-hero--now' : '') + (pointed === h.key ? ' bt-hero--hot' : '') + (full ? ' bt-hero--full' : '')}
                 disabled={!can} onClick={() => pick(h.key)} onPointerEnter={() => can && setHover(h.key)} onPointerLeave={() => setHover(null)}>
                 <img className="bt-hero__face" src={faces.small[modelOf(h)]} alt="" />
-                <span className="bt-hero__name">{h.name}{h.defending && <em>en garde</em>}</span>
+                <span className="bt-hero__name">{h.name}{h.defending && <em>en garde</em>}<Buffs list={h.buffs} />{aimed.has(h.key) && <em className="bt-hero__aimed">visée ×{aimed.get(h.key)}</em>}</span>
                 <span className="bt-hero__pv"><b>{h.hp}</b>/{h.maxHp}</span>
                 <Bar v={h.hp} max={h.maxHp} />
                 <span className="bt-hero__sp" title="coquillages">◗ {h.sp}</span>
@@ -403,6 +425,13 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
       <BattleScreen banner={busy ? banner : null} cut={cut} face={cut ? faces.big[cut.model] : undefined} speed={fast ? 1.7 : 1} onCut={onCut} />
     </>
   )
+}
+
+/** Les effets en cours, et leurs manches restantes. */
+function Buffs({ list }: { list: Partial<Record<Buff, number>> }) {
+  const keys = Object.keys(list) as Buff[]
+  if (!keys.length) return null
+  return <span className="bt-buffs">{keys.map(k => <i key={k} className={BUFFS[k].good ? '' : 'bad'} title={`${BUFFS[k].name} (${list[k]})`}>{BUFFS[k].glyph}{list[k]}</i>)}</span>
 }
 
 function Bar({ v, max }: { v: number; max: number }) {

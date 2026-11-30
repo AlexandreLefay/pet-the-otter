@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { bake } from '../bake'
 import { INK, seeded, type Kit } from '../kit'
+import { lookFor, type Otters } from '../otter'
 import { painted } from '../textures'
 
 // ——— La grande arène : une île de sable cernée d'eau, des gradins pleins de loutres, des
@@ -61,7 +62,7 @@ const cloudTexture = () => painted(256, 96, x => {
 
 export type Field = ReturnType<typeof createField>
 
-export function createField(kit: Kit, scene: THREE.Scene) {
+export function createField(kit: Kit, otters: Otters, scene: THREE.Scene) {
   const { add, black, tone } = kit
   const fog = new THREE.Fog(PAPER.getHex(), 11, 36)
   scene.fog = fog
@@ -181,23 +182,8 @@ export function createField(kit: Kit, scene: THREE.Scene) {
     })
   }
 
-  // ——— le public : des loutres, en deux tons (instances)
-  const ball = (rad: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => {
-    const g = new THREE.SphereGeometry(rad, 12, 9)
-    g.scale(sx, sy, sz)
-    g.translate(x, y, z)
-    return g
-  }
-  const paint = (g: THREE.BufferGeometry, c: number) => {
-    const col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) col.toArray(a, i * 3)
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3))
-    return g
-  }
-  const shapes = [ball(0.34, 0, 0.3, 0, 1, 1.1, 0.8), ball(0.3, 0, 0.82, 0.02), ball(0.075, -0.24, 1.03, 0), ball(0.075, 0.24, 1.03, 0), ball(0.1, -0.06, 0.73, 0.25, 1, 0.8, 0.7), ball(0.1, 0.06, 0.73, 0.25, 1, 0.8, 0.7)]
-  const eyes = [ball(0.04, -0.11, 0.87, 0.27), ball(0.04, 0.11, 0.87, 0.27), ball(0.07, 0, 0.79, 0.31, 1.3, 1, 0.7)]
-  const body = mergeGeometries([...shapes.map((g, i) => paint(g, i === 0 ? 0x99948c : i === 2 || i === 3 ? 0x75716a : 0xfcf9f2)), ...eyes.map(g => paint(g, INK))])
-  const hull = mergeGeometries(shapes.slice(0, 4).map(g => g.clone().deleteAttribute('color')))
+  // ——— le public : les mêmes loutres que dans la flaque (pelage, yeux, fleur, écharpe, crête…),
+  // dessinées en lots : quelques modèles, beaucoup d'exemplaires
   const seats: { x: number; z: number; y: number; a: number; p: number; e: number }[] = []
   for (let i = 0; i < TIERS; i++) {
     const rad = R0 + i * STEP + 0.6, n = 21 + i * 3
@@ -207,15 +193,32 @@ export function createField(kit: Kit, scene: THREE.Scene) {
       seats.push({ x: Math.sin(a) * rad, z: Math.cos(a) * rad, y: 0.75 + i * RISE, a, p: r() * 6, e: 0.4 + r() })
     }
   }
-  const crowdMat = new THREE.MeshToonMaterial({ gradientMap: kit.grad, vertexColors: true })
   const crowdInk = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide })
-  crowdInk.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.045;') }
-  const crowd = new THREE.InstancedMesh(body, crowdMat, seats.length)
-  const crowdHull = new THREE.InstancedMesh(hull, crowdInk, seats.length)
-  crowd.frustumCulled = crowdHull.frustumCulled = false
-  scene.add(crowd, crowdHull)
-  const tint = new THREE.Color()
-  seats.forEach((_, i) => crowd.setColorAt(i, tint.setScalar(0.78 + ((i * 7) % 5) * 0.055)))
+  crowdInk.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.034;') }
+  const crowdMats = {
+    toon: new THREE.MeshToonMaterial({ gradientMap: kit.grad, vertexColors: true }),
+    basic: new THREE.MeshBasicMaterial({ vertexColors: true }),
+    back: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }),
+    ink: crowdInk,
+  }
+  const MODELS = [3, 8, 14, 21, 29, 34, 47, 52]
+  const crowd = MODELS.map((seed, m) => {
+    const g = otters.makeSpectator(lookFor(seed), seed, m % 3 === 1)
+    bake(kit, g)
+    g.updateMatrixWorld(true)
+    const mine = seats.filter((_, n) => n % MODELS.length === m)
+    const lots: THREE.InstancedMesh[] = []
+    g.traverse(o => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh) return
+      const kind = (Object.keys(crowdMats) as (keyof typeof crowdMats)[]).find(n => kit.baked[n] === mesh.material)
+      const lot = new THREE.InstancedMesh(mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), kind ? crowdMats[kind] : mesh.material, mine.length)
+      lot.frustumCulled = false
+      lots.push(lot)
+      scene.add(lot)
+    })
+    return { mine, lots }
+  })
 
   // ——— les étendards au-dessus des gradins
   const banners: THREE.Mesh[] = []
@@ -284,7 +287,16 @@ export function createField(kit: Kit, scene: THREE.Scene) {
   scene.add(sun)
   bake(kit, solid)
 
-  let night = 0, nightGoal = 0, cheer = 0
+  // ——— l'averse du combat final : des traits obliques
+  const DROPS = 260
+  const rain = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.018, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, fog: false }), DROPS)
+  rain.frustumCulled = false
+  rain.visible = false
+  scene.add(rain)
+  const drops = Array.from({ length: DROPS }, () => ({ x: (r() - 0.5) * 22, z: -8 + r() * 15, p: r(), v: 0.9 + r() * 0.5 }))
+  const slant = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.22))
+
+  let night = 0, nightGoal = 0, cheer = 0, gloom = 0
   const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color()
   const white = new THREE.Color(0xffffff), water = new THREE.Color(0xdcd8cf), darkWater = new THREE.Color(0x3a3935)
   return {
@@ -292,7 +304,9 @@ export function createField(kit: Kit, scene: THREE.Scene) {
     /** Sur un écran étroit la caméra recule : la brume aussi. */
     recede(far: number) { fog.near = 11 + (far - 1) * 13; fog.far = 36 + (far - 1) * 13 },
     /** La nuit tombe (1) ou le jour revient (0). */
-    mood(k: number) { nightGoal = k },
+    mood(k: number) { nightGoal = Math.max(k, gloom) },
+    /** Le combat final se joue sous l'averse. */
+    storm(on: boolean) { gloom = on ? 0.34 : 0; nightGoal = Math.max(nightGoal, gloom); rain.visible = on },
     /** Le public s'enflamme un instant. */
     cheer(k = 1) { cheer = Math.max(cheer, k) },
     tick(t: number, dt: number) {
@@ -307,14 +321,15 @@ export function createField(kit: Kit, scene: THREE.Scene) {
         line.color.set(INK).lerp(white, night)
       }
       cheer = Math.max(0, cheer - dt * 0.5)
-      seats.forEach((o, i) => {
-        const hop = Math.max(0, Math.sin(t / (cheer > 0.05 ? 120 : 420) + o.p)) * (0.03 + cheer * 0.34 * o.e)
-        q.setFromAxisAngle(up, o.a + Math.PI)
-        mat.compose(p.set(o.x, o.y + hop, o.z), q, s.setScalar(0.72 + (o.e - 0.4) * 0.24))
-        crowd.setMatrixAt(i, mat)
-        crowdHull.setMatrixAt(i, mat)
+      crowd.forEach(({ mine, lots }) => {
+        mine.forEach((o, i) => {
+          const hop = Math.max(0, Math.sin(t / (cheer > 0.05 ? 120 : 420) + o.p)) * (0.03 + cheer * 0.34 * o.e)
+          q.setFromAxisAngle(up, o.a + Math.PI + Math.sin(t / 900 + o.p) * 0.12)
+          mat.compose(p.set(o.x, o.y + hop, o.z), q, s.setScalar(0.72 + (o.e - 0.4) * 0.16))
+          lots.forEach(lot => lot.setMatrixAt(i, mat))
+        })
+        lots.forEach(lot => { lot.instanceMatrix.needsUpdate = true })
       })
-      crowd.instanceMatrix.needsUpdate = crowdHull.instanceMatrix.needsUpdate = true
       q.setFromAxisAngle(p.set(1, 0, 0), -Math.PI / 2)
       dashAt.forEach((d, i) => {
         const k = Math.sin(t / 900 + d.p)
@@ -322,6 +337,14 @@ export function createField(kit: Kit, scene: THREE.Scene) {
         dashes.setMatrixAt(i, mat)
       })
       dashes.instanceMatrix.needsUpdate = true
+      if (rain.visible) {
+        drops.forEach((d, i) => {
+          const k = (t * 0.0011 * d.v + d.p) % 1
+          mat.compose(p.set(d.x + k * 2.2, 10 - k * 11, d.z), slant, s.setScalar(1))
+          rain.setMatrixAt(i, mat)
+        })
+        rain.instanceMatrix.needsUpdate = true
+      }
       rings.forEach((m, i) => {
         const k = (t / 5200 + i / 3) % 1
         m.scale.setScalar(SAND_R + 0.35 + k * 2.4)

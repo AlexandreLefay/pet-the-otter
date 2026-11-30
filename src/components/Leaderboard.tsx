@@ -54,7 +54,7 @@ export function Leaderboard() {
             {list.map((e, i) => (
               <li key={e.id} className={'lb__row' + (e.id === me ? ' lb__row--me' : '')}>
                 <span className="lb__rank">{i + 1}</span>
-                <span className="lb__name">{e.name}{e.finished && <span className="lb__done" title="a battu le Grand Goéland"> ✦</span>}</span>
+                <span className="lb__name">{e.name}{e.finished && <span className="lb__done" title="a battu le Grand Percepteur"> ✦</span>}</span>
                 <span className="lb__score">{fmt(e.score)}</span>
                 <span className="lb__tides" title="grandes marées">{e.marees ? `⟲ ${e.marees}` : ''}</span>
               </li>

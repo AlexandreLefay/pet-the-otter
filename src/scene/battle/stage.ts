@@ -37,6 +37,7 @@ export interface Fighter {
   hit: THREE.Mesh
 }
 
+export const isBoss = (model: string) => model === 'goeland' || model === 'heron'
 const HERO_YAW = -Math.PI / 2 + 0.55, FOE_YAW = Math.PI / 2 - 0.55
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
@@ -44,7 +45,7 @@ export type Stage = ReturnType<typeof createStage>
 
 export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRenderer, el: HTMLElement) {
   const scene = new THREE.Scene()
-  const field = createField(kit, scene)
+  const field = createField(kit, otters, scene)
   const fx = createFx(kit, scene)
   const camera = new BattleCamera()
   const fighters = new Map<string, Fighter>()
@@ -85,12 +86,12 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
     for (const side of ['hero', 'enemy'] as const) {
       const list = [...fighters.values()].filter(f => f.side === side)
       const n = list.length
-      const boss = list.find(f => f.unit.model === 'goeland')
+      const boss = list.find(f => isBoss(f.unit.model))
       list.forEach((f, i) => {
         if (side === 'hero') f.home.set(1.6 + i * 0.62, 0, -2.4 + i * 1.22)
         else if (boss) {
           const j = list.filter(x => x !== boss).indexOf(f)
-          if (f === boss) f.home.set(-3.3, 0, -1.5)
+          if (f === boss) f.home.set(n > 1 ? -3.3 : -2.6, 0, n > 1 ? -1.5 : -0.8)
           else f.home.set(j ? -2.1 : -1.4, 0, j ? 1.7 : -3.0)
         } else {
           const k = n > 1 ? i / (n - 1) : 0.5
@@ -131,9 +132,13 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       if (!u || u.model !== f.unit.model) remove(f)
     }
     let added = false
+    const known = new Set(fighters.keys()), late = active && known.size > 4
     units.forEach(u => {
       const f = fighters.get(u.key)
-      if (f) f.unit = u
+      if (f) {
+        if (f.unit.phase !== u.phase) f.actor.form?.(u.phase)
+        f.unit = u
+      }
       else { fighters.set(u.key, build(u)); added = true }
     })
     if (added) {
@@ -142,17 +147,23 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       fighters.clear()
       sorted.forEach(f => fighters.set(f.key, f))
       place()
-      fighters.forEach(f => { f.pos.copy(f.home) })
+      // à l'ouverture chacun est à sa place ; un renfort, lui, tombe du ciel
+      fighters.forEach(f => {
+        if (!known.has(f.key)) f.pos.copy(f.home)
+        if (late && !known.has(f.key)) f.pos.set(f.home.x - 3, 6, f.home.z - 1)
+      })
     }
   }
 
   // ——— les plans de caméra « de repos »
-  const wide = (rate = 3) => camera.to(V(0.2, 3.5, 13.2), V(0.15, 0.35, -0.2), 30, rate)
+  // (face à un chef, on recule et on lève les yeux)
+  const tall = () => ([...fighters.values()].some(f => isBoss(f.unit.model) && f.unit.hp > 0) ? 1 : 0)
+  const wide = (rate = 3) => camera.to(V(0.2, 3.3 + tall() * 0.2, 13.2 + tall() * 1.6), V(0.1, 0.35 + tall() * 0.55, -0.2), 30, rate)
   const rest = (rate = 3) => {
     const f = turn ? fighters.get(turn) : null
     if (ended) return
     if (aimed && !f) return wide(rate)
-    if (f) camera.to(V(0.7, 2.9, 12.4), V(0.12, 0.32, -0.1), 30, rate, 0.006)
+    if (f) camera.to(V(0.7, 2.9, 12.4 + tall() * 2), V(0.05, 0.32 + tall() * 0.6, -0.1), 30, rate, 0.006)
     else wide(rate)
   }
 
@@ -221,7 +232,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
     for (let i = 0; i < 4; i++) actor.tick(1000 + i, 0.2)
     actor.root.rotation.y = side === 'hero' ? -0.35 : 0.35
     s.add(actor.root)
-    const face = model === 'goeland' ? [2.35, 3.0] : model === 'mouette' ? [1.35, 1.7] : model === 'crabe' ? [0.6, 2.1] : model === 'raton' ? [1.08, 1.75] : model === 'cousin' ? [1.42, 2.15] : [1.34, 1.8]
+    const face = model === 'heron' ? [2.9, 2.0] : model === 'goeland' ? [2.35, 3.0] : model === 'mouette' ? [1.35, 1.7] : model === 'crabe' ? [0.6, 2.1] : model === 'raton' ? [1.08, 1.75] : model === 'cousin' ? [1.42, 2.15] : [1.34, 1.8]
     const cam = new THREE.PerspectiveCamera(30, w / h, 0.1, 30)
     const d = face[1] * (big ? 1.35 : 1.05)
     const y = face[0] - (big ? 0.1 : 0)
@@ -261,7 +272,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
   }
 
   const api: StageApi = {
-    open(units, onReady) {
+    open(units, onReady, storm = false) {
       active = true
       kit.thin(0.5)
       ended = null
@@ -271,6 +282,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       slow = 1
       stop = 0
       fx.clear()
+      field.storm(storm)
       field.mood(0)
       // les ennemis de la vague précédente laissent la place (mêmes clés, autres modèles)
       for (const f of [...fighters.values()]) if (f.side === 'enemy') remove(f)

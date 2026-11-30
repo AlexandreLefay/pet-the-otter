@@ -9,6 +9,7 @@ import { Achievements, Notebook, Shop, Stats, Story, Tabs, type TabId } from './
 import { Quiz } from './components/Quiz'
 import { Blackjack } from './components/Blackjack'
 import { BattlePanel } from './components/Battle'
+import { BossCall } from './components/BossCall'
 import { BattleWipe } from './components/BattleScreen'
 import { FlightHud } from './components/FlightHud'
 import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
@@ -64,6 +65,7 @@ export default function App() {
       <Roulette />
       <ChoHan />
       <BattlePanel />
+      <BossCall />
       <FlightHud />
       <Toast />
       <Gains />

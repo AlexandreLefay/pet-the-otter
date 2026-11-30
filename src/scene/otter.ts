@@ -78,7 +78,7 @@ export function createOtters(kit: Kit) {
       eyeGeo: new THREE.SphereGeometry(0.052, n(14), n(10)),
     }
   }
-  const FINE = shapes(1), FAR = shapes(0.6)
+  const FINE = shapes(1), FAR = shapes(0.6), CROWD = shapes(0.4)
   const toeGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.16, 4)
   const arc = new THREE.TorusGeometry(0.045, 0.008, 4, 12, Math.PI)
   const whiskerGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 0.26, 4)
@@ -262,7 +262,30 @@ export function createOtters(kit: Kit) {
     return { holder, rig: o }
   }
 
-  return { makeHead, makeOtter, makePup, seatOtter, pawMat }
+  /** Loutre du public, assise face à +z ; `up` : les pattes en l'air. Géométries très légères. */
+  const makeSpectator = (look: Look, seed: number, up = false) => {
+    const g = new THREE.Group()
+    const { torsoGeo, bibGeo, pawGeo, armGeo, footGeo } = CROWD
+    const fur = tone(look.fur), pale = tone(look.pale), paw = tone(look.paw)
+    add(torsoGeo, fur, g, [0, 0.36, -0.04], [0.06, 0, 0], [0.86, 0.66, 0.86])
+    add(bibGeo, pale, g, [0, 0.5, 0.17], null, [0.75, 0.95, 0.55], false)
+    ;[-1, 1].forEach(sd => {
+      const arm = new THREE.Group()
+      arm.position.set(sd * 0.33, 0.66, 0.06)
+      arm.rotation.set(up ? -0.3 : -0.9, 0, sd * (up ? 2.5 : 0.35))
+      g.add(arm)
+      add(armGeo, paw, arm, [0, -0.1, 0])
+      add(pawGeo, paw, arm, [0, -0.24, 0], null, [1, 0.9, 1], false)
+      add(footGeo, paw, g, [sd * 0.22, 0.02, 0.3], [0.5, sd * 0.2, 0], [0.8, 0.5, 1.1])
+    })
+    const head = makeHead(g, look, seed, true, CROWD)
+    head.position.set(0, 1.08, 0.06)
+    if (look.extra === 'scarf') add(new THREE.TorusGeometry(0.25, 0.07, 6, 14), tone(0xd6d1c6), g, [0, 0.82, 0.02], [Math.PI / 2, 0, 0])
+    if (look.extra === 'pebble') addPeb(1, stoneTones[0], g, [0, 0.5, 0.36], [1.2, 0, 0], [0.9, 0.6, 0.8])
+    return g
+  }
+
+  return { makeHead, makeOtter, makePup, makeSpectator, seatOtter, pawMat }
 }
 
 export type Seated = ReturnType<Otters['seatOtter']>

@@ -13,16 +13,18 @@ export interface StageUnit {
   broken: boolean
   charging: boolean
   defending: boolean
+  /** phase d'un chef (il change d'allure) */
+  phase: number
 }
 
 /** Effets d'écran demandés par la mise en scène. */
 export type ScreenFx =
   | { type: 'flash' } | { type: 'invert' } | { type: 'lines'; ms: number; foe: boolean }
-  | { type: 'cutin'; key: string } | { type: 'bars'; on: boolean }
+  | { type: 'cutin'; key: string; title?: string; quote?: string } | { type: 'bars'; on: boolean }
 
 export interface StageApi {
   /** Entre en scène (ou change d'adversaires), avec un plan d'ouverture. */
-  open(units: StageUnit[], onReady: () => void): void
+  open(units: StageUnit[], onReady: () => void, storm?: boolean): void
   close(): void
   sync(units: StageUnit[]): void
   /** Joue un coup : `impact` quand il porte (les barres bougent), `done` quand tout est fini. */
@@ -48,4 +50,6 @@ export const battleBus: {
   screen: ((fx: ScreenFx) => void) | null
   /** rideau d'encre : couvre l'écran, appelle `then`, puis se retire */
   wipe: ((then: () => void) => void) | null
-} = { stage: null, screen: null, wipe: null }
+  /** triche du menu de test, pendant un combat */
+  cheat: ((what: 'fever' | 'heal' | 'weaken') => void) | null
+} = { stage: null, screen: null, wipe: null, cheat: null }

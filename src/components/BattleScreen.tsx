@@ -19,7 +19,7 @@ export function BattleScreen({ banner, cut, face, speed, onCut }: {
   cut: CutIn | null
   face?: string
   speed: number
-  onCut: (key: string) => void
+  onCut: (key: string, title?: string, quote?: string) => void
 }) {
   const flash = useRef<HTMLDivElement>(null)
   const invert = useRef<HTMLDivElement>(null)
@@ -30,7 +30,7 @@ export function BattleScreen({ banner, cut, face, speed, onCut }: {
     const still = calm()
     battleBus.screen = (fx: ScreenFx) => {
       if (fx.type === 'bars') setBars(fx.on)
-      else if (fx.type === 'cutin') { battleSound.slam(); onCut(fx.key) }
+      else if (fx.type === 'cutin') { battleSound.slam(); onCut(fx.key, fx.title, fx.quote) }
       else if (still) return
       else if (fx.type === 'flash') flash.current?.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' })
       else if (fx.type === 'invert') invert.current?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.99 }, { opacity: 0 }], { duration: 110 })

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createOtterScene } from '../scene/otterScene'
 import { battleBus } from '../game/battleBus'
-import { useGame } from '../game/store'
+import { justLeftBattle, useGame } from '../game/store'
 import { hideBoot } from '../boot'
 import { LogoMark } from './Boil'
 import { gameBus } from './casinoBus'
@@ -20,7 +20,11 @@ export function SceneView() {
       onReady: hideBoot,
       // clic sur le casino, puis sur une de ses tables : la scène zoome, le panneau s'ouvre
       // l'arène ouvre un combat (vagues d'ennemis)
-      onVenue: v => (v === 'arene' ? useGame.getState().openBattle('arena') : useGame.setState({ venue: v })),
+      onVenue: v => {
+        if (justLeftBattle()) return
+        if (v === 'arene') useGame.getState().openBattle('arena')
+        else useGame.setState({ venue: v })
+      },
     }) } catch (err) {
       console.warn('[scène] la 3D ne démarre pas, version dessinée à la place', err)
       hideBoot()

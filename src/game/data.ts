@@ -203,8 +203,8 @@ export const STORY: Chapter[] = [
     text: 'On raconte qu’elle a vu trois marées. Les castors l’appellent « madame ». Elle n’a toujours rien demandé à personne.' },
   { id: 'arcenciel', title: 'L’arc-en-ciel', test: s => owns(s, 'arcenciel'),
     text: 'Un arc-en-ciel gris s’est posé sur la flaque. Le bébé a essayé de l’attraper. Il a presque réussi.' },
-  { id: 'goelands', title: 'Les goélands', test: s => s.galets >= 1e9 || !!s.finished,
-    text: 'Un milliard de galets. La nouvelle a fait le tour de la côte. Le Grand Goéland est arrivé avec ses mouettes : il veut tout. Les loutres se mettent en ligne dans l’arène.' },
+  { id: 'goelands', title: 'Le Grand Percepteur', test: s => s.galets >= 1e9 || !!s.finished,
+    text: 'Un milliard de galets. Cela n’est pas passé inaperçu. Un héron très grand est arrivé, en costume, avec un tampon. Il dit que la flaque n’a jamais rien déclaré. Les loutres se mettent en ligne dans l’arène.' },
   { id: 'milliard', title: 'Le milliard', test: s => !!s.finished,
-    text: 'Le Grand Goéland est reparti, bredouille et un peu décoiffé. La loutre a recompté son milliard de galets, deux fois, puis elle s’est endormie au milieu. Fin. Elle flotte encore, si vous voulez.' },
+    text: 'Le Grand Percepteur est reparti sans sa veste, et le dossier a été classé. La loutre a recompté son milliard de galets, deux fois, puis elle s’est endormie au milieu. Fin. Elle flotte encore, si vous voulez.' },
 ]

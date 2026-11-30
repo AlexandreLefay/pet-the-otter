@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, UPGRADES, type Upgrade } from './data'
+import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, SWEET_LINES, UPGRADES, type Upgrade } from './data'
 import { fmt } from './format'
 import { sound } from './sound'
 import { isFrozen } from './trial'
@@ -613,7 +613,10 @@ export function startGameLoops() {
   }, 2000)
   const idle = setInterval(() => {
     const s = useGame.getState()
-    if (!s.toast && s.caresses > 0 && Math.random() < 0.35) s.notify(IDLE_LINES[(Math.random() * IDLE_LINES.length) | 0])
+    if (!s.toast && s.caresses > 0 && Math.random() < 0.35) {
+      const lines = s.owned.sucree && Math.random() < 0.25 ? SWEET_LINES : IDLE_LINES
+      s.notify(lines[(Math.random() * lines.length) | 0])
+    }
   }, 20000)
   // toutes les 70 s environ : un quiz vrai / faux, ou un nouveau fait pour le carnet
   const learn = setInterval(() => {

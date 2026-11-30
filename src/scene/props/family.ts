@@ -1,14 +1,25 @@
 import { LOW_POWER } from '../quality'
 import * as THREE from 'three'
-import { INK } from '../kit'
+import { INK, seeded } from '../kit'
 import { lookFor, type OtterRig, type Pup } from '../otter'
 import type { PropDef } from './types'
 
 // ——— La famille et les amies : la bande qui flotte en radeau (la première tient la patte de
-// la mère), le cousin à chapeau, le jumeau du bébé, la grand-mère et la sainte loutre.
+// la mère), le cousin à chapeau, le jumeau du bébé, la grand-mère, la loutre sucrée
+// (beau gosse, sur sa bouée donut) et la sainte loutre.
 
 const UP = new THREE.Vector3(0, 1, 0)
 const wp = new THREE.Vector3(), wq = new THREE.Vector3()
+/** une étincelle à quatre branches */
+const shineGeo = new THREE.ShapeGeometry((() => {
+  const s = new THREE.Shape()
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, d = i % 2 ? 0.045 : 0.2
+    if (i) s.lineTo(Math.cos(a) * d, Math.sin(a) * d)
+    else s.moveTo(d, 0)
+  }
+  return s
+})())
 const linkGeo = new THREE.CapsuleGeometry(0.05, 1, 4, 10)
 
 export const FAMILY: Record<string, PropDef> = {
@@ -105,6 +116,75 @@ export const FAMILY: Record<string, PropDef> = {
       pr.obj.rotation.set(Math.sin(t / 1400) * 0.08, 2.4 + Math.sin(t / 5000) * 0.3, 0)
       pr.obj.updateMatrixWorld(true)
       gaze((pr.obj.userData.rig as OtterRig).head)
+    },
+  },
+
+  sucree: {
+    cap: 1,
+    build({ kit: { add, black, tone }, otters, scene, state }) {
+      // la loutre sucrée : clin d'œil, mèche, lunettes sur le front, chaîne, et un donut pour bouée
+      const root = new THREE.Group()
+      const o = otters.makeOtter(88, { fur: 0x6f6a63, pale: 0xe9e2d5, paw: 0x504c46, eyes: 'wink', extra: 'none', ear: 0.9, size: 1, feet: 0.6 })
+      root.add(o.root)
+      o.root.position.set(0, 0.32, 0)
+      o.root.rotation.z = 0.2
+      const r = seeded(17)
+      const dough = tone(0xa39e95), icing = tone(0xfdfbf6)
+      const ring = new THREE.Group()
+      ring.position.y = 0.2
+      add(new THREE.TorusGeometry(0.95, 0.25, 18, 48), dough, ring, [0, 0, 0], [Math.PI / 2, 0, 0])
+      // le glaçage dégouline, les vermicelles par-dessus
+      const top = new THREE.TorusGeometry(0.95, 0.262, 14, 72)
+      const p = top.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const a = Math.atan2(p.getY(i), p.getX(i)), drip = 0.02 + 0.06 * Math.sin(a * 9) + 0.03 * Math.sin(a * 14 + 1)
+        if (p.getZ(i) < drip) { p.setZ(i, drip); p.setXY(i, Math.cos(a) * 0.95 + (p.getX(i) - Math.cos(a) * 0.95) * 0.95, Math.sin(a) * 0.95 + (p.getY(i) - Math.sin(a) * 0.95) * 0.95) }
+      }
+      top.computeVertexNormals()
+      add(top, icing, ring, [0, 0, 0], [-Math.PI / 2, 0, 0], null, false)
+      const grain = new THREE.CapsuleGeometry(0.022, 0.07, 3, 6)
+      for (let i = 0; i < 46; i++) {
+        const a = r() * Math.PI * 2, t = 0.35 + r() * 2.4, d = 0.95 + Math.cos(t) * 0.265
+        add(grain, r() < 0.5 ? black : tone(0x8f8a83), ring, [Math.cos(a) * d, Math.sin(t) * 0.265, Math.sin(a) * d], [Math.PI / 2, r() * 3, r() * 3], null, false)
+      }
+      root.add(ring)
+      // la mèche, plaquée en arrière
+      ;[-0.1, -0.03, 0.05, 0.12].forEach((x, k) => add(new THREE.ConeGeometry(0.07, 0.3, 10), tone(0x3a3935), o.head, [x, 0.33 + (k % 2) * 0.02, 0.1 - k * 0.02], [-0.95, 0, -0.25 + x], [1, 1, 0.7]))
+      // les lunettes de soleil, remontées sur le front
+      ;[-1, 1].forEach(sd => add(new THREE.SphereGeometry(0.1, 18, 12), black, o.head, [sd * 0.13, 0.21, 0.23], [-0.5, 0, 0], [1.15, 0.85, 0.35], false))
+      add(new THREE.BoxGeometry(0.1, 0.02, 0.02), black, o.head, [0, 0.22, 0.26], null, null, false)
+      // la chaîne, et son sucre en pendentif
+      add(new THREE.TorusGeometry(0.27, 0.022, 6, 32), tone(0xf3f0ea), o.body, [0.8, 0.3, 0], [0, Math.PI / 2, 0.3])
+      add(new THREE.BoxGeometry(0.13, 0.13, 0.13), tone(0xffffff), o.body, [0.5, 0.5, 0], [0.4, 0.5, 0.2])
+      // des étincelles de charme
+      const shines = Array.from({ length: 4 }, () => {
+        const s = new THREE.Mesh(shineGeo, new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide }))
+        root.add(s)
+        return s
+      })
+      root.scale.setScalar(0.9)
+      root.userData.rig = o
+      root.userData.hit = o.root.userData.hit
+      root.userData.shines = shines
+      root.position.set(2.3 * state.G, 0, 0.1 * state.G)
+      return { obj: root, parent: scene, water: true }
+    },
+    animate({ state: { G }, gaze }, pr, t) {
+      // elle se laisse dériver, en prenant la pose
+      pr.obj.position.set(2.3 * G + Math.sin(t / 6400) * 0.25, Math.sin(t / 950) * 0.035, 0.1 * G + Math.cos(t / 7300) * 0.2)
+      pr.obj.rotation.set(Math.sin(t / 1500) * 0.05, 2.6 + Math.sin(t / 5600) * 0.35, 0)
+      pr.obj.updateMatrixWorld(true)
+      const rig = pr.obj.userData.rig as OtterRig
+      gaze(rig.head)
+      // de temps en temps, un petit coup de tête pour la mèche
+      const k = (t % 5200) / 620
+      if (k < 1) rig.head.rotateZ(Math.sin(k * Math.PI) * 0.35)
+      ;(pr.obj.userData.shines as THREE.Mesh[]).forEach((s, i) => {
+        const q = (t / 1700 + i * 0.25) % 1, a = i * 2.1 + Math.floor(t / 1700 + i * 0.25) * 1.3
+        s.position.set(0.6 + Math.cos(a) * 0.75, 0.75 + (i % 2) * 0.35 + q * 0.2, Math.sin(a) * 0.75)
+        s.scale.setScalar(Math.max(0.001, Math.sin(q * Math.PI)))
+        s.rotation.set(0, Math.PI / 4 - pr.obj.rotation.y, q * 1.2)
+      })
     },
   },
 

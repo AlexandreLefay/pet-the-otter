@@ -26,7 +26,7 @@ export function createBand() {
   const off = new THREE.Vector3()
 
   /** Fait dériver la bande autour de la mère (mère en `mom`, cap `heading`, mare de taille G). */
-  const update = (band: Prop[], mom: THREE.Object3D, heading: number, G: number, t: number, dt: number) => {
+  const update = (band: Prop[], mom: THREE.Object3D, heading: number, G: number, t: number, dt: number, buoys: Prop[] = []) => {
     if (!band.length) return
     const rx = 3.0 * G, rz = 2.2 * G
     // les points de ralliement des groupes se promènent autour de la mère
@@ -71,6 +71,8 @@ export function createBand() {
         if (d < minD) { ax += (dx / d) * (minD - d) * 4; az += (dz / d) * (minD - d) * 4 }
       }
       push(mom.position.x, mom.position.z, g < 0 ? 0.9 : 1.15)
+      // la bouée de la loutre sucrée : on admire, à distance
+      buoys.forEach(o => push(o.obj.position.x, o.obj.position.z, 1.6))
       band.forEach((o, j) => { if (j !== i) { const so = swims.get(o.obj); if (so) push(so.x, so.z, groupOf(j) === g ? 1.0 : 1.3) } })
       s.vx = (s.vx + ax * dt) * (1 - Math.min(0.9, dt * 1.6))
       s.vz = (s.vz + az * dt) * (1 - Math.min(0.9, dt * 1.6))

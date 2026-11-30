@@ -18,7 +18,7 @@ const ALL: Record<string, PropDef> = { ...WEARABLES, ...DECOR, ...FAMILY, ...CAS
  * la rivière avant les bateaux (ils la descendent).
  */
 const ORDER = ['rocher', 'nenuphar', 'galet', 'amie', 'plume', 'riviere', 'noeud', 'lunettes', 'cousin', 'echarpe', 'couronne', 'collier',
-  'bateau', 'parasol', 'cascade', 'avion', 'casino', 'blackjack', 'roulette', 'chohan', 'phare', 'jumeau', 'grandmere', 'sainte',
+  'bateau', 'parasol', 'cascade', 'avion', 'casino', 'blackjack', 'roulette', 'chohan', 'phare', 'jumeau', 'grandmere', 'sucree', 'sainte',
   'berceuse', 'cape', 'monocle', 'moulin', 'arcenciel', 'voisins', 'arene']
 
 /** Nombre affiché au plus pour chaque achat. */

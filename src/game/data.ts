@@ -70,6 +70,7 @@ export const UPGRADES: Upgrade[] = [
   { id: 'cousin', category: 'famille', name: 'Le cousin', desc: 'personne ne l’a invité · rejoint l’équipe · +250 /s', base: 60000, auto: 250, max: 1 },
   { id: 'jumeau', category: 'famille', name: 'Un deuxième bébé', desc: 'il dort à côté du premier · +250 /s', base: 80000, auto: 250, max: 1, requires: 'bebe', firstBuy: 'Un deuxième bébé ! La mère a deux pattes, c’est pile ce qu’il faut.' },
   { id: 'grandmere', category: 'famille', name: 'La grand-mère', desc: 'elle raconte des histoires · rejoint l’équipe · +900 /s', base: 300000, auto: 900, max: 1 },
+  { id: 'sucree', category: 'famille', name: 'La loutre sucrée', desc: 'moitié mer, moitié rivière, 100 % beau gosse · +1 900 /s', base: 700000, auto: 1900, max: 1, firstBuy: 'La loutre sucrée est arrivée. Moitié loutre de mer, moitié loutre de rivière, entièrement beau gosse. Trois amies sont tombées à l’eau. Elles y étaient déjà.' },
   { id: 'sainte', category: 'famille', name: 'La sainte loutre', desc: 'elle bénit la flaque · rejoint l’équipe · +3 800 /s', base: 1.5e6, auto: 3800, max: 1, firstBuy: 'La sainte loutre est arrivée, mitre en tête. Elle a béni le rocher. Il n’a rien dit.' },
   { id: 'voisins', category: 'famille', name: 'Les voisins', desc: 'ils ont leur propre flaque, juste à côté · +20 000 /s', base: 6e7, auto: 20000, minMarees: 2 },
   { id: 'colonie', category: 'famille', name: 'Toute une colonie', desc: 'on ne compte plus · +90 000 /s', base: 4e8, auto: 90000, minMarees: 3 },
@@ -118,6 +119,16 @@ export const ACHIEVEMENTS: Achievement[] = [
 ]
 
 /** Phrases qui tombent au hasard, de temps en temps. */
+/** Quand la loutre sucrée est là. */
+export const SWEET_LINES = [
+  'La loutre sucrée s’est recoiffée. Une amie a lâché son oursin.',
+  'La loutre sucrée a fait un clin d’œil au rocher. Le rocher y pense encore.',
+  'On a demandé à la loutre sucrée d’où venait ce charme. « Un peu de mer, un peu de rivière, beaucoup de donut. »',
+  'La loutre sucrée refuse la pluie. Elle a peur de fondre. Nous aussi.',
+  'La grand-mère a nettoyé ses lunettes trois fois. La loutre sucrée passait.',
+  'La loutre sucrée a croisé son reflet. Elle s’est excusée, ils se sont plu.',
+]
+
 export const IDLE_LINES = [
   'La loutre a cligné des yeux. C’est sans doute un signe.',
   'Un galet a été promu chef de service.',

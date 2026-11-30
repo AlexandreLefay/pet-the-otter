@@ -220,7 +220,7 @@ export function Stats() {
   // on ne lit que ce qui est affiché : pas de nouveau rendu à chaque tick pour le reste
   const s = useGame(useShallow(x => ({ owned: x.owned, caresses: x.caresses, totalGalets: x.totalGalets, marees: x.marees, blessings: x.blessings, skills: x.skills, unlocked: x.unlocked, chapters: x.chapters, facts: x.facts, stats: x.stats })))
   const st = s.stats
-  const otters = 1 + (s.owned.bebe || 0) + (s.owned.jumeau || 0) + (s.owned.amie || 0) + (s.owned.cousin || 0) + (s.owned.grandmere || 0) + 3 * (s.owned.voisins || 0)
+  const otters = 1 + (s.owned.bebe || 0) + (s.owned.jumeau || 0) + (s.owned.amie || 0) + (s.owned.cousin || 0) + (s.owned.grandmere || 0) + (s.owned.sucree || 0) + (s.owned.sainte || 0) + 3 * (s.owned.voisins || 0)
   const items = Object.values(s.owned).reduce((a, b) => a + b, 0)
   const rows: [string, string][] = [
     ['caresses', fmt(s.caresses)],

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGame, BUY_AMOUNTS, bulk, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES, type Category } from '../game/data'
@@ -42,9 +43,12 @@ export function Tabs({ active, onChange }: { active: TabId; onChange: (t: TabId)
 
 /** Toute la boutique sur un seul écran, rangée par sections. */
 export function Shop() {
+  const panel = useRef<HTMLDivElement>(null)
   return (
-    <div className="panel panel--shop">
-      <BuyAmountPicker />
+    <>
+    {/* hors de la liste : il ne défile pas */}
+    <BuyAmountPicker />
+    <div ref={panel} className="panel panel--shop">
       {SECTIONS.map(sec => (
         <section key={sec.id} className="shop__section">
           <h3 className="shop__title">{sec.name}</h3>
@@ -54,6 +58,35 @@ export function Shop() {
         </section>
       ))}
     </div>
+    <ScrollCue panel={panel} />
+    </>
+  )
+}
+
+/** « ↓ Décors · Famille » : ce qui se trouve plus bas dans la liste ; un clic y descend. */
+function ScrollCue({ panel }: { panel: React.RefObject<HTMLDivElement | null> }) {
+  const [label, setLabel] = useState('')
+  useEffect(() => {
+    const el = panel.current
+    if (!el) return
+    const update = () => {
+      const bottom = el.scrollTop + el.clientHeight
+      if (el.scrollHeight - bottom < 24) return setLabel('')
+      const below = [...el.querySelectorAll<HTMLElement>('.shop__title')].filter(t => t.offsetTop > bottom - 70).map(t => t.textContent)
+      setLabel(below.join(' · ') || 'la suite')
+    }
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    for (const c of el.children) ro.observe(c)
+    return () => { el.removeEventListener('scroll', update); ro.disconnect() }
+  }, [panel])
+  if (!label) return null
+  return (
+    <button className="cue" onClick={() => panel.current?.scrollBy({ top: panel.current.clientHeight * 0.75, behavior: 'smooth' })}>
+      <i>↓</i>{label}
+    </button>
   )
 }
 

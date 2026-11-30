@@ -2,7 +2,7 @@
 
 /* la scène prend tout l'écran, l'interface du jeu s'efface */
 .in-battle .scene { inset: 0; }
-.in-battle :is(.dock, .sheet, .sheet-veil, .quick, .panel, .tabs, .mood, .extras, .rotate, .hint, .menu-btn, .online, .logo, .counter, .toast, .quiz, .gain) { display: none; }
+.in-battle :is(.buyamt, .cue, .dock, .sheet, .sheet-veil, .quick, .panel, .tabs, .mood, .extras, .rotate, .hint, .menu-btn, .online, .logo, .counter, .toast, .quiz, .gain) { display: none; }
 
 .bt { position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 250ms; font-size: 12px; }
 .bt--on { opacity: 1; }

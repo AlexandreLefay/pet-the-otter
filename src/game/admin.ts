@@ -1,0 +1,159 @@
+import type { Auth } from 'firebase/auth'
+import { getFirebase } from './firebase'
+import type { Entry } from './leaderboard'
+
+// ——— L'administration du jeu (panel ouvert par ?admin, ou depuis le menu de test).
+//
+// Le mot de passe est vérifié par Firebase Authentication, jamais par le jeu : il n'est écrit ni
+// dans le code, ni dans le navigateur, et Firebase freine les essais répétés. Un seul compte, dont
+// l'adresse n'est qu'un identifiant. La base n'obéit que si ce compte est inscrit dans
+// /admins/{uid} (database.rules.json) : afficher le panel sans s'être connecté ne donnerait rien.
+// La connexion s'oublie quand l'onglet se ferme. Mise en place : docs/admin.md.
+
+export const ADMIN_EMAIL = 'admin@pettheotter.com'
+
+export interface Player extends Entry { /** dernier envoi (ms) */ t: number }
+export interface Banned { id: string; name: string; t: number }
+export interface Notice { text: string; t: number }
+export type LoginError = 'wrong' | 'slow' | 'setup' | 'denied' | 'offline'
+
+/** en développement seulement : de faux joueurs, pour dessiner le panel sans rien toucher en ligne */
+const demo = () => import.meta.env.DEV && !!(window as unknown as { __adminDemo?: boolean }).__adminDemo
+const fakes = (): Player[] => ['Loutre masquée', 'Moustache', 'Le rocher', 'Galette', 'Moustache', 'Triche-man'].map((name, i) => ({
+  id: `demo-${i}`, name, score: i === 5 ? 9e14 : 4e9 / (i * i + 1), marees: 3 - (i % 4), finished: i === 0 || i === 5, play: i === 5 ? 40 : 12000 - i * 1700, t: Date.now() - i * i * 5e6,
+}))
+
+let authing: Promise<{ lib: typeof import('firebase/auth'); auth: Auth }> | null = null
+const getAuth = () => (authing ??= (async () => {
+  const [{ database }, lib] = await Promise.all([getFirebase(), import('firebase/auth')])
+  return { lib, auth: lib.initializeAuth(database.app, { persistence: lib.browserSessionPersistence }) }
+})().catch(err => { authing = null; throw err }))
+
+const reason = (err: unknown): LoginError => {
+  const code = String((err as { code?: string })?.code ?? err)
+  if (/too-many-requests/.test(code)) return 'slow'
+  if (/configuration-not-found|operation-not-allowed|admin-restricted/.test(code)) return 'setup'
+  if (/network|timeout/.test(code)) return 'offline'
+  if (/permission/i.test(code)) return 'denied'
+  return 'wrong'
+}
+/** Ce compte est-il inscrit dans /admins ? */
+async function checkAdmin(uid: string) {
+  const { db, database } = await getFirebase()
+  return (await db.get(db.ref(database, `admins/${uid}`))).val() === true
+}
+
+/** Déjà connecté dans cet onglet ? */
+export async function adminSession() {
+  if (demo()) return false
+  try {
+    const { auth } = await getAuth()
+    await auth.authStateReady()
+    return !!auth.currentUser && await checkAdmin(auth.currentUser.uid)
+  } catch { return false }
+}
+/** Se connecte ; renvoie null si c'est bon, sinon la raison. */
+export async function adminLogin(password: string): Promise<LoginError | null> {
+  if (demo()) return password === 'demo' ? null : 'wrong'
+  try {
+    const { lib, auth } = await getAuth()
+    const { user } = await lib.signInWithEmailAndPassword(auth, ADMIN_EMAIL, password)
+    try {
+      if (await checkAdmin(user.uid)) return null
+    } catch (err) {
+      await lib.signOut(auth)
+      return reason(err)
+    }
+    await lib.signOut(auth)
+    return 'denied'
+  } catch (err) { return reason(err) }
+}
+export async function adminLogout() {
+  if (demo()) return
+  const { lib, auth } = await getAuth()
+  await lib.signOut(auth)
+}
+/** Change le mot de passe (l'ancien est redemandé). */
+export async function changePassword(old: string, next: string): Promise<LoginError | 'weak' | null> {
+  if (demo()) return null
+  if (next.length < 12) return 'weak'
+  try {
+    const { lib, auth } = await getAuth()
+    if (!auth.currentUser) return 'denied'
+    await lib.reauthenticateWithCredential(auth.currentUser, lib.EmailAuthProvider.credential(ADMIN_EMAIL, old))
+    await lib.updatePassword(auth.currentUser, next)
+    return null
+  } catch (err) {
+    return /weak-password|password-does-not-meet/.test(String((err as { code?: string })?.code)) ? 'weak' : reason(err)
+  }
+}
+
+/** Écoute un chemin de la base ; renvoie de quoi arrêter. */
+function listen(path: string, onData: (snap: import('firebase/database').DataSnapshot) => void, onError: () => void, top = 0) {
+  let off = () => {}, cancelled = false
+  getFirebase().then(({ db, database }) => {
+    if (cancelled) return
+    const ref = db.ref(database, path)
+    off = db.onValue(top ? db.query(ref, db.orderByChild('score'), db.limitToLast(top)) : ref, onData, onError)
+  }).catch(onError)
+  return () => { cancelled = true; off() }
+}
+/** Les 500 premiers joueurs, en direct. */
+export function watchPlayers(onData: (list: Player[]) => void, onError: () => void) {
+  if (demo()) { onData(fakes()); return () => {} }
+  return listen('leaderboard', snap => {
+    const list: Player[] = []
+    snap.forEach(c => { list.push({ id: c.key!, ...(c.val() as Omit<Player, 'id'>) }) })
+    onData(list.sort((a, b) => b.score - a.score))
+  }, onError, 500)
+}
+export function watchOnline(onData: (n: number) => void) {
+  if (demo()) { onData(7); return () => {} }
+  return listen('presence', snap => onData(snap.size), () => {})
+}
+export function watchBanned(onData: (list: Banned[]) => void, onError: () => void) {
+  if (demo()) { onData([{ id: 'x', name: 'Goéland', t: Date.now() - 9e7 }]); return () => {} }
+  return listen('banned', snap => {
+    const list: Banned[] = []
+    snap.forEach(c => {
+      // les anciens (retirés avec le code) n'ont pas de nom, et leur valeur ne doit pas s'afficher
+      const v = c.val() as { name?: string; t?: number } | string
+      list.push({ id: c.key!, name: (typeof v === 'object' && v.name) || '', t: (typeof v === 'object' && v.t) || 0 })
+    })
+    onData(list.sort((a, b) => b.t - a.t))
+  }, onError)
+}
+/** L'annonce affichée à tous les joueurs (null : aucune). */
+export function watchNotice(onData: (n: Notice | null) => void) {
+  return listen('config/notice', snap => {
+    const v = snap.val() as Notice | null
+    onData(v && typeof v.text === 'string' && typeof v.t === 'number' ? v : null)
+  }, () => { /* règles pas encore publiées : pas d'annonce */ })
+}
+
+// ——— actions : elles échouent si la base ne reconnaît pas l'administrateur
+
+/** Retire un joueur : il ne peut plus revenir. */
+export async function ban(p: Player) {
+  if (demo()) return
+  const { db, database } = await getFirebase()
+  await db.update(db.ref(database), { [`banned/${p.id}`]: { name: p.name, t: db.serverTimestamp() }, [`leaderboard/${p.id}`]: null })
+}
+/** Efface sa ligne sans le bannir : elle revient s'il rejoue. */
+export async function eraseLine(p: Player) {
+  if (demo()) return
+  const { db, database } = await getFirebase()
+  await db.remove(db.ref(database, `leaderboard/${p.id}`))
+}
+export async function unban(id: string) {
+  if (demo()) return
+  const { db, database } = await getFirebase()
+  await db.remove(db.ref(database, `banned/${id}`))
+}
+export async function setNotice(text: string) {
+  if (demo()) return
+  const { db, database } = await getFirebase()
+  const ref = db.ref(database, 'config/notice')
+  if (text) await db.set(ref, { text, t: db.serverTimestamp() })
+  else await db.remove(ref)
+}

@@ -32,6 +32,8 @@ clé `adminKey`, valeur : un code de ton choix (texte, par exemple une phrase un
 Ensuite : ouvre le jeu avec `?debug`, section « classement · admin », tape ce code une fois
 (il reste mémorisé dans ton navigateur) et clique « retirer » à côté d'un joueur.
 
+Plus confortable et plus sûr : le panel admin, avec un vrai mot de passe (voir `admin.md`).
+
 ## Bon à savoir
 
 - Le menu de test est public, mais sans le code la base refuse de retirer qui que ce soit.

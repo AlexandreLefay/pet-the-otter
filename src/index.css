@@ -233,6 +233,11 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .chooser__cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 14px; }
 .chooser__card { width: 190px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; }
 
+/* ——— L'annonce de l'administrateur */
+.notice { position: fixed; left: 50%; top: 16px; z-index: 90; transform: translateX(-50%); width: max-content; max-width: min(560px, calc(100vw - 24px)); display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: var(--ink); color: var(--paper); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; box-shadow: 4px 4px 0 var(--pencil); }
+.notice .btn-s { flex: none; color: var(--ink); }
+:is(.in-battle, .game--cine, .game--flying) .notice { display: none; }
+
 /* ——— Menu debug (² ou Ctrl+Maj+D, ou ?debug dans l'adresse) */
 .debug { position: absolute; left: 24px; bottom: 24px; z-index: 900; width: 340px; max-height: calc(100vh - 48px); overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: #fff; border: 2px dashed var(--ink); box-shadow: var(--shadow); font-size: 11.5px; }
 .debug__head { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-display); letter-spacing: 0.1em; }

@@ -153,6 +153,7 @@ export function DebugMenu() {
         <button className="debug__btn debug__btn--danger" onClick={() => get().reset()}>tout effacer</button>
       </div>
       <AdminBoard />
+      <div className="debug__row"><button className="debug__btn" onClick={() => { setOpen(false); window.dispatchEvent(new Event('loutre-admin')) }}>ouvrir le panel admin</button></div>
       <div className="debug__hint">² ou Ctrl+Maj+D pour fermer (téléphone : trois doigts)</div>
     </div>
   )

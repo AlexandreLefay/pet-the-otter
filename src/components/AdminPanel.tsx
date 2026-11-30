@@ -1,0 +1,246 @@
+import { useEffect, useMemo, useState } from 'react'
+import { adminLogin, adminLogout, adminSession, ban, changePassword, eraseLine, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
+import { duration, fmt } from '../game/format'
+import '../admin.css'
+
+// ——— Le panel admin, chargé seulement quand on l'ouvre (Admin.tsx). Tout est vérifié par la base :
+// sans le mot de passe, chaque action serait refusée.
+
+const ERRORS: Record<LoginError | 'weak', string> = {
+  wrong: 'Mot de passe refusé.',
+  slow: 'Trop d’essais : Firebase bloque un moment. Réessaie dans quelques minutes.',
+  setup: 'Le compte admin n’est pas encore activé dans Firebase (voir docs/admin.md).',
+  denied: 'Mot de passe juste, mais ce compte n’est pas inscrit dans /admins, ou les nouvelles règles ne sont pas publiées.',
+  offline: 'Pas de connexion.',
+  weak: 'Choisis au moins 12 caractères.',
+}
+const TABS = [['apercu', 'Aperçu'], ['joueurs', 'Classement'], ['bannis', 'Retirés'], ['annonce', 'Annonce'], ['compte', 'Mot de passe']] as const
+type Tab = (typeof TABS)[number][0]
+const DAY = 864e5
+const when = (t: number) => {
+  if (!t) return '—'
+  const m = (Date.now() - t) / 6e4
+  if (m < 2) return 'à l’instant'
+  if (m < 60) return `il y a ${Math.floor(m)} min`
+  if (m < 1440) return `il y a ${Math.floor(m / 60)} h`
+  return `il y a ${Math.floor(m / 1440)} j`
+}
+/** Ce qui mérite un coup d'œil : le jeu demande environ trois heures. */
+function doubts(p: Player, twins: Map<string, number>) {
+  const out: string[] = []
+  if (p.finished && (p.play ?? 0) < 1800) out.push('fini en moins de 30 min')
+  if (p.score > 1e12) out.push('score énorme')
+  if ((twins.get(p.name.toLowerCase()) ?? 0) > 1) out.push('pseudo en double')
+  return out
+}
+
+export default function AdminPanel({ onClose }: { onClose: () => void }) {
+  const [state, setState] = useState<'wait' | 'out' | 'in'>('wait')
+  useEffect(() => {
+    let live = true
+    void adminSession().then(ok => { if (live) setState(ok ? 'in' : 'out') })
+    return () => { live = false }
+  }, [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="admin" role="dialog" aria-modal aria-label="Administration">
+      <div className="admin__box">
+        <header className="admin__head">
+          <b>ADMIN</b>
+          <span className="admin__spacer" />
+          {state === 'in' && <button className="btn-s" onClick={() => { void adminLogout().finally(() => setState('out')) }}>se déconnecter</button>}
+          <button className="btn-s" onClick={onClose}>fermer</button>
+        </header>
+        {state === 'wait' ? <p className="admin__note">on vérifie…</p> : state === 'out' ? <Login onIn={() => setState('in')} /> : <Desk />}
+      </div>
+    </div>
+  )
+}
+
+function Login({ onIn }: { onIn: () => void }) {
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async () => {
+    if (!password || busy) return
+    setBusy(true)
+    setError('')
+    const err = await adminLogin(password)
+    setBusy(false)
+    setPassword('')
+    if (err) setError(ERRORS[err])
+    else onIn()
+  }
+  return (
+    <form className="admin__login" onSubmit={e => { e.preventDefault(); void submit() }}>
+      <label htmlFor="admin-pw">Mot de passe</label>
+      <input id="admin-pw" className="lb__input" type="password" autoComplete="current-password" autoFocus value={password} onChange={e => setPassword(e.target.value)} />
+      {error && <div className="admin__error" role="alert">{error}</div>}
+      <button className="quiz__btn" type="submit" disabled={!password || busy}>{busy ? 'on vérifie…' : 'entrer'}</button>
+    </form>
+  )
+}
+
+function Desk() {
+  const [tab, setTab] = useState<Tab>('apercu')
+  const [players, setPlayers] = useState<Player[] | null>(null)
+  const [online, setOnline] = useState<number | null>(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => watchPlayers(setPlayers, () => setMsg('Classement illisible pour le moment.')), [])
+  useEffect(() => watchOnline(setOnline), [])
+  /** lance une action et dit si la base l'a acceptée */
+  const run = (f: Promise<void>, ok: string) => {
+    setMsg('…')
+    f.then(() => setMsg(ok), () => setMsg('Refusé par la base : reconnecte-toi, ou vérifie que les règles sont publiées.'))
+  }
+  return (
+    <>
+      <nav className="admin__tabs">
+        {TABS.map(([id, label]) => <button key={id} className={'admin__tab' + (tab === id ? ' admin__tab--on' : '')} aria-pressed={tab === id} onClick={() => { setTab(id); setMsg('') }}>{label}</button>)}
+      </nav>
+      {msg && <div className="admin__msg" role="status">{msg}</div>}
+      <div className="admin__body">
+        {tab === 'apercu' && <Overview players={players} online={online} />}
+        {tab === 'joueurs' && <Players list={players} run={run} />}
+        {tab === 'bannis' && <BannedList run={run} />}
+        {tab === 'annonce' && <NoticeForm run={run} />}
+        {tab === 'compte' && <Password />}
+      </div>
+    </>
+  )
+}
+
+type Run = (f: Promise<void>, ok: string) => void
+const twinsOf = (list: Player[]) => {
+  const m = new Map<string, number>()
+  list.forEach(p => m.set(p.name.toLowerCase(), (m.get(p.name.toLowerCase()) ?? 0) + 1))
+  return m
+}
+
+function Overview({ players, online }: { players: Player[] | null; online: number | null }) {
+  const [now] = useState(() => Date.now())
+  if (!players) return <p className="admin__note">on compte les loutres…</p>
+  const twins = twinsOf(players)
+  const tiles: [string, string][] = [
+    ['en ligne', online === null ? '—' : `${online}`],
+    ['joueurs classés', fmt(players.length) + (players.length >= 500 ? '+' : '')],
+    ['actifs en 24 h', fmt(players.filter(p => now - p.t < DAY).length)],
+    ['actifs en 7 jours', fmt(players.filter(p => now - p.t < 7 * DAY).length)],
+    ['ont fini le jeu', fmt(players.filter(p => p.finished).length)],
+    ['temps de jeu cumulé', duration(players.reduce((n, p) => n + (p.play ?? 0), 0))],
+    ['à vérifier', fmt(players.filter(p => doubts(p, twins).length).length)],
+  ]
+  return (
+    <>
+      <div className="admin__tiles">{tiles.map(([k, v]) => <div key={k} className="admin__tile"><b>{v}</b><span>{k}</span></div>)}</div>
+      {online !== null && online >= 80 && <p className="admin__error">L’offre gratuite s’arrête à 100 connexions en même temps : pense à passer à l’offre Blaze.</p>}
+    </>
+  )
+}
+
+function Players({ list, run }: { list: Player[] | null; run: Run }) {
+  const [find, setFind] = useState('')
+  const [sort, setSort] = useState<'score' | 't' | 'play'>('score')
+  const [only, setOnly] = useState(false)
+  /** action en attente de confirmation */
+  const [sure, setSure] = useState('')
+  const twins = useMemo(() => twinsOf(list ?? []), [list])
+  if (!list) return <p className="admin__note">on compte les galets…</p>
+  const rows = list.map((p, i) => ({ p, rank: i + 1, odd: doubts(p, twins) }))
+    .filter(r => r.p.name.toLowerCase().includes(find.trim().toLowerCase()) && (!only || r.odd.length))
+    .sort((a, b) => (b.p[sort] ?? 0) - (a.p[sort] ?? 0))
+  const confirm = (key: string, go: () => void) => {
+    if (sure !== key) { setSure(key); return }
+    setSure('')
+    go()
+  }
+  return (
+    <>
+      <div className="admin__tools">
+        <input className="lb__input" value={find} placeholder="chercher un pseudo" aria-label="Chercher un pseudo" onChange={e => setFind(e.target.value)} />
+        {([['score', 'galets'], ['t', 'récents'], ['play', 'temps']] as const).map(([k, label]) => <button key={k} className={'btn-s' + (sort === k ? ' admin__on' : '')} aria-pressed={sort === k} onClick={() => setSort(k)}>{label}</button>)}
+        <button className={'btn-s' + (only ? ' admin__on' : '')} aria-pressed={only} onClick={() => setOnly(o => !o)}>à vérifier</button>
+      </div>
+      <ul className="admin__list">
+        {rows.map(({ p, rank, odd }) => (
+          <li key={p.id} className="admin__row">
+            <span className="admin__rank">{rank}</span>
+            <span className="admin__who">
+              <b>{p.name}{p.finished && ' ✦'}</b>
+              <small>{fmt(p.score)} galets · {p.marees} marées · {p.play === undefined ? 'temps inconnu' : duration(p.play)} · {when(p.t)}</small>
+              {odd.length > 0 && <small className="admin__odd">! {odd.join(', ')}</small>}
+            </span>
+            <span className="admin__acts">
+              <button className="btn-s" onClick={() => confirm('e' + p.id, () => run(eraseLine(p), `Ligne de ${p.name} effacée (elle revient s’il rejoue).`))}>{sure === 'e' + p.id ? 'sûr ?' : 'effacer'}</button>
+              <button className="btn-s" onClick={() => confirm('b' + p.id, () => run(ban(p), `${p.name} est retiré et ne peut plus revenir.`))}>{sure === 'b' + p.id ? 'sûr ?' : 'retirer'}</button>
+            </span>
+          </li>
+        ))}
+        {!rows.length && <li className="admin__note">personne</li>}
+      </ul>
+    </>
+  )
+}
+
+function BannedList({ run }: { run: Run }) {
+  const [list, setList] = useState<Banned[] | null>(null)
+  const [denied, setDenied] = useState(false)
+  useEffect(() => watchBanned(setList, () => setDenied(true)), [])
+  if (denied) return <p className="admin__note">La base refuse de montrer cette liste.</p>
+  if (!list) return <p className="admin__note">un instant…</p>
+  if (!list.length) return <p className="admin__note">Personne n’a été retiré.</p>
+  return (
+    <ul className="admin__list">
+      {list.map(b => (
+        <li key={b.id} className="admin__row">
+          <span className="admin__who"><b>{b.name || 'sans nom'}</b><small>{b.t ? when(b.t) : 'retiré avec l’ancien code'} · {b.id.slice(0, 8)}</small></span>
+          <span className="admin__acts"><button className="btn-s" onClick={() => run(unban(b.id), 'Il peut de nouveau apparaître au classement.')}>réintégrer</button></span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function NoticeForm({ run }: { run: Run }) {
+  const [now, setNow] = useState<Notice | null>(null)
+  const [text, setText] = useState('')
+  useEffect(() => watchNotice(setNow), [])
+  return (
+    <form className="admin__form" onSubmit={e => { e.preventDefault(); run(setNotice(text.trim()), 'Annonce publiée.'); setText('') }}>
+      <p className="admin__note">Un message affiché à tous les joueurs, une fois chacun, qu’ils peuvent fermer.</p>
+      {now && <div className="admin__now">{now.text}<small>publiée {when(now.t)}</small></div>}
+      <textarea className="save-menu__code admin__text" rows={3} maxLength={200} value={text} placeholder="ex. La flaque a été nettoyée : nouvelle mise à jour." aria-label="Annonce" onChange={e => setText(e.target.value)} />
+      <div className="admin__tools">
+        <button className="quiz__btn" type="submit" disabled={!text.trim()}>publier</button>
+        {now && <button className="btn-s" type="button" onClick={() => run(setNotice(''), 'Annonce retirée.')}>retirer l’annonce</button>}
+        <span className="admin__note">{text.length} / 200</span>
+      </div>
+    </form>
+  )
+}
+
+function Password() {
+  const [old, setOld] = useState('')
+  const [next, setNext] = useState('')
+  const [msg, setMsg] = useState('')
+  const submit = async () => {
+    setMsg('…')
+    const err = await changePassword(old, next)
+    setMsg(err ? ERRORS[err] : 'Mot de passe changé.')
+    if (!err) { setOld(''); setNext('') }
+  }
+  return (
+    <form className="admin__login" onSubmit={e => { e.preventDefault(); void submit() }}>
+      <label htmlFor="admin-old">Mot de passe actuel</label>
+      <input id="admin-old" className="lb__input" type="password" autoComplete="current-password" value={old} onChange={e => setOld(e.target.value)} />
+      <label htmlFor="admin-new">Nouveau (12 caractères au moins)</label>
+      <input id="admin-new" className="lb__input" type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} />
+      {msg && <div className="admin__error" role="status">{msg}</div>}
+      <button className="quiz__btn" type="submit" disabled={!old || !next}>changer</button>
+    </form>
+  )
+}

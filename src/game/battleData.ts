@@ -180,7 +180,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
   },
   // ——— le dernier : il vient réclamer le milliard
   percepteur: {
-    id: 'percepteur', name: 'Le Grand Percepteur', model: 'heron', hp: 2500, atk: 29, def: 12, spd: 11, guard: 6, weak: ['galet', 'eau'], boss: true,
+    id: 'percepteur', name: 'Le Grand Percepteur', model: 'heron', hp: 1300, atk: 26, def: 12, spd: 11, guard: 4, weak: ['galet', 'eau'], boss: true,
     moves: [
       { id: 'tampon', name: 'coup de tampon', power: 1.25, target: 'one', weight: 2 },
       { id: 'demeure', name: 'mise en demeure', power: 0.85, target: 'one', buff: 'faiblesse' },
@@ -188,7 +188,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     ],
     phases: [
       {
-        at: 0.66, name: 'Contrôle approfondi', quote: 'Je vais devoir appeler mes collègues.', weak: ['patte', 'chant'], guard: 7, rage: 1.1, calls: ['mouette', 'mouette'],
+        at: 0.66, name: 'Contrôle approfondi', quote: 'Je vais devoir appeler mes collègues.', weak: ['patte', 'chant'], guard: 5, rage: 1.1, calls: ['mouette', 'mouette'],
         moves: [
           { id: 'tampon', name: 'coup de tampon', power: 1.3, target: 'one' },
           { id: 'penalite', name: 'pénalités de retard', power: 0.65, target: 'all' },
@@ -196,7 +196,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
         ],
       },
       {
-        at: 0.33, name: 'Redressement', quote: 'J’enlève la veste. Ça devient personnel.', weak: ['eau', 'chant'], guard: 8, rage: 1.12, double: true,
+        at: 0.33, name: 'Redressement', quote: 'J’enlève la veste. Ça devient personnel.', weak: ['eau', 'chant'], guard: 6, rage: 1.12, double: true,
         moves: [
           { id: 'tampon', name: 'double tampon', power: 1.5, target: 'one' },
           { id: 'penalite', name: 'majoration de 40 %', power: 0.75, target: 'all', buff: 'faiblesse' },

@@ -49,10 +49,10 @@ export const imprintTexture = () => painted(512, 320, x => {
   ;[[-138, 1], [-98, -1]].forEach(([cx, sd]) => { x.beginPath(); x.moveTo(cx - 15 * sd, -8); x.quadraticCurveTo(cx + 4 * sd, -6, cx + 13 * sd, 12); x.quadraticCurveTo(cx - 8 * sd, 10, cx - 15 * sd, -8); x.fill() })
   x.beginPath(); x.ellipse(-118, 28, 12, 8, 0, 0, Math.PI * 2); x.fill()
   x.globalCompositeOperation = 'source-over'
-  x.font = '700 96px "Space Mono", monospace'
+  x.font = '700 84px "Space Mono", monospace'
   x.textAlign = 'center'
   x.textBaseline = 'middle'
-  x.fillText('SAISI', 66, 8)
+  x.fillText('SAISI', 64, 8)
 }, true)
 
 export function makeHeron(kit: Kit): Actor {

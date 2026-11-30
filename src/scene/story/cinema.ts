@@ -6,6 +6,7 @@ import type { Otters } from '../otter'
 import type { Script } from '../script'
 import { intro } from './intro'
 import { outro } from './outro'
+import { prelude } from './prelude'
 import { createPages, type Panel } from './pages'
 
 // ——— Les animations d'histoire : l'arrivée et la fin. Elles ont leur propre monde, construit à la
@@ -173,7 +174,7 @@ export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRend
         cineUi.set({ bubbles: id === undefined ? [] : cineUi.get().bubbles.filter(b => b.id !== id) })
       },
     }
-    script = (kind === 'intro' ? intro : outro)(stage)
+    script = { intro, boss: prelude, outro }[kind](stage)
   }
   return {
     play,

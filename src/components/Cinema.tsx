@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { cineUi } from '../game/cineBus'
+import { cineUi, type CineKind } from '../game/cineBus'
 import { fmt } from '../game/format'
 import { useGame } from '../game/store'
 import { LogoMark } from './Boil'
@@ -15,7 +15,7 @@ export function Cinema() {
   return <CineOverlay key={kind} kind={kind} />
 }
 
-function CineOverlay({ kind }: { kind: 'intro' | 'outro' }) {
+function CineOverlay({ kind }: { kind: CineKind }) {
   const ui = useSyncExternalStore(cineUi.subscribe, cineUi.get)
   const skip = () => window.dispatchEvent(new Event('loutre-passer'))
   // le bouton n'arrive qu'après un instant : on ne passe pas par accident
@@ -27,7 +27,7 @@ function CineOverlay({ kind }: { kind: 'intro' | 'outro' }) {
     return () => { window.clearTimeout(id); window.removeEventListener('keydown', onKey) }
   }, [])
   return (
-    <div className={'cine' + (ui.dark ? ' cine--dark' : '')} role="dialog" aria-label={kind === 'intro' ? 'Animation d’arrivée' : 'Animation de fin'}>
+    <div className={'cine' + (ui.dark ? ' cine--dark' : '')} role="dialog" aria-label={{ intro: 'Animation d’arrivée', boss: 'L’arrivée du Percepteur', outro: 'Animation de fin' }[kind]}>
       {ui.tone && <div className="cine__tone" />}
       {ui.lines && <div className="cine__lines"><i /></div>}
       <Bubbles list={ui.bubbles} />

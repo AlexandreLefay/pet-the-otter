@@ -221,7 +221,7 @@ export const STORY_PARTS: StoryPart[] = [
   ] },
   { title: 'Le milliard', pages: [
     { id: 'goelands', title: 'Le Grand Percepteur', test: s => s.galets >= 1e9 || !!s.finished,
-      text: 'Un milliard de galets. Cela n’est pas passé inaperçu. Un héron très grand est arrivé, en costume, avec un tampon. Il vient tout saisir, au nom de quelqu’un qu’il ne nomme pas. L’équipe se met en ligne dans l’arène.' },
+      text: 'Un milliard de galets. Cela n’est pas passé inaperçu. Un héron très grand est arrivé, en costume, avec un tampon. Il vient tout saisir, pour que personne ne monte. « Ordre d’en haut », dit-il, sans nommer personne. L’équipe se met en ligne dans l’arène.' },
     { id: 'milliard', title: 'Le départ', test: s => !!s.finished,
       text: 'Le Grand Percepteur est reparti sans sa veste. « Ils ne sont pas pour moi », a-t-il dit, en montrant le ciel. Le phare, le moulin, les parasols et le toit du casino sont devenus une fusée. Toute la famille s’est tenu la patte, et cette fois personne n’a lâché. Quelqu’un attend, plus haut.' },
   ] },

@@ -3,7 +3,7 @@ import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, UPGRADES, type Upg
 import { fmt } from './format'
 import { sound } from './sound'
 import { isFrozen } from './trial'
-import { calmMotion, introSeen, markIntro, type CineKind } from './cineBus'
+import { bossMet, calmMotion, introSeen, markBoss, markIntro, type CineKind } from './cineBus'
 import { RECRUITS } from './recruits'
 import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
 import { FACTS } from './facts'
@@ -113,6 +113,10 @@ interface GameState extends SavedState {
   /** loutres qui viennent de rejoindre l'équipe (bannières à montrer, non sauvegardé) */
   joined: { id: string; back: boolean; n: number }[]
   dismissJoined: () => void
+  /** le combat final commence après l'animation */
+  fightAfter: boolean
+  /** accepte le combat final : le Percepteur arrive (la première fois), puis l'arène s'ouvre */
+  faceBoss: () => void
   playCine: (kind: CineKind) => void
   endCine: () => void
   /** le tiroir du bas est ouvert (mobile, non sauvegardé) */
@@ -329,10 +333,18 @@ export const useGame = create<GameState>((set, get) => ({
   endCine: () => {
     const s = get()
     if (s.cine === 'intro') markIntro()
+    if (s.cine === 'boss') markBoss()
+    const fight = s.cine === 'boss' && s.fightAfter
     // après la fin, l'écran de fin (une seule fois par partie finie)
-    set({ cine: null, ending: s.ending || (s.cine === 'outro' && s.endAfter), endAfter: false })
+    set({ cine: null, ending: s.ending || (s.cine === 'outro' && s.endAfter), endAfter: false, fightAfter: false })
+    if (fight) get().openBattle('finale')
   },
   endAfter: false,
+  fightAfter: false,
+  faceBoss: () => {
+    if (bossMet() || calmMotion()) { get().openBattle('finale'); return }
+    set({ cine: 'boss', fightAfter: true, sheet: false, quiz: null, bossCall: 'later' })
+  },
   joined: [],
   dismissJoined: () => set(s => ({ joined: s.joined.slice(1) })),
   sheet: false,

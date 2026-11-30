@@ -1,6 +1,7 @@
 // ——— Le lien entre les animations d'histoire (la scène) et ce qui s'écrit par-dessus (React).
 
-export type CineKind = 'intro' | 'outro'
+/** l'arrivée, le Percepteur (avant le combat final), la fin */
+export type CineKind = 'intro' | 'boss' | 'outro'
 /** Ce qui est affiché par-dessus l'animation. */
 export interface CineUi {
   /** bulles, récitatifs et onomatopées à l'écran */
@@ -44,4 +45,8 @@ const SEEN = 'loutre-arrivee'
 /** L'arrivée a déjà été vue (ou passée) dans ce navigateur. */
 export const introSeen = () => { try { return localStorage.getItem(SEEN) === '1' } catch { return true } }
 export const markIntro = () => { try { localStorage.setItem(SEEN, '1') } catch { /* navigation privée */ } }
+const MET = 'loutre-percepteur'
+/** On a déjà vu le Percepteur arriver : au combat suivant, on va droit au but. */
+export const bossMet = () => { try { return localStorage.getItem(MET) === '1' } catch { return false } }
+export const markBoss = () => { try { localStorage.setItem(MET, '1') } catch { /* navigation privée */ } }
 export const calmMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches

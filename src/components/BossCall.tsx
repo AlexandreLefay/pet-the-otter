@@ -4,9 +4,9 @@ import { useGame } from '../game/store'
 export function BossCall() {
   const call = useGame(s => s.bossCall)
   const battle = useGame(s => s.battle)
-  const hidden = useGame(s => s.venue !== 'none' || s.tiding || s.ending || !!s.pending)
+  const hidden = useGame(s => !!s.cine || s.venue !== 'none' || s.tiding || s.ending || !!s.pending)
   if (call === 'none' || battle || hidden) return null
-  const go = () => useGame.getState().openBattle('finale')
+  const go = () => useGame.getState().faceBoss()
   const later = () => useGame.setState({ bossCall: 'later' })
   if (call === 'later') return <button className="tide__btn boss-btn" onClick={go}>affronter le Grand Percepteur</button>
   return (

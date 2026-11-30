@@ -435,6 +435,12 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .welcome__go { flex: none; padding: 12px; font-size: 15px; }
 .welcome__go:disabled { color: var(--disabled); border-color: var(--pencil); box-shadow: none; cursor: default; }
 .welcome__later { align-self: center; padding: 6px 10px; font-size: 12px; color: var(--graphite); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; }
+.welcome__resume { align-self: center; }
+/* garder une copie de sa partie */
+.backup__code { font-size: 12px; line-height: 1.4; }
+.backup__done { font-size: 13px; font-weight: 500; }
+.backup__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.backup__note { padding-top: 10px; border-top: 1px dashed var(--pencil); font-size: 11.5px; line-height: 1.45; color: var(--graphite); text-wrap: pretty; }
 .in-battle :is(.mini, .rank-chip, .welcome), .game--flying :is(.mini, .rank-chip) { display: none; }
 
 /* ——— Mobile : la scène prend tout l'écran. En haut, les galets ; en bas, sous le pouce, une barre de
@@ -471,6 +477,9 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .welcome__card { padding: 22px 20px 16px; }
   .welcome__go { min-height: 50px; }
   .welcome__later { min-height: 42px; }
+  .backup .welcome__card { gap: 10px; }
+  .backup__row { gap: 4px 10px; }
+  .backup__row .welcome__later { padding: 6px 4px; }
   .rotate { right: 10px; top: auto; bottom: calc(var(--dock) + 92px); flex-direction: column; }
   .rotate__btn { width: 42px; height: 42px; font-size: 19px; box-shadow: 2px 2px 0 var(--ink); }
   .gain { font-size: 20px; }

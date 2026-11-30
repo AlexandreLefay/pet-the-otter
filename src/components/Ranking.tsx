@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fmt } from '../game/format'
 import { cleanName, setPseudo } from '../game/leaderboard'
-import { useGame } from '../game/store'
+import { importSave, useGame } from '../game/store'
 import { usePseudo, useRanking, useTop } from './useTop'
 import { sendScore } from './useLeaderboardSync'
 
@@ -48,7 +48,28 @@ function WelcomeCard({ onLater }: { onLater: () => void }) {
     sendScore()
     useGame.getState().notify(`Bienvenue, ${clean}. La loutre a noté ton nom sur un galet.`)
   }
+  // déjà joué ailleurs : reprendre avec son code de sauvegarde
+  const [resume, setResume] = useState(false)
+  const [code, setCode] = useState('')
+  const load = () => {
+    if (!importSave(code)) { setError('Ce code ne ressemble pas à une sauvegarde.'); return }
+    sendScore()
+    useGame.getState().notify('Partie retrouvée. La loutre fait comme si elle t’attendait.')
+    onLater()
+  }
   const best = list?.[0]
+  if (resume) return (
+    <div className="welcome" role="dialog" aria-modal aria-label="Reprendre une partie">
+      <form className="welcome__card" onSubmit={e => { e.preventDefault(); load() }}>
+        <div className="welcome__title">Reprendre ma partie</div>
+        <p className="welcome__text">Colle le code de sauvegarde copié dans ton autre navigateur (menu « sauvegarde », « copier mon code »).</p>
+        <textarea className="save-menu__code backup__code" value={code} rows={4} placeholder="LOUTRE-…" spellCheck={false} aria-label="Code de sauvegarde" onChange={e => { setCode(e.target.value); setError('') }} />
+        {error && <div className="welcome__error" role="alert">{error}</div>}
+        <button type="submit" className="quiz__btn welcome__go" disabled={!code.trim()}>retrouver ma flaque</button>
+        <button type="button" className="welcome__later" onClick={() => { setResume(false); setError('') }}>retour</button>
+      </form>
+    </div>
+  )
   return (
     <div className="welcome" role="dialog" aria-modal aria-label="Choisir un pseudo">
       <form className="welcome__card" onSubmit={e => { e.preventDefault(); go() }}>
@@ -65,6 +86,7 @@ function WelcomeCard({ onLater }: { onLater: () => void }) {
         {error && <div className="welcome__error" role="alert">{error}</div>}
         <button type="submit" className="quiz__btn welcome__go" disabled={!draft.trim()}>entrer dans la flaque</button>
         <button type="button" className="welcome__later" onClick={onLater}>jouer sans classement pour l’instant</button>
+        <button type="button" className="btn-s welcome__resume" onClick={() => { setResume(true); setError('') }}>j’ai déjà une partie : utiliser mon code</button>
       </form>
     </div>
   )

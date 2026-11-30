@@ -50,6 +50,14 @@ export const setPseudo = (name: string) => { store.set(NAME_KEY, name); listener
 /** Prévient quand le pseudo change. */
 export const onPseudo = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 
+/** Une sauvegarde chargée : on reprend le pseudo et l'identifiant qu'elle contient. */
+export function adopt(who: unknown) {
+  const w = (who && typeof who === 'object' ? who : {}) as { id?: unknown; name?: unknown }
+  if (typeof w.id === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(w.id)) store.set(ID_KEY, w.id)
+  const name = typeof w.name === 'string' ? cleanName(w.name) : null
+  if (name) setPseudo(name)
+}
+
 let lastSent = ''
 /** les règles publiées n'acceptent pas encore le temps de jeu : on envoie la ligne sans lui */
 let noPlay = false

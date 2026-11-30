@@ -14,6 +14,7 @@ import { BattlePanel } from './components/Battle'
 import { BossCall } from './components/BossCall'
 import { BattleWipe } from './components/BattleScreen'
 import { Cinema } from './components/Cinema'
+import { BackupReminder } from './components/Backup'
 import { Guide } from './components/Guide'
 import { RecruitBanner } from './components/Recruits'
 import { FlightHud } from './components/FlightHud'
@@ -93,6 +94,7 @@ export default function App() {
       <Guide />
       <RecruitBanner />
       <Welcome />
+      <BackupReminder />
       <DebugMenu />
       <BattleWipe />
       <HandCursor />

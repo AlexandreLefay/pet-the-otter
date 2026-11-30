@@ -4,6 +4,7 @@ import { fmt } from './format'
 import { sound } from './sound'
 import { isFrozen } from './trial'
 import { bossMet, calmMotion, introSeen, markBoss, markIntro, type CineKind } from './cineBus'
+import { adopt, getPseudo, myId } from './leaderboard'
 import { RECRUITS } from './recruits'
 import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
 import { FACTS } from './facts'
@@ -264,7 +265,8 @@ export const lastSaveTime = () => lastSaved
 
 /** Code de sauvegarde à copier, pour transférer sa partie sur un autre appareil. */
 export function exportSave() {
-  const json = JSON.stringify(snapshot(useGame.getState()))
+  // avec la partie voyagent le pseudo et l'identifiant : la même ligne du classement continue
+  const json = JSON.stringify({ ...snapshot(useGame.getState()), who: { id: myId(), name: getPseudo() } })
   return 'LOUTRE-' + btoa(String.fromCharCode(...new TextEncoder().encode(json)))
 }
 /** Charge un code de sauvegarde ; renvoie false s'il est illisible. */
@@ -272,10 +274,15 @@ export function importSave(code: string) {
   try {
     const b64 = code.trim().replace(/^LOUTRE-/, '')
     const json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)))
-    const data = sanitize(JSON.parse(json))
+    const raw = JSON.parse(json)
+    const data = sanitize(raw)
     cancelTide()
     useGame.setState({ ...data, humeur: 0, gains: [], toast: null, ending: false, tiding: false })
     save(useGame.getState())
+    adopt(raw.who)
+    // ce joueur a déjà vu l'arrivée
+    markIntro()
+    if (useGame.getState().cine === 'intro') useGame.setState({ cine: null })
     return true
   } catch {
     return false

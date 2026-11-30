@@ -7,7 +7,7 @@ Desktop d'abord, mobile ensuite. Textes du jeu en français.
 ## Stack
 Vite + React + TypeScript · three.js (scène 3D) · Zustand (état) · sauvegarde localStorage par navigateur
 (clé `loutre-save-v2`, format versionné `v: 3`, relue par `sanitize()` ; toutes les 2 s, après chaque achat, et quand
-l'onglet est caché ou fermé ; export / import par code `LOUTRE-…` dans le menu « sauvegarde »).
+l'onglet est caché ou fermé ; export / import par code `LOUTRE-…` dans le menu « sauvegarde » et à l'accueil ; le code emporte aussi le pseudo et l'identifiant (`adopt`) ; rappel « garde une copie » : `src/game/backup.ts` + `components/Backup.tsx`, après 20 min de jeu puis toutes les 90 min, `loutre-copie`).
 `npm run dev` · `npm run build` · `npm run build:single` (un seul HTML autonome dans dist/).
 
 ## Où est quoi

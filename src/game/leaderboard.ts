@@ -5,7 +5,7 @@ import { inTrial } from './trial'
 //
 // Pas de compte ni de connexion : chaque navigateur tire un identifiant au hasard, gardé dans
 // son localStorage, et y range sa ligne : /leaderboard/{id} = pseudo, galets gagnés sur toute
-// la partie, marées, partie finie. Les règles (database.rules.json) vérifient les valeurs.
+// la partie, marées, partie finie, temps de jeu (en secondes). Les règles (database.rules.json) vérifient les valeurs.
 // Pour retirer un joueur, l'administrateur tape un code secret (rangé dans /adminKey, que
 // personne ne peut lire) : le joueur est inscrit dans /banned et ne peut plus revenir.
 // Seuls les joueurs qui ont choisi un pseudo apparaissent (le menu de test n'y change rien).
@@ -16,6 +16,8 @@ export interface Entry {
   score: number
   marees: number
   finished: boolean
+  /** temps de jeu, en secondes (absent des lignes envoyées par une ancienne version) */
+  play?: number
 }
 
 const ID_KEY = 'loutre-id'
@@ -49,13 +51,24 @@ export const setPseudo = (name: string) => { store.set(NAME_KEY, name); listener
 export const onPseudo = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 
 let lastSent = ''
+/** les règles publiées n'acceptent pas encore le temps de jeu : on envoie la ligne sans lui */
+let noPlay = false
 /** Envoie (ou met à jour) la ligne du joueur, si quelque chose a changé. */
 export async function submitScore(e: Omit<Entry, 'id'>) {
   if (!firebaseEnabled() || inTrial()) return
-  const key = `${e.name}|${e.score}|${e.marees}|${e.finished}`
+  const key = `${e.name}|${e.score}|${e.marees}|${e.finished}|${Math.floor((e.play ?? 0) / 60)}`
   if (key === lastSent) return
   const { db, database } = await getFirebase()
-  await db.set(db.ref(database, `leaderboard/${myId()}`), { ...e, t: db.serverTimestamp() })
+  const { play, ...rest } = e
+  const send = (line: object) => db.set(db.ref(database, `leaderboard/${myId()}`), { ...line, t: db.serverTimestamp() })
+  if (noPlay || play === undefined) await send(rest)
+  else {
+    try { await send(e) } catch (err) {
+      if (!/permission/i.test(String(err))) throw err
+      await send(rest)
+      noPlay = true
+    }
+  }
   lastSent = key
 }
 

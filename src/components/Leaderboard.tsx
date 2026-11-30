@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { fmt } from '../game/format'
+import { duration, fmt } from '../game/format'
 import { cleanName, getPseudo, setPseudo } from '../game/leaderboard'
 import { sendScore } from './useLeaderboardSync'
 import { useRanking } from './useTop'
 
+const Clock = () => (
+  <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden><circle cx={12} cy={12} r={9} /><path d="M12 7 V12 L15.5 14" /></svg>
+)
+
 // ——— L'onglet Classement : choisir son pseudo, et voir les 50 meilleurs joueurs
-// (galets gagnés sur toute la partie, marées, partie finie).
+// (galets gagnés sur toute la partie, marées, partie finie, temps de jeu).
 
 export function Leaderboard() {
   const { rows: list, down, name } = useRanking()
@@ -46,7 +50,10 @@ export function Leaderboard() {
             {list.map(e => (
               <li key={e.id} className={'lb__row' + (e.me ? ' lb__row--me' : '')}>
                 <span className="lb__rank">{e.rank}</span>
-                <span className="lb__name">{e.name}{e.finished && <span className="lb__done" title="a battu le Grand Percepteur"> ✦</span>}</span>
+                <span className="lb__name">
+                  {e.name}{e.finished && <span className="lb__done" title="a battu le Grand Percepteur"> ✦</span>}
+                  {typeof e.play === 'number' && <small className="lb__play" title="temps de jeu"><Clock />{duration(e.play)}</small>}
+                </span>
                 <span className="lb__score">{fmt(e.score)}</span>
                 <span className="lb__tides" title="grandes marées">{e.marees ? `⟲ ${e.marees}` : ''}</span>
               </li>

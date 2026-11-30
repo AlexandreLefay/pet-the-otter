@@ -9,7 +9,7 @@ export function sendScore() {
   const name = getPseudo()
   if (!name) return
   const s = useGame.getState()
-  void submitScore({ name, score: Math.floor(s.stats.allGalets), marees: s.marees, finished: s.finished }).catch(() => { /* hors ligne : on réessaiera */ })
+  void submitScore({ name, score: Math.floor(s.stats.allGalets), marees: s.marees, finished: s.finished, play: Math.floor(s.stats.playSec) }).catch(() => { /* hors ligne : on réessaiera */ })
 }
 
 /** … et de nouveau toutes les 30 s. */

@@ -40,7 +40,7 @@ export function useRanking() {
   const id = myId()
   const s = useGame.getState()
   const others = list.filter(e => e.id !== id)
-  const mine: Entry | null = name ? { id, name, score, marees: s.marees, finished: s.finished } : null
+  const mine: Entry | null = name ? { id, name, score, marees: s.marees, finished: s.finished, play: s.stats.playSec } : null
   const rows: Row[] = [...others, ...(mine ? [mine] : [])].sort((a, b) => b.score - a.score).map((e, i) => ({ ...e, rank: i + 1, me: e.id === id }))
   // au-delà du 50e, la base ne dit pas le rang exact
   const me = rows.find(r => r.me && r.rank <= TOP) ?? null

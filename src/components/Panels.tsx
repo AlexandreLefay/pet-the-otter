@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGame, BUY_AMOUNTS, bulk, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES, type Category } from '../game/data'
-import { fmt } from '../game/format'
+import { duration, fmt } from '../game/format'
 import { SKILLS, TIDE_THRESHOLD } from '../game/prestige'
 import { FACTS } from '../game/facts'
 
@@ -193,10 +193,6 @@ export function Story() {
   )
 }
 
-const duration = (sec: number) => {
-  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60)
-  return h ? `${h} h ${String(m).padStart(2, '0')}` : m ? `${m} min` : `${Math.floor(sec)} s`
-}
 const day = (ms: number) => (ms ? new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
 
 /** Onglet « Stats » : les chiffres de toute la partie. */
@@ -207,7 +203,6 @@ export function Stats() {
   const otters = 1 + (s.owned.bebe || 0) + (s.owned.jumeau || 0) + (s.owned.amie || 0) + (s.owned.cousin || 0) + (s.owned.grandmere || 0) + 3 * (s.owned.voisins || 0)
   const items = Object.values(s.owned).reduce((a, b) => a + b, 0)
   const rows: [string, string][] = [
-    ['temps de jeu', duration(st.playSec)],
     ['caresses', fmt(s.caresses)],
     ['galets gagnés au total', fmt(st.allGalets)],
     ['galets gagnés depuis la dernière marée', fmt(s.totalGalets)],
@@ -230,6 +225,7 @@ export function Stats() {
   return (
     <div className="panel">
       <h3 className="shop__title">Statistiques</h3>
+      <div className="stats__time" title="tout le temps passé avec le jeu ouvert, marées comprises"><span>temps de jeu</span><b>{duration(st.playSec)}</b></div>
       <dl className="stats">
         {rows.map(([k, v]) => (
           <div key={k} className="stats__row">

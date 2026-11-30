@@ -20,6 +20,10 @@ Elles gardent le compteur de présence et ajoutent :
   quelqu'un qu'avec le code admin ;
 - `adminKey` : le code admin. Personne ne peut le lire ni le modifier depuis le jeu.
 
+Le temps de jeu (`play`, en secondes) est arrivé le 30/11 : pour l'afficher, il faut republier
+ces règles une fois. Tant que ce n'est pas fait, le jeu envoie la ligne sans lui, et le classement
+marche comme avant.
+
 ## 2. Choisir le code admin
 
 Realtime Database → onglet **Données** → `+` à côté de la racine :

@@ -33,6 +33,9 @@
         "finished": {
           ".validate": "newData.isBoolean()"
         },
+        "play": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1e9"
+        },
         "t": {
           ".validate": "newData.isNumber() && newData.val() <= now"
         },

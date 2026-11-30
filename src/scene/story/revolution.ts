@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { createAnthem, lineTime } from '../../game/anthem'
+import { chantTime, createChant } from '../../game/chant'
 import { cineSound } from '../../game/cineSound'
 import { bake } from '../bake'
 import { makeHero } from '../battle/heroes'
@@ -12,8 +12,8 @@ import { strips } from './pages'
 import { PAPER } from './sets'
 
 // ——— Après le combat final (une blague demandée par Alexandre) : le Percepteur est à terre, la loutre
-// monte sur une barricade et chante la révolution avec passion, la fanfare suit. Personne ne sait
-// très bien contre quoi. Puis la fin reprend, comme si de rien n'était.
+// monte sur une barricade et scande « J'ai deux passions : la baignade, la révolution ! », la foule et
+// la fanfare répondent, et chacun a ses deux passions. Puis la fin reprend, comme si de rien n'était.
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const lathe = (pts: number[][]) => pts.map(([a, b]) => new THREE.Vector2(a, b))
@@ -35,12 +35,12 @@ const boardTexture = (lines: string[]) => painted(320, 200, x => {
   x.font = `700 ${lines.length > 2 ? 38 : lines.length > 1 ? 50 : 80}px "Space Mono", monospace`
   lines.forEach((l, i) => x.fillText(l, 160, 104 + (i - (lines.length - 1) / 2) * 54, 284))
 }, true)
-const SIGNS = [['+ DE', 'GALETS'], ['NON AUX', 'LUNDIS'], ['JE CROYAIS', 'QUE C’ÉTAIT', 'LA CANTINE'], ['2 SIESTES', 'MINIMUM'], ['OUI']]
+const SIGNS = [['BAIGNADE', 'RÉVOLUTION'], ['NON AUX', 'LUNDIS'], ['JE CROYAIS', 'QUE C’ÉTAIT', 'LA CANTINE'], ['2 SIESTES', 'MINIMUM'], ['OUI']]
 
 export function* revolution(S: Stage): Script {
   const { kit, otters, scene, cam, ui } = S
   const { add, black, tone } = kit
-  const anthem = createAnthem()
+  const chant = createChant()
   const maps: THREE.Texture[] = []
   const map = (t: THREE.Texture) => { maps.push(t); return new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }) }
   try {
@@ -120,7 +120,7 @@ export function* revolution(S: Stage): Script {
       actor.root.rotation.y = turn
       scene.add(actor.root)
       const mouth = mark(actor.root, 0, id === 'cousin' ? 1.3 : 1.25, 0.35)
-      // une grande bouche ouverte, pour chanter
+      // une grande bouche ouverte, pour crier
       const gob = new THREE.Group()
       gob.position.set(0, -0.215, 0.265)
       add(new THREE.SphereGeometry(0.095, 18, 12), black, gob, [0, 0, 0], null, [1, 1.1, 0.5], false)
@@ -203,7 +203,7 @@ export function* revolution(S: Stage): Script {
       crowd.forEach(c => { c.g.position.y = hop(c.seed) * 0.3 })
       crew.forEach((o, i) => { o.actor.root.position.y = hop(i) * 0.12 })
       me.actor.root.rotation.z = Math.sin(beat * Math.PI * 0.5) * 0.06 * sing
-      // elle chante de tout son corps
+      // elle crie de tout son corps
       me.gob.visible = sing > 0.02
       const open = 0.55 + 0.45 * Math.abs(Math.sin(t / 150)) * (0.6 + 0.4 * Math.sin(t / 410))
       me.gob.scale.set(1.15, 0.4 + open * 1.1 * sing, 1)
@@ -248,20 +248,19 @@ export function* revolution(S: Stage): Script {
     cam.to(V(0.6, 2.2, 3.6), V(0.32, 2.75, -0.6), 32, 0.9)
     yield* line('say', 'Hum hum.', { at: me.mouth, off: [-0.36, -0.12] }, 0.35)
 
-    // ——— a cappella, beaucoup trop près
+    // ——— seule, beaucoup trop près : « J'ai deux passions ! »
     me.actor.pose('sing', 6)
     sing = 1
-    cam.to(V(S.narrow ? 0.4 : 0.1, 2.75, 2.7), V(S.narrow ? 0.34 : -0.5, S.narrow ? 3.1 : 2.8, -0.5), 33, 0.8)
+    cam.to(V(S.narrow ? 0.4 : 0.1, 2.75, 2.7), V(S.narrow ? 0.34 : -0.5, S.narrow ? 3.1 : 2.8, -0.5), 33, 1.6)
     S.paper(0xe4e1da)
-    anthem.line(0, false)
-    let verse = S.say('shout', '♪ Allons z’enfants de la flaaaque ♪', { at: me.mouth, off: S.narrow ? [0, -0.5] : [-0.8, -0.12] })
-    S.fx.spray('note', V(0.3, 2.9, 0), 9, { speed: 1.2, up: 1.4, gravity: -0.3, life: 2.6, size: 0.34, air: true })
-    yield* wait(lineTime(0) * 0.6)
+    chant.say('call', false, false)
+    let cry = S.say('shout', 'J’ai deux passions !', { at: me.mouth, off: S.narrow ? [0, -0.5] : [-0.8, -0.12] })
     S.fx.spray('drop', V(0.2, 3.0, -0.2), 8, { speed: 1.3, up: 1.7, gravity: 3, life: 1, size: 0.2, air: true })
-    yield* wait(lineTime(0) * 0.4)
-    S.hush(verse)
+    yield* wait(chantTime('call') + 0.5)
+    S.hush(cry)
+    sing = 0
 
-    // ——— l'équipe l'écoute
+    // ——— l'équipe attend la suite
     crew.forEach(o => { o.actor.root.visible = true })
     const shots = [new CineCam(), new CineCam(), new CineCam()]
     const spots = [V(-7, 0, 6), V(0, 0, 9), V(7, 0, 6)]
@@ -279,21 +278,29 @@ export function* revolution(S: Stage): Script {
       crew.forEach(o => o.actor.root.position.copy(o.home))
     }
     frames()
-    anthem.line(1, false)
-    const said = ['Elle chante faux.', 'C’est pour ça que c’est beau.', 'Snif.']
-    const start = S.clock
+    const said = ['Deux ?', 'Elle a préparé.', 'Je note.']
     for (let i = 0; i < 3; i++) {
       S.show(i)
       cineSound.clunk(i)
       S.say('say', said[i], { at: crew[i].mouth, off: [0.02, -0.3], panel: i })
-      if (i === 2) S.fx.spray('drop', V(spots[2].x, 1.4, spots[2].z + 0.4), 5, { speed: 0.6, up: 1, gravity: 3, life: 1, size: 0.18, air: true })
-      yield* wait([1.0, 1.3, 0.5][i])
+      yield* wait([0.7, 0.8, 1.0][i])
     }
-    yield* wait(Math.max(0.1, lineTime(1) - (S.clock - start) / 1000))
     S.hush()
     home()
 
-    // ——— et la fanfare arrive
+    // ——— la baignade…
+    sing = 1
+    crew.forEach(o => { o.actor.root.visible = false })
+    cam.cut(V(1.6, 2.6, 2.6), V(S.narrow ? 0.34 : -0.4, S.narrow ? 3.0 : 2.8, -0.5), 34)
+    cam.to(V(1.5, 2.6, 2.2), V(S.narrow ? 0.34 : -0.4, S.narrow ? 3.0 : 2.8, -0.5), 34, 1)
+    chant.say('swim', false, false)
+    cry = S.say('shout', 'La baignade !', { at: me.mouth, off: S.narrow ? [0, -0.46] : [-0.78, -0.1] })
+    S.fx.spray('drop', V(0.3, 2.8, 0.2), 26, { speed: 2.4, up: 3, gravity: 4, life: 1.2, size: 0.24, air: true })
+    yield* wait(chantTime('swim') + 0.25)
+    S.hush(cry)
+
+    // ——— … et la révolution : la fanfare et le peuple arrivent d'un coup
+    crew.forEach(o => { o.actor.root.visible = true })
     drum.visible = tuba.visible = horn.visible = flag.visible = true
     crowd.forEach(c => { c.g.visible = true })
     pep = wave = 1
@@ -301,51 +308,66 @@ export function* revolution(S: Stage): Script {
     me.actor.pose('cast', 10)
     crew.forEach(o => o.actor.pose(o === cousin ? 'charge' : 'sing', 8))
     cam.cut(V(0.2, 1.3, 11.4), V(S.narrow ? 0 : -0.9, 2.35, 0), 36)
-    cam.to(V(0.2, 1.2, 10.4), V(S.narrow ? 0 : -0.9, 2.4, 0), 36, 0.6)
+    cam.to(V(0.2, 1.2, 10.4), V(S.narrow ? 0 : -0.9, 2.4, 0), 36, 0.8)
     ui({ lines: true })
-    anthem.flourish()
-    cam.shake(0.2)
-    const tara = S.say('sfx', 'TARATATA', { at: V(-3.2, 2.3, 0.5), off: S.narrow ? [0.06, 0.34] : [-0.02, -0.12], size: 0.12, tilt: -9 })
-    const boum = S.say('sfx', 'POUËT', { at: V(3.4, 2.1, 1), off: S.narrow ? [-0.08, 0.56] : [0.06, -0.12], size: 0.13, tilt: 8 })
+    cam.shake(0.25)
+    chant.flourish()
+    chant.say('revo', false, true)
+    cry = S.say('shout', 'La révolution !', { at: me.mouth, off: S.narrow ? [0, -0.42] : [-0.72, -0.1] })
+    S.say('sfx', 'POUËT', { at: V(3.4, 2.1, 1), off: S.narrow ? [-0.08, 0.5] : [0.06, -0.12], size: 0.13, tilt: 8 })
     S.fx.spray('paper', V(0, 5, 0), 40, { speed: 4, up: 1, gravity: 1.2, life: 3.4, size: 0.4, spread: 4, air: true })
-    yield* wait(0.75)
+    yield* wait(chantTime('revo'))
+    S.hush()
     ui({ lines: false })
-    anthem.line(2, true)
-    verse = S.say('shout', '♪ Contre nous, de la paperaaasse ♪', { at: me.mouth, off: S.narrow ? [0, -0.42] : [-0.72, -0.1] })
-    yield* wait(1.1)
-    S.hush(tara)
-    S.hush(boum)
-    yield* wait(lineTime(2) - 1.1)
-    S.hush(verse)
+
+    // ——— elle lance, la foule répond
+    chant.say('call', false, true)
+    cry = S.say('shout', 'J’ai deux passions !', { at: me.mouth, off: S.narrow ? [0, -0.42] : [-0.72, -0.1] })
+    yield* wait(chantTime('call'))
+    S.hush(cry)
+    sing = 0
+    const people = V(-2.2, 1.6, 0.6)
+    chant.say('swim', true, true)
+    cry = S.say('sfx', 'LA BAIGNADE !', { at: people, off: S.narrow ? [0.28, 0.4] : [0.2, -0.42], size: S.narrow ? 0.11 : 0.12, tilt: -6 })
+    cam.shake(0.08)
+    S.fx.spray('drop', V(0, 2, 2), 20, { speed: 3, up: 3, gravity: 4, life: 1.2, size: 0.26, spread: 3, air: true })
+    yield* wait(chantTime('swim'))
+    S.hush(cry)
+    chant.say('revo', true, true)
+    cry = S.say('sfx', 'LA RÉVOLUTION !', { at: people, off: S.narrow ? [0.28, 0.4] : [0.24, -0.42], size: S.narrow ? 0.1 : 0.13, tilt: 5 })
+    cam.shake(0.14)
+    ui({ lines: true })
+    yield* wait(chantTime('revo'))
+    S.hush(cry)
 
     // ——— le tableau : la loutre guidant la flaque
+    sing = 1
     cam.cut(V(1.9, 0.8, 5.2), V(S.narrow ? 0.3 : -1.0, 3.0, -0.6), 42)
     cam.to(V(1.0, 0.8, 5.5), V(S.narrow ? 0.4 : -1.0, 3.1, -0.6), 42, 0.5)
-    anthem.line(3, true)
-    verse = S.say('shout', '♪ L’étendard mouillé est levéééé ! ♪', { at: me.mouth, off: S.narrow ? [0, 0.46] : [-0.78, 0.02] })
-    ui({ lines: true })
-    S.fx.spray('note', V(0.3, 2.9, 0.2), 14, { speed: 1.8, up: 1.6, gravity: -0.3, life: 2.8, size: 0.36, air: true })
-    yield* wait(lineTime(3) * 0.55)
-    S.fx.spray('star', V(0.4, 3.2, 0.2), 8, { speed: 1.6, up: 1.4, gravity: 0.6, life: 1.4, size: 0.34, air: true })
-    yield* wait(lineTime(3) * 0.45)
-    S.hush(verse)
+    for (const [part, text] of [['call', 'J’ai deux passions !'], ['swim', 'La baignade !'], ['revo', 'La révolution !']] as const) {
+      chant.say(part, part !== 'call', true)
+      cry = S.say('shout', text, { at: me.mouth, off: S.narrow ? [0, 0.46] : [-0.78, 0.02] })
+      S.fx.spray(part === 'swim' ? 'drop' : 'star', V(0.4, 3.0, 0.2), 10, { speed: 1.8, up: 1.8, gravity: 1.4, life: 1.4, size: 0.28, air: true })
+      yield* wait(chantTime(part))
+      S.hush(cry)
+    }
     ui({ lines: false })
 
-    // ——— les revendications
+    // ——— chacun a deux passions
     sing = 0
     drum.visible = tuba.visible = horn.visible = false
     crew.forEach(o => o.actor.pose('victory', 12))
     frames()
-    const wants = ['À bas l’impôt !', 'À bas le lundi !', 'À bas la vaisselle !']
+    const loves = ['Les chapeaux, la révolution !', 'Le tricot, la révolution !', 'La sieste, la révolution !']
     for (let i = 0; i < 3; i++) {
       S.show(i)
       cineSound.slam()
       crew[i].gob.visible = true
+      chant.say('revo', false, false)
       S.hush()
-      S.say(S.narrow ? 'say' : 'shout', wants[i], { at: crew[i].mouth, off: [0.02, S.narrow ? -0.26 : -0.34], panel: i })
-      yield* wait(1.0)
+      S.say(S.narrow ? 'say' : 'shout', loves[i], { at: crew[i].mouth, off: [0.02, S.narrow ? -0.26 : -0.34], panel: i })
+      yield* wait(1.5)
     }
-    yield* wait(0.45)
     S.hush()
     home()
     crew.forEach(o => {
@@ -357,7 +379,7 @@ export function* revolution(S: Stage): Script {
     drum.visible = tuba.visible = horn.visible = true
     pep = 0
     wave = 0.4
-    anthem.stop()
+    chant.stop()
     heron.pose('idle', 5)
     cam.cut(V(0.3, 0.9, 6.6), V(0.1, 1.3, 1.2), 34)
     cam.to(V(0.2, 0.9, 6.1), V(0.05, 1.3, 1.2), 34, 0.6)
@@ -391,29 +413,41 @@ export function* revolution(S: Stage): Script {
     yield* wait(0.7)
     S.hush(bonk)
 
-    // ——— vive la flaque
-    anthem.again()
-    anthem.finale()
+    // ——— une dernière fois, tous ensemble
+    chant.again()
     pep = wave = sing = 1
     horn.visible = false
     crew.forEach(o => {
       o.actor.pose('victory', 14)
       o.gob.visible = true
     })
-    cam.cut(V(0.2, 1.0, 10.2), V(0, 2.45, 0), 38)
-    cam.to(V(0.2, 0.9, 9.2), V(0, 2.5, 0), 38, 0.8)
+    cam.cut(V(0.2, 1.0, 10.2), V(S.narrow ? 0 : -0.9, 2.45, 0), 38)
+    cam.to(V(0.2, 0.9, 9.2), V(S.narrow ? 0 : -0.9, 2.5, 0), 38, 0.8)
     ui({ lines: true })
-    cam.shake(0.15)
     S.fx.spray('paper', V(0, 5, 0), 50, { speed: 4.5, up: 1, gravity: 1.2, life: 3.4, size: 0.42, spread: 4, air: true })
-    S.say('shout', 'VIVE LA FLAQUE !', { at: me.mouth, off: S.narrow ? [0, -0.4] : [-0.66, -0.1] })
-    yield* wait(2.3)
-    S.hush()
+    for (const [part, text] of [['swim', 'La baignade !'], ['revo', 'La révolution !']] as const) {
+      chant.say(part, true, true)
+      cam.shake(0.14)
+      cry = S.say('shout', text, { at: me.mouth, off: S.narrow ? [0, -0.4] : [-0.7, -0.1] })
+      yield* wait(chantTime(part))
+      S.hush(cry)
+    }
+    chant.finale()
+    yield* wait(1.1)
     ui({ lines: false })
-    S.say('box', 'Le soir même, plus personne ne savait contre quoi on avait crié.', { corner: 'bl' })
-    yield* wait(2.6)
-    S.hush()
+
+    // ——— et lui
+    pep = sing = 0
+    wave = 0.4
+    crew.forEach(o => { o.gob.visible = false })
+    drum.position.set(-3.4, 0.36, 0.9)
+    cam.cut(V(-0.6, 0.75, 5.6), V(-0.5, 0.75, 1.4), 35)
+    cam.to(V(-0.7, 0.75, 4.9), V(-0.6, 0.75, 1.4), 35, 0.5)
+    yield* wait(0.5)
+    yield* line('say', 'Moi aussi, j’ai deux passions…', { at: beak, off: S.narrow ? [0.1, -0.4] : [0.22, -0.34] }, 0.2)
+    yield* line('say', 'Les formulaires. La révolution.', { at: beak, off: S.narrow ? [0.1, -0.4] : [0.22, -0.34] }, 0.7)
   } finally {
-    anthem.stop()
+    chant.stop()
     maps.forEach(m => m.dispose())
   }
 }

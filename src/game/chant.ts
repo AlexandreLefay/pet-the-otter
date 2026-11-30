@@ -1,22 +1,24 @@
 import { audioOut } from './sound'
 
-// ——— L'hymne de la révolution des loutres : le début de La Marseillaise (1792, domaine public),
-// chanté par une loutre qui y met tout son cœur, puis repris par la fanfare. Synthétisé.
+// ——— Le slogan de la révolution des loutres, « J'ai deux passions : la baignade, la révolution ! » :
+// scandé par une loutre, repris par la foule et la fanfare (tambours, cuivres, tuba). Synthétisé.
 
 /** une noire, en secondes */
-const BEAT = 0.46
-/** [note midi, durée en noires] : quatre vers */
-const G = 67, A = 69, B = 71, C = 72, D = 74, E = 64, F = 66, LOW = 62
-const LINES: [number, number][][] = [
-  [[LOW, 0.25], [LOW, 0.75], [LOW, 0.25], [G, 1], [G, 1], [A, 1], [A, 1], [D, 1.5], [B, 0.5], [G, 0.75]],
-  [[G, 0.25], [B, 0.75], [G, 0.25], [E, 1], [C, 2], [A, 0.75], [F, 0.25], [G, 2]],
-  [[G, 0.75], [A, 0.25], [B, 1], [B, 1], [B, 1], [C, 0.75], [B, 0.25], [B, 1], [A, 2]],
-  [[A, 0.75], [B, 0.25], [C, 1], [C, 1], [C, 1], [D, 0.75], [C, 0.25], [B, 2.6]],
-]
-/** Durée d'un vers, en secondes. */
-export const lineTime = (i: number) => LINES[i].reduce((n, [, d]) => n + d, 0) * BEAT
+const BEAT = 0.4
+/** [note midi, durée en noires], une note par syllabe */
+const PARTS = {
+  // J'ai deux pas-sions
+  call: [[67, 0.5], [67, 0.5], [71, 0.5], [74, 1.5]],
+  // la bai-gnade
+  swim: [[71, 0.5], [74, 0.5], [76, 2]],
+  // la ré-vo-lu-tion
+  revo: [[74, 0.5], [74, 0.5], [71, 0.5], [69, 0.5], [67, 2]],
+} as const satisfies Record<string, readonly (readonly [number, number])[]>
+export type ChantPart = keyof typeof PARTS
+/** Durée d'un bout du slogan, en secondes. */
+export const chantTime = (p: ChantPart) => PARTS[p].reduce((n, [, d]) => n + d, 0) * BEAT
 
-export function createAnthem() {
+export function createChant() {
   const a = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ? audioOut() : null
   const bus = a?.ctx.createGain()
   if (a && bus) bus.connect(a.out)
@@ -31,17 +33,19 @@ export function createAnthem() {
     g.connect(bus!)
     return g
   }
-  /** la loutre : deux formants, un vibrato qui déborde, et des attaques par en dessous */
-  const voice = (m: number, at: number, dur: number) => {
+  /** la loutre : deux formants, des attaques par en dessous, et la voix qui retombe */
+  const voice = (m: number, at: number, dur: number, vol = 0.3, loose = 0.012) => {
     const { ctx } = a!
-    const o = ctx.createOscillator(), v = ctx.createOscillator(), depth = ctx.createGain(), g = env(at, dur * 1.02, 0.3, 0.05)
-    const f = hz(m + 12) * (1 + (Math.random() - 0.5) * 0.012)
+    const o = ctx.createOscillator(), v = ctx.createOscillator(), depth = ctx.createGain(), g = env(at, dur * 1.02, vol, 0.03)
+    const f = hz(m + 12) * (1 + (Math.random() - 0.5) * loose)
     o.type = 'sawtooth'
     o.frequency.setValueAtTime(f * 0.89, at)
-    o.frequency.exponentialRampToValueAtTime(f, at + Math.min(0.12, dur * 0.4))
+    o.frequency.exponentialRampToValueAtTime(f, at + Math.min(0.06, dur * 0.3))
+    o.frequency.setValueAtTime(f, at + dur * 0.6)
+    o.frequency.exponentialRampToValueAtTime(f * 0.92, at + dur)
     v.frequency.value = 6.4
     depth.gain.setValueAtTime(0, at)
-    depth.gain.linearRampToValueAtTime(f * (dur > 0.6 ? 0.035 : 0.008), at + dur * 0.7)
+    depth.gain.linearRampToValueAtTime(f * (dur > 0.5 ? 0.02 : 0.005), at + dur * 0.7)
     v.connect(depth).connect(o.frequency)
     ;[[900, 5], [1700, 7]].forEach(([freq, q]) => {
       const b = ctx.createBiquadFilter()
@@ -100,28 +104,32 @@ export function createAnthem() {
     s.stop(at + 0.85)
   }
   return {
-    /** Un vers ; `band` : avec la fanfare. */
-    line(i: number, band: boolean) {
+    /** Un bout du slogan ; `crowd` : toute la foule, `band` : avec la fanfare. */
+    say(part: ChantPart, crowd: boolean, band: boolean) {
       if (!a || !bus) return
       let t = a.ctx.currentTime + 0.03
       const start = t
-      LINES[i].forEach(([m, d]) => {
-        voice(m, t, d * BEAT)
+      PARTS[part].forEach(([m, d], i) => {
+        const len = d * BEAT * (i === PARTS[part].length - 1 ? 0.7 : 0.82)
+        // crié plus que chanté : la voix retombe en fin de syllabe
+        if (crowd) [0, 0, -12, -5, 12].forEach((shift, k) => voice(m + shift, t + Math.random() * 0.035, len, 0.13 - k * 0.012, 0.03))
+        else voice(m, t, len, 0.3, 0.012)
         if (band) {
-          brass(m, t, d * BEAT, 0.13)
-          brass(m - 4 - (m === B || m === D ? 1 : 0), t, d * BEAT, 0.06, 1600)
+          brass(m, t, len, 0.11)
+          brass(m - 12, t, len, 0.07, 1500)
         }
         t += d * BEAT
       })
       if (!band) return
       const beats = Math.round((t - start) / BEAT)
-      drum(start + BEAT, 'cymbal')
+      drum(start, 'cymbal')
       for (let k = 0; k < beats; k++) {
         const at = start + k * BEAT
-        drum(at, k % 2 ? 'snare' : 'kick')
-        if (k % 2) [0.5, 0.75].forEach(x => drum(at + x * BEAT, 'snare'))
+        drum(at, 'kick')
+        drum(at + 0.5 * BEAT, 'snare')
+        if (k % 2) drum(at + 0.75 * BEAT, 'snare')
         // le tuba
-        brass(k % 4 === 2 ? 38 : 43, at, BEAT * 0.8, k % 2 ? 0.06 : 0.16, 700)
+        brass(k % 2 ? 38 : 43, at, BEAT * 0.7, 0.15, 700)
       }
     },
     /** Trois notes de cuivres pour annoncer la fanfare. */

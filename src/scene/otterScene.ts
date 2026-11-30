@@ -31,7 +31,7 @@ import { buildPlateau } from './plateau'
 import { capOf, createProps } from './props'
 import { layCards, rollDice, spinRoulette, updateCasino, venueFocus } from './props/casino'
 import type { Prop, PropCtx, SceneState } from './props/types'
-import { createQuality, isSoftware } from './quality'
+import { createQuality, isSoftware, LOW_POWER } from './quality'
 import { createRipples } from './ripples'
 import { disposeCardTextures } from './textures'
 import { createTide } from './tide'
@@ -62,10 +62,12 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const software = isSoftware()
   const renderer = new THREE.WebGLRenderer({ antialias: !software, alpha: true, stencil: true, powerPreference: 'high-performance' })
   // téléphones et tablettes : résolution et ombres réduites, pour rester fluide
-  const lowPower = window.matchMedia('(pointer: coarse)').matches
+  const lowPower = LOW_POWER
   renderer.setPixelRatio(Math.min(lowPower ? 1.5 : 2, window.devicePixelRatio || 1))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
+  // (leurs ombres ne sont redessinées qu'une image sur trois)
+  renderer.shadowMap.autoUpdate = !lowPower
   renderer.domElement.style.display = 'block'
   el.appendChild(renderer.domElement)
   const scene = new THREE.Scene()
@@ -217,10 +219,11 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   })
 
   // ——— la boucle
-  let raf = 0, last = performance.now(), nextRip = 0
+  let raf = 0, last = performance.now(), nextRip = 0, frames = 0
   const loop = (t: number) => {
     const dt = Math.min(0.05, (t - last) / 1000)
     quality.frame(t - last)
+    if (lowPower) renderer.shadowMap.needsUpdate = frames++ % 3 === 0
     last = t
     clock = t
     // pendant un combat, on ne dessine que l'arène
@@ -290,6 +293,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     setTide: (on: boolean) => (on ? tide.start() : tide.stop()),
     /** La scène de combat (construite au premier combat). */
     battle: () => battle().api,
+    /** Place prise par l'interface, à droite et en bas (pixels). */
+    inset: (right: number, bottom: number, now = false) => rig.inset(right, bottom, now),
     /** Fait tourner la vue d'un quart de tour (dir = 1 ou -1). */
     rotate: (dir: number) => rig.rotate(dir),
     /** Commandes du biplan (boutons tactiles) ; le clavier est lu directement. */

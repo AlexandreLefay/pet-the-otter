@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import type { CameraRig } from './camera'
 
 // ——— Le pointeur : clic ou glisser sur une loutre pour la caresser, clic sur un lieu
-// (casino, table), clic droit ou molette glissés pour faire tourner le plateau.
+// (casino, table), clic droit ou molette glissés pour faire tourner le plateau. Au doigt : glisser
+// hors d'une loutre fait tourner, et on entre dans un lieu en levant le doigt sans avoir glissé.
 
 /** Posé sur <html> quand le pointeur survole la loutre (le curseur main se met à caresser). */
 export const OTTER_HOVER_ATTR = 'data-otter-hover'
@@ -12,6 +13,8 @@ export const PLACE_HOVER_ATTR = 'data-place-hover'
 const PET_THROTTLE_MS = 140
 /** on ne cherche un lieu sous la souris que toutes les 60 ms */
 const PLACE_THROTTLE_MS = 60
+/** en deçà, un doigt posé n'a pas glissé (px) */
+const TAP_SLACK = 12
 
 export interface PointerHandlers {
   /** formes simples des loutres qu'on peut caresser */
@@ -42,6 +45,8 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
   }
 
   let lastPet = 0, lastPlace = 0, dragging = false, turning = false, turnX = 0, steering = false
+  /** doigt posé hors d'une loutre : d'où il part, et s'il a glissé */
+  let touch: { x: number; y: number; place: boolean; moved: boolean } | null = null
   const stickAt = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect()
     h.steer?.set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1)
@@ -59,7 +64,16 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
       e.preventDefault()
       return
     }
-    if (e.button === 0) {
+    if (e.pointerType === 'touch') {
+      if (!e.isPrimary) return
+      aimAt(e)
+      const place = h.placeAt(under, false)
+      if (place || !overOtter(e)) {
+        touch = { x: e.clientX, y: e.clientY, place, moved: false }
+        turnX = e.clientX
+        return
+      }
+    } else if (e.button === 0) {
       aimAt(e)
       if (h.placeAt(under, true)) {
         root.removeAttribute(PLACE_HOVER_ATTR)
@@ -86,6 +100,13 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     if (h.busy?.()) return
     if (steering) { stickAt(e); return }
     if (h.steer?.active()) { clearHover(); return }
+    if (touch) {
+      if (!e.isPrimary) return
+      touch.moved ||= Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > TAP_SLACK
+      if (touch.moved) rig.drag(e.clientX - turnX)
+      turnX = e.clientX
+      return
+    }
     if (turning) {
       rig.drag(e.clientX - turnX)
       turnX = e.clientX
@@ -106,8 +127,14 @@ export function bindPointer(el: HTMLElement, canvas: HTMLCanvasElement, rig: Cam
     if (performance.now() - lastPet < PET_THROTTLE_MS) return
     pet(e, false)
   }
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
     pending = null
+    if (touch && e.isPrimary) {
+      const { place, moved } = touch
+      touch = null
+      if (moved) rig.snap()
+      else if (place && e.type === 'pointerup') { aimAt(e); h.placeAt(under, true) }
+    }
     if (steering) { steering = false; h.steer?.set(null) }
     dragging = false
     if (turning) rig.snap()

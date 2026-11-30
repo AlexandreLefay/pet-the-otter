@@ -9,6 +9,9 @@ import type { CameraRig } from './camera'
 // On ne remonte jamais : mieux vaut un rendu stable qu'un rendu qui hésite.
 
 const WINDOW_MS = 2500
+/** Téléphone ou tablette : résolution et ombres réduites, moins de loutres affichées. */
+export const LOW_POWER = window.matchMedia('(pointer: coarse)').matches
+
 /** images par seconde sous lesquelles on passe au palier suivant (le 1er est plus exigeant ; les
  *  autres restent sous les 30 i/s des modes « économie d'énergie », qui ne sont pas des lenteurs) */
 const LIMITS = [42, 26, 22]

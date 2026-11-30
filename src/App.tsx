@@ -5,7 +5,9 @@ import { SceneView } from './components/SceneView'
 import { HandCursor } from './components/HandCursor'
 import { RestartIcon } from './components/Icons'
 import { Counter, Gains, Hint, Logo, Mood, OnlineCount, SoundToggle, Toast } from './components/Hud'
-import { Achievements, Notebook, Shop, Stats, Story, Tabs, type TabId } from './components/Panels'
+import { Achievements, Notebook, Shop, Stats, Story, Tabs } from './components/Panels'
+import { Dock, type DockTab } from './components/Dock'
+import { useMobile } from './components/useMobile'
 import { Quiz } from './components/Quiz'
 import { Blackjack } from './components/Blackjack'
 import { BattlePanel } from './components/Battle'
@@ -21,7 +23,7 @@ import { useLeaderboardSync } from './components/useLeaderboardSync'
 import { SaveMenu } from './components/SaveMenu'
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>('boutique')
+  const [tab, setTab] = useState<DockTab>('boutique')
   // aux commandes du biplan : la scène prend tout l'écran
   const flying = useGame(s => s.venue === 'avion')
   useEffect(() => startGameLoops(), [])
@@ -29,7 +31,24 @@ export default function App() {
 
   // confirmation intégrée (pas de confirm() natif : bloqué dans certains cadres)
   const [confirming, setConfirming] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const mobile = useMobile()
+
+  const panel = tab === 'succes' ? <Achievements /> : tab === 'histoire' ? <Story /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'classement' ? <Leaderboard /> : tab === 'carnet' ? <Notebook /> : <Shop />
+  const extras = (
+    <>
+      {confirming ? (
+        <div className="link-row">
+          <span>tout recommencer ?</span>
+          <button className="btn-s" onClick={() => { useGame.getState().reset(); setConfirming(false) }}>oui</button>
+          <button className="btn-s" onClick={() => setConfirming(false)}>non</button>
+        </div>
+      ) : (
+        <button className="btn-s" onClick={() => setConfirming(true)}><RestartIcon />recommencer</button>
+      )}
+      <SoundToggle />
+      <SaveMenu />
+    </>
+  )
 
   return (
     <div className={'game' + (flying ? ' game--flying' : '')}>
@@ -40,25 +59,15 @@ export default function App() {
       <OnlineCount />
       <Counter />
       <Mood />
-      <Tabs active={tab} onChange={setTab} />
-      {tab === 'succes' ? <Achievements /> : tab === 'histoire' ? <Story /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'classement' ? <Leaderboard /> : tab === 'carnet' ? <Notebook /> : <Shop />}
-      {/* sur mobile, ces liens se rangent dans un menu « ⋯ » en haut à droite */}
-      <button className="menu-btn" onClick={() => setMenuOpen(o => !o)} aria-expanded={menuOpen} aria-label="Menu">
-        {menuOpen ? '×' : '⋯'}
-      </button>
-      <div className={'extras' + (menuOpen ? ' extras--open' : '')}>
-        {confirming ? (
-          <div className="link-row">
-            <span>tout recommencer ?</span>
-            <button className="btn-s" onClick={() => { useGame.getState().reset(); setConfirming(false) }}>oui</button>
-            <button className="btn-s" onClick={() => setConfirming(false)}>non</button>
-          </div>
-        ) : (
-          <button className="btn-s" onClick={() => setConfirming(true)}><RestartIcon />recommencer</button>
-        )}
-        <SoundToggle />
-        <SaveMenu />
-      </div>
+      {mobile ? (
+        <Dock tab={tab} onTab={setTab} panel={panel} extras={extras} />
+      ) : (
+        <>
+          <Tabs active={tab === 'plus' ? 'boutique' : tab} onChange={setTab} />
+          {panel}
+          <div className="extras">{extras}</div>
+        </>
+      )}
       <Quiz />
       <Blackjack />
       <CasinoPanel />

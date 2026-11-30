@@ -6,8 +6,12 @@ import { hideBoot } from '../boot'
 import { LogoMark } from './Boil'
 import { gameBus } from './casinoBus'
 
+/** Hauteur de la barre du bas (mobile). */
+const dockHeight = () => document.querySelector<HTMLElement>('.dock')?.offsetHeight ?? 0
+
 export function SceneView() {
   const ref = useRef<HTMLDivElement>(null)
+  const probe = useRef<HTMLDivElement>(null)
   const scene = useRef<ReturnType<typeof createOtterScene> | null>(null)
   // WebGL absent ou bloqué (pilote, réglage du navigateur…) : le jeu reste jouable sans la 3D
   const [flat, setFlat] = useState(false)
@@ -34,11 +38,18 @@ export function SceneView() {
     scene.current = s
     // la scène affiche ce qui a été acheté
     s.sync(useGame.getState().owned)
+    // elle occupe tout l'écran, et se cadre dans la partie que l'interface laisse libre
+    const side = probe.current
+    const inset = (now = false) => s.inset(side?.offsetWidth ?? 0, side && useGame.getState().sheet ? side.offsetHeight : dockHeight(), now)
+    inset(true)
+    const onResize = () => inset(true)
+    window.addEventListener('resize', onResize)
     const unsub = useGame.subscribe((st, prev) => {
       // la grande marée : la vague part avant tout, et s'arrête quand elle s'est retirée
       if (st.tiding !== prev.tiding) s.setTide(st.tiding)
       if (st.owned !== prev.owned) s.sync(st.owned)
       if (st.venue !== prev.venue) s.setVenue(st.venue)
+      if (st.sheet !== prev.sheet) inset()
       if (st.tableCards !== prev.tableCards) s.setCards(st.tableCards.dealer, st.tableCards.player)
     })
     // les jeux du casino animent la scène (roulette, dés)
@@ -59,6 +70,7 @@ export function SceneView() {
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onResize)
       battleBus.stage = null
       gameBus.spin = gameBus.roll = gameBus.fly = undefined
       unsub()
@@ -69,6 +81,7 @@ export function SceneView() {
   return (
     <>
       <div ref={ref} className="scene" />
+      <div ref={probe} className="probe" aria-hidden />
       {flat && <div className="flat">
         <button className="flat__otter" aria-label="caresser la loutre" onClick={e => useGame.getState().pet(e.clientX, e.clientY)}><LogoMark size={220} /></button>
         <div className="flat__note">La 3D n’est pas disponible dans ce navigateur (accélération matérielle coupée ?). La loutre se caresse quand même.</div>

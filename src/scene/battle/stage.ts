@@ -100,6 +100,10 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       })
     }
   }
+  // en hauteur, la profondeur devient la largeur de l'écran : on resserre les rangs
+  const squeeze = () => fighters.forEach(f => {
+    if (camera.upright) f.home.set(f.home.x * (f.side === 'hero' ? 0.8 : 0.95), 0, (f.home.z + 0.5) * (f.side === 'hero' ? 0.86 : 0.8))
+  })
   const build = (u: StageUnit): Fighter => {
     const hero = u.side === 'hero'
     const actor = hero ? makeHero(kit, otters, u.model) : makeFoe(kit, u.model)
@@ -147,6 +151,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       fighters.clear()
       sorted.forEach(f => fighters.set(f.key, f))
       place()
+      squeeze()
       // à l'ouverture chacun est à sa place ; un renfort, lui, tombe du ciel
       fighters.forEach(f => {
         if (!known.has(f.key)) f.pos.copy(f.home)
@@ -327,6 +332,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
     },
     portrait,
     setSpeed(k) { speed = k },
+    cover(bottom, top) { camera.cover(bottom, top) },
   }
 
   const p = new THREE.Vector3()
@@ -340,7 +346,9 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       if (w !== W || h !== H) {
         W = w
         H = h
+        const was = camera.upright
         camera.resize(w, h)
+        if (camera.upright !== was) { place(); squeeze() }
       }
       // la brume recule avec la caméra (écran étroit, chef)
       field.recede(camera.far + tall() * 0.3)
@@ -415,7 +423,8 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       anchors.forEach((node, key) => {
         const f = fighters.get(key)
         if (!f) return
-        p.set(f.pos.x, 0, f.pos.z).project(camera.cam)
+        // à ses pieds ; au-dessus de sa tête quand on regarde par-dessus l'équipe
+        p.set(f.pos.x, camera.upright ? f.actor.height + 0.25 : 0, f.pos.z).project(camera.cam)
         node.style.transform = `translate(${((p.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-p.y * 0.5 + 0.5) * h).toFixed(1)}px)`
       })
       renderer.render(scene, camera.cam)

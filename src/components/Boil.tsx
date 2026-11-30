@@ -3,6 +3,8 @@ import { useEffect } from 'react'
 /** Filtres SVG du « trait vivant » + rotation de la variable CSS --boil toutes les 140 ms. */
 export function BoilFilters() {
   useEffect(() => {
+    // sur téléphone, changer de filtre sept fois par seconde recalcule toute la page : trait fixe
+    if (window.matchMedia('(pointer: coarse)').matches) return
     let i = 0
     const id = setInterval(() => {
       if (document.hidden) return

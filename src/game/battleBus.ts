@@ -42,6 +42,8 @@ export interface StageApi {
   /** Portrait dessiné avec le vrai modèle (image data:). */
   portrait(model: string, side: 'hero' | 'enemy', big?: boolean): string
   setSpeed(k: number): void
+  /** l'interface couvre le bas et le haut de l'écran (pixels) : l'action se cadre entre les deux */
+  cover(bottom: number, top: number): void
 }
 
 export const battleBus: {

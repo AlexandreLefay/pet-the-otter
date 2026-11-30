@@ -1,3 +1,4 @@
+import { LOW_POWER } from '../quality'
 import * as THREE from 'three'
 import { INK } from '../kit'
 import { lookFor, type OtterRig, type Pup } from '../otter'
@@ -12,7 +13,7 @@ const linkGeo = new THREE.CapsuleGeometry(0.05, 1, 4, 10)
 
 export const FAMILY: Record<string, PropDef> = {
   amie: {
-    cap: 24,
+    cap: LOW_POWER ? 12 : 24,
     build({ kit: { inkMat }, otters, scene }, i) {
       const look = lookFor(11 + i * 5)
       const o = otters.makeOtter(11 + i * 5, look, i >= 2, true)

@@ -160,7 +160,7 @@ export function createField(kit: Kit, otters: Otters, scene: THREE.Scene) {
   solid.add(rope)
 
   // ——— les gradins, en arc derrière l'arène
-  const ARC0 = Math.PI - 1.25, ARC = 2.5
+  const ARC0 = Math.PI - 1.75, ARC = 3.5
   const R0 = 10.4, STEP = 1.25, RISE = 0.85, TIERS = 4
   const prof: THREE.Vector2[] = [new THREE.Vector2(R0, -0.5)]
   for (let i = 0; i < TIERS; i++) {
@@ -186,7 +186,7 @@ export function createField(kit: Kit, otters: Otters, scene: THREE.Scene) {
   // dessinées en lots : quelques modèles, beaucoup d'exemplaires
   const seats: { x: number; z: number; y: number; a: number; p: number; e: number }[] = []
   for (let i = 0; i < TIERS; i++) {
-    const rad = R0 + i * STEP + 0.6, n = 21 + i * 3
+    const rad = R0 + i * STEP + 0.6, n = 28 + i * 4
     for (let k = 0; k < n; k++) {
       const a = ARC0 + 0.08 + ((k + r() * 0.4) / n) * (ARC - 0.12)
       if (r() < 0.1) continue
@@ -223,8 +223,9 @@ export function createField(kit: Kit, otters: Otters, scene: THREE.Scene) {
   // ——— les étendards au-dessus des gradins
   const banners: THREE.Mesh[] = []
   const bannerMats = [bannerTexture(true), bannerTexture(false)].map(map => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }))
+  // (pas sur les côtés : la caméra des téléphones passe par là)
   for (let i = 0; i < 9; i++) {
-    const a = ARC0 + 0.12 + (i / 8) * (ARC - 0.24), rad = R0 + TIERS * STEP + 0.2
+    const a = Math.PI - 1.2 + (i / 8) * 2.4, rad = R0 + TIERS * STEP + 0.2
     const x = Math.sin(a) * rad, z = Math.cos(a) * rad
     add(new THREE.CylinderGeometry(0.07, 0.09, 8.4, 8), tone(0x4a4843), solid, [x, 3.6, z])
     const geo = new THREE.PlaneGeometry(1.15, 2.5, 1, 8)
@@ -302,7 +303,7 @@ export function createField(kit: Kit, otters: Otters, scene: THREE.Scene) {
   return {
     sun,
     /** Sur un écran étroit la caméra recule : la brume aussi. */
-    recede(far: number) { fog.near = 11 + (far - 1) * 13; fog.far = 36 + (far - 1) * 13 },
+    recede(far: number) { fog.near = 11 + (far - 1) * 13; fog.far = 36 + (far - 1) * 13; reeds.forEach(g => { g.visible = far < 1.4 }) },
     /** La nuit tombe (1) ou le jour revient (0). */
     mood(k: number) { nightGoal = Math.max(k, gloom) },
     /** Le combat final se joue sous l'averse. */

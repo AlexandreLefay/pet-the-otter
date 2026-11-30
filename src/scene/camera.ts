@@ -44,6 +44,11 @@ export class CameraRig {
   private wideK = 0
   private wideTarget = 0
   private readonly shakeOff = new THREE.Vector3()
+  /** place prise à droite et en bas par l'interface (pixels), et où elle va */
+  private inR = 0
+  private inB = 0
+  private inRTo = 0
+  private inBTo = 0
   private lastW = 0
   private lastH = 0
   private readonly el: HTMLElement
@@ -79,19 +84,30 @@ export class CameraRig {
       this.lastW = W
       this.lastH = H
     }
-    const as = W / H
+    // la partie libre de l'écran : sans les boîtes de droite, ni le tiroir du bas (mobile)
+    const w = Math.max(W * 0.3, W - this.inR), h = Math.max(H * 0.3, H - this.inB)
+    const as = w / h
     const e = ease(this.focusK)
     const zoom = FRAME * this.scale * (1 - e) + this.curZoom * e
     this.aim()
-    const base = as < 1 ? zoom * Math.min(1.9, 1.15 / as) : zoom
+    const base = as < 1 ? zoom * Math.min(1.5, 1.05 / as) : zoom
     const fr = base + (Math.max(base, (WHOLE_W * this.scale) / as, WHOLE_H * this.scale) - base) * ease(this.wideK)
     const { cam } = this
-    cam.left = (-fr * as) / 2
-    cam.right = (fr * as) / 2
+    // unités du monde par pixel ; le centre du cadre tombe au milieu de la partie libre
+    const u = fr / h
     const dy = -this.lift * e * fr
-    cam.top = fr / 2 + dy
-    cam.bottom = -fr / 2 + dy
+    cam.left = -(w / 2) * u
+    cam.right = (W - w / 2) * u
+    cam.top = (h / 2) * u + dy
+    cam.bottom = -(H - h / 2) * u + dy
     cam.updateProjectionMatrix()
+  }
+
+  /** L'interface couvre `right` pixels à droite et `bottom` en bas ; `now` : sans glisser. */
+  inset(right: number, bottom: number, now = false) {
+    this.inRTo = right
+    this.inBTo = bottom
+    if (now) { this.inR = right; this.inB = bottom; this.resize() }
   }
 
   /** Après un changement de résolution : on redimensionne le canevas. */
@@ -144,6 +160,12 @@ export class CameraRig {
     if (Math.abs(this.yawTarget - this.yaw) > 0.0005) {
       this.yaw += (this.yawTarget - this.yaw) * Math.min(1, dt * 7)
       this.aim()
+    }
+    if (Math.abs(this.inRTo - this.inR) > 0.5 || Math.abs(this.inBTo - this.inB) > 0.5) {
+      const k = Math.min(1, dt * 9)
+      this.inR += (this.inRTo - this.inR) * k
+      this.inB += (this.inBTo - this.inB) * k
+      this.resize()
     }
     if (this.wideK !== this.wideTarget) {
       this.wideK = THREE.MathUtils.clamp(this.wideK + Math.sign(this.wideTarget - this.wideK) * dt * 0.9, 0, 1)

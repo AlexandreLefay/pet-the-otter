@@ -103,6 +103,8 @@ interface GameState extends SavedState {
   venue: Venue
   /** cartes visibles sur la table (le panneau de jeu les publie, la scène les pose) */
   tableCards: { dealer: TableCard[]; player: TableCard[] }
+  /** le tiroir du bas est ouvert (mobile, non sauvegardé) */
+  sheet: boolean
   /** combat en cours (non sauvegardé) : à l'arène, ou le combat final contre le Grand Percepteur */
   battle: { mode: 'arena' | 'finale' } | null
   /** le milliard est là : le dernier adversaire attend la réponse du joueur (non sauvegardé) */
@@ -308,6 +310,7 @@ export const useGame = create<GameState>((set, get) => ({
   tableCards: { dealer: [], player: [] },
   quiz: null,
   tiding: false,
+  sheet: false,
   battle: null,
   bossCall: 'none',
   openBattle: mode => {

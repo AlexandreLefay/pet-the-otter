@@ -232,15 +232,15 @@ export function createFx(kit: Kit, scene: THREE.Scene) {
 
   /** Une colonne de lumière qui tombe sur `at`. */
   const beam = (at: THREE.Vector3, width = 0.9, life = 0.8, delay = 0) => {
-    const m = new THREE.MeshBasicMaterial({ map: beamTex(), transparent: true, depthWrite: false, fog: false })
-    const b = new THREE.Mesh(planeGeo, m)
-    b.position.set(at.x, 5, at.z)
+    const b = sprite(beamTex())
+    b.center.set(0.5, 0)
+    b.position.set(at.x, 0, at.z)
     b.renderOrder = 14
     add(b, life, k => {
       const open = Math.min(1, k * 7)
       b.scale.set(width * open * (1 + Math.sin(k * 60) * 0.05), 10, 1)
-      m.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4
-    }, () => m.dispose(), delay)
+      b.material.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4
+    }, free(b), delay)
   }
 
   /** Une gerbe d'eau qui jaillit du sol. */

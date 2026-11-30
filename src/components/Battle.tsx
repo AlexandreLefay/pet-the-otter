@@ -24,6 +24,8 @@ const toStage = (b: Battle): StageUnit[] => b.units.map(u => ({
 const snapshot = (b: Battle) => b.units.map(u => ({ ...u, weak: [...u.weak], known: [...u.known], buffs: { ...u.buffs }, aim: u.side === 'enemy' && u.hp > 0 ? b.aimOf(u) : null }))
 /** au clavier, la scène absente (3D indisponible) : un coup dure ce temps */
 const FLAT_MS = 700
+/** téléphone tenu droit */
+const PHONE = '(max-width: 820px) and (orientation: portrait)'
 const IN_BATTLE = 'in-battle'
 /** numéro des bandeaux (pour relancer leur animation) */
 let ids = 0
@@ -246,6 +248,20 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
     return () => { battleBus.cheat = null }
   }, [b, busy])
 
+  // sur téléphone, le menu et l'équipe prennent le bas : la caméra cadre au-dessus
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const fit = () => {
+      const phone = window.matchMedia(PHONE).matches
+      const tops = [...(root.current?.querySelectorAll<HTMLElement>('.bt-menu, .bt-party') ?? [])].map(el => el.getBoundingClientRect().top)
+      const heads = [...(root.current?.querySelectorAll<HTMLElement>('.bt-order, .bt-boss') ?? [])].map(el => el.getBoundingClientRect().bottom)
+      battleBus.stage?.().cover(...(phone && tops.length && !cine ? [Math.max(0, window.innerHeight - Math.min(...tops)), Math.max(0, ...heads)] as const : [0, 0] as const))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [heroTurn, menu, pending, cine, shown])
+
   // ——— au clavier : flèches, Entrée, Échap ; gauche / droite règle l'élan
   const onKey = (e: KeyboardEvent) => {
     if (!heroTurn || e.ctrlKey || e.metaKey || e.altKey) return
@@ -303,7 +319,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
 
   return (
     <>
-      <div className={'bt' + (shown ? ' bt--on' : '') + (busy ? ' bt--busy' : '') + (cine ? ' bt--cine' : '')} role="dialog" aria-label="Combat">
+      <div ref={root} className={'bt' + (shown ? ' bt--on' : '') + (busy ? ' bt--busy' : '') + (cine ? ' bt--cine' : '')} role="dialog" aria-label="Combat">
         {/* ——— qui joue, et qui jouera */}
         <ol className="bt-order" aria-label="Ordre des tours">
           {order.slice(0, 8).map((key, i) => {
@@ -318,7 +334,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
         </ol>
         <div className="bt-top">
           <span className="bt-top__title">{finale ? 'Final' : `Vague ${wave}`} · manche {b.round}</span>
-          <button className="btn-s" onClick={() => setFast(f => !f)} aria-pressed={fast}>{fast ? '▸▸ rapide' : '▸ normal'}</button>
+          <button className="btn-s" onClick={() => setFast(f => !f)} aria-pressed={fast}>{fast ? '▸▸' : '▸'}<span className="bt-word"> {fast ? 'rapide' : 'normal'}</span></button>
           {!result && <button className="btn-s" onClick={leave} disabled={busy}>{finale ? 'plus tard' : 'sortir'}</button>}
         </div>
         {boss && (

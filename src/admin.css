@@ -34,6 +34,7 @@
 .admin__form { display: flex; flex-direction: column; gap: 10px; }
 .admin__text { font-size: 14px; word-break: normal; }
 .admin__now { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 2px dashed var(--ink); }
+.admin__uid { padding: 5px 7px; background: var(--paper); font-family: var(--font-text); font-size: 13px; overflow-wrap: anywhere; user-select: all; cursor: text; }
 .admin__now small { color: var(--graphite); }
 @media (max-width: 560px) {
   .admin { padding: 8px; }

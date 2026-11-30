@@ -41,10 +41,16 @@ const reason = (err: unknown): LoginError => {
   if (/permission/i.test(code)) return 'denied'
   return 'wrong'
 }
+/** Le dernier compte refusé : son identifiant, et ce que la base a trouvé pour lui dans /admins. */
+export const refused = { uid: '', found: '' }
 /** Ce compte est-il inscrit dans /admins ? */
 async function checkAdmin(uid: string) {
   const { db, database } = await getAdminBase()
-  return (await db.get(db.ref(database, `admins/${uid}`))).val() === true
+  refused.uid = uid
+  refused.found = 'lecture refusée : les règles publiées ne sont pas les dernières'
+  const v: unknown = (await db.get(db.ref(database, `admins/${uid}`))).val()
+  refused.found = v === null ? 'rien : cet UID n’est pas dans admins' : `${JSON.stringify(v)} (${typeof v === 'string' ? 'du texte' : typeof v}) : il faut le booléen true`
+  return v === true
 }
 
 /** Déjà connecté dans cet onglet ? */

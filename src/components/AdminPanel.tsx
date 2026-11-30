@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { adminLogin, adminLogout, adminSession, ban, changePassword, eraseLine, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
+import { adminLogin, adminLogout, adminSession, ban, changePassword, eraseLine, refused, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
 import { duration, fmt } from '../game/format'
 import { lockState } from '../game/identity'
 import '../admin.css'
@@ -11,7 +11,7 @@ const ERRORS: Record<LoginError | 'weak', string> = {
   wrong: 'Mot de passe refusé.',
   slow: 'Trop d’essais : Firebase bloque un moment. Réessaie dans quelques minutes.',
   setup: 'Le compte admin n’est pas encore activé dans Firebase (voir docs/admin.md).',
-  denied: 'Mot de passe juste, mais ce compte n’est pas inscrit dans /admins, ou les nouvelles règles ne sont pas publiées.',
+  denied: 'Mot de passe juste, mais ce compte n’est pas inscrit comme admin (étape 3).',
   offline: 'Pas de connexion.',
   weak: 'Choisis au moins 12 caractères.',
 }
@@ -74,13 +74,16 @@ function Login({ onIn }: { onIn: () => void }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [why, setWhy] = useState<{ uid: string; found: string } | null>(null)
   const submit = async () => {
     if (!password || busy) return
     setBusy(true)
     setError('')
+    setWhy(null)
     const err = await adminLogin(password)
     setBusy(false)
     setPassword('')
+    if (err === 'denied') setWhy({ ...refused })
     if (err) setError(ERRORS[err])
     else onIn()
   }
@@ -89,6 +92,13 @@ function Login({ onIn }: { onIn: () => void }) {
       <label htmlFor="admin-pw">Mot de passe</label>
       <input id="admin-pw" className="lb__input" type="password" autoComplete="current-password" autoFocus value={password} onChange={e => setPassword(e.target.value)} />
       {error && <div className="admin__error" role="alert">{error}</div>}
+      {why && (
+        <div className="admin__now">
+          <span>UID à mettre dans <b>admins</b>, avec la valeur <b>true</b> :</span>
+          <code className="admin__uid">{why.uid}</code>
+          <small>trouvé dans la base : {why.found}</small>
+        </div>
+      )}
       <button className="quiz__btn" type="submit" disabled={!password || busy}>{busy ? 'on vérifie…' : 'entrer'}</button>
     </form>
   )

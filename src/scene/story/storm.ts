@@ -2,30 +2,22 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { seeded, type Kit } from '../kit'
 import { makeRain } from './rain'
+import { makeRollers } from './rollers'
+import type { Sea } from './sea'
 import { rim } from './sets'
 
-// ——— La tempête de l'arrivée : pluie, houle, éclairs, nuages, et une tornade de bande dessinée
+// ——— La tempête de l'arrivée : pluie, éclairs, nuages, et une tornade de bande dessinée
 // (des anneaux empilés qui tournent et se dandinent).
 
 const HEIGHT = 8
 /** Rayon de la tornade à la hauteur `y`. */
 export const funnelRadius = (y: number) => 0.28 + 0.1 * y + 0.016 * y * y
 
-export function makeStorm(kit: Kit, scene: THREE.Object3D) {
+export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
   const r = seeded(19)
 
-  const rain = makeRain(scene)
-
-  // ——— la houle : des dos de vagues qui roulent vers nous
-  const humpGeo = new THREE.SphereGeometry(1, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2)
-  const waves = Array.from({ length: 6 }, (_, i) => {
-    const g = new THREE.Group()
-    kit.add(humpGeo, kit.tone(0x57534d), g, [0, 0, 0])
-    rim(kit, g)
-    g.position.set((r() - 0.5) * 13, -1, 0)
-    scene.add(g)
-    return { g, at: i / 6, w: 1.6 + r() * 1.8 }
-  })
+  const rain = makeRain(scene, sea)
+  const rollers = makeRollers(scene, sea)
 
   // ——— la tornade
   const funnel = new THREE.Group()
@@ -64,7 +56,7 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D) {
   })
   rim(kit, deck)
   // ni ombre portée ni ombre reçue : de nuit, on ne les voit pas, et elles doublent le dessin
-  ;[funnel, deck, ...waves.map(w => w.g)].forEach(o => o.traverse(c => { c.castShadow = c.receiveShadow = false }))
+  ;[funnel, deck].forEach(o => o.traverse(c => { c.castShadow = c.receiveShadow = false }))
 
   // ——— l'éclair
   const bolt = new THREE.Mesh((() => {
@@ -82,12 +74,10 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D) {
     /** la pluie : force de 0 à 1, et limite devant l'objectif (gros plans) */
     rain: rain.force,
     set front(z: number) { rain.front = z },
-    /** force de la houle, de 0 à 1 */
-    swell: 0,
     /** pose la tornade (et ses nuages) */
     put(x: number, z: number, k = 1) {
       funnel.visible = deck.visible = k > 0.01
-      funnel.position.set(x, 0, z)
+      funnel.position.set(x, sea.height(x, z) * 0.5, z)
       funnel.scale.set(k, 1, k)
       deck.position.set(x, HEIGHT + 0.5, z)
     },
@@ -100,16 +90,8 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D) {
       bolt.scale.setScalar(s)
       bolt.visible = true
     },
-    tick(t: number, dt: number) {
-      rain.tick(t)
-      waves.forEach(w => {
-        w.at = (w.at + dt * 0.11) % 1
-        const h = Math.sin(w.at * Math.PI) * this.swell
-        w.g.visible = h > 0.02
-        w.g.position.z = -15 + w.at * 12.5
-        w.g.position.y = -0.06
-        w.g.scale.set(w.w, 0.62 * h, 0.5)
-      })
+    tick(t: number) {
+      rollers.tick(t)
       if (!funnel.visible) return
       bands.forEach(b => {
         b.g.position.x = this.sway(b.y, t)

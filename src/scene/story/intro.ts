@@ -4,9 +4,10 @@ import { MOM_LOOK } from '../otter'
 import { all, clamp01, ease, over, wait, type Script } from '../script'
 import { CineCam, reading, type SayOptions, type Stage } from './cinema'
 import { strips } from './pages'
+import { makeSea } from './sea'
 import { funnelRadius, makeStorm } from './storm'
 import { makeWorkshop } from './workshop'
-import { ASLEEP, makeFloater, makePlateau, makeSea, makeStars, NIGHT, PAPER, SISTER_LOOK, type Floater } from './sets'
+import { ASLEEP, makeFloater, makePlateau, makeStars, NIGHT, PAPER, SISTER_LOOK, type Floater } from './sets'
 
 // ——— L'arrivée, en manga : deux sœurs dorment côte à côte, patte dans la patte ; une patte glisse ;
 // un orage éclate, une tornade emporte l'une, qui devient une étoile. Au matin, l'autre est dans une flaque, et elle monte un atelier.
@@ -24,7 +25,7 @@ export function* intro(S: Stage): Script {
   const stars = makeStars(scene)
   stars.show(1)
   const sea = makeSea(scene)
-  const storm = makeStorm(kit, scene)
+  const storm = makeStorm(kit, scene, sea)
   const moon = new THREE.Mesh(new THREE.CircleGeometry(3.4, 48), new THREE.MeshBasicMaterial({ color: 0xe6e2da, fog: false }))
   moon.position.set(-12, 4.2, -44)
   moon.renderOrder = -3
@@ -70,18 +71,22 @@ export function* intro(S: Stage): Script {
   S.every((t, dt) => {
     stars.tick(t)
     sea.tick(t)
-    storm.tick(t, dt)
+    storm.tick(t)
     faceMe.lerp(goMe, 1 - Math.exp(-dt * 6))
     faceHer.lerp(goHer, 1 - Math.exp(-dt * 6))
     me.both.forEach(o => { o.breathe(t); o.look(faceMe, 1) })
     her.both.forEach(o => { o.breathe(t); o.look(faceHer, 1) })
-    const h = 0.025 + storm.swell * 0.1, w = 800 - storm.swell * 330
-    me.g.position.y = Math.sin(t / w) * h
-    me.g.rotation.z = Math.sin(t / w + 1) * storm.swell * 0.1
-    if (!adrift) {
-      her.g.position.y = Math.sin(t / w + 0.5) * h
-      her.g.rotation.z = Math.sin(t / w + 1.4) * storm.swell * 0.1
+    // elles suivent la houle : elles montent, descendent, et penchent avec la pente
+    const y = sea.height(0, -0.2), lean = sea.tilt(0, -0.2)
+    const ride = (g: THREE.Group, side: number) => {
+      g.position.y = y + lean.x * g.position.x
+      g.rotation.x = -Math.atan(lean.z) * 0.85
+      g.rotation.z = -Math.atan(lean.x) * 0.6 + Math.sin(t / 900 + side) * 0.02
     }
+    ride(me.g, 0)
+    sea.body(0, me.g.position.x, -0.15)
+    if (!adrift) ride(her.g, 0.5)
+    sea.body(1, adrift ? 99 : her.g.position.x, -0.15)
     paw(me, 1, 1, drop)
     paw(her, 0, 1, drop * 0.4)
   })
@@ -127,16 +132,20 @@ export function* intro(S: Stage): Script {
     storm.strike(x, -24, 1.1)
     S.paper(0xb5b0a7)
     S.light(1.1)
+    sea.glow(1)
     cineSound.thunder()
     cam.shake(0.12)
     const id = S.say('sfx', word, { at, off: [0, 0], size: 0.15, tilt: -7 })
     yield* wait(0.1)
     S.paper(NIGHT)
     S.light(0.35)
+    sea.glow(0)
     yield* wait(0.09)
     S.light(0.9)
+    sea.glow(0.6)
     yield* wait(0.07)
     S.light(0.35)
+    sea.glow(0)
     storm.bolt.visible = false
     yield* wait(0.6)
     S.hush(id)
@@ -146,7 +155,7 @@ export function* intro(S: Stage): Script {
   cam.to(V(0, 1.8, 6.2), V(0, 1.6, -1), 38, 0.5)
   yield* all(flash('KRAKOOM', 5.5, V(-1.6, 3.1, -1)), over(0.9, k => {
     storm.rain(k)
-    storm.swell = k * 0.7
+    sea.swell = 0.3 + k * 0.4
   }))
   her.wake(true)
   goHer.set(-3.4, 3, 2)
@@ -166,7 +175,7 @@ export function* intro(S: Stage): Script {
     eye.x = 3.4 - q * 0.9
     eye.k = Math.min(1, k * 2.5)
     storm.put(eye.x, eye.z, eye.k)
-    storm.swell = 0.7 + k * 0.3
+    sea.swell = 0.7 + k * 0.3
     if (k > 0.3) cam.shake(0.05 * k)
   })
   S.hush(howl)
@@ -290,7 +299,7 @@ export function* intro(S: Stage): Script {
     storm.funnel.visible = k < 0.64
     storm.part(ease.io(k))
     storm.rain(1 - k)
-    storm.swell = 1 - k
+    sea.swell = 1 - k * 0.75
   })
   S.fx.spray('star', star.position.clone(), 7, { speed: 1.4, up: 0.8, gravity: 0.2, life: 1.2, size: 0.4, air: true })
   const ting = S.say('sfx', 'ting', { at: star.position.clone(), off: [0.16, -0.05], size: 0.12, tilt: -8 })

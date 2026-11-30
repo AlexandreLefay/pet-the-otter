@@ -54,34 +54,6 @@ export function makeStars(scene: THREE.Object3D, n = 240, front = false) {
   }
 }
 
-/** La mer, de nuit : un grand plan et des traits d'eau. */
-export function makeSea(scene: THREE.Object3D) {
-  const g = new THREE.Group()
-  const flat = new THREE.Mesh(new THREE.CircleGeometry(70, 48), new THREE.MeshBasicMaterial({ color: 0x302f2b }))
-  flat.rotation.x = -Math.PI / 2
-  flat.renderOrder = -3
-  g.add(flat)
-  const r = seeded(5)
-  const N = 110
-  const dash = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.03), new THREE.MeshBasicMaterial({ color: 0x8f8a83 }), N)
-  dash.frustumCulled = false
-  dash.renderOrder = -2
-  g.add(dash)
-  const at = Array.from({ length: N }, () => ({ x: (r() - 0.5) * 26, z: 7 - r() * 24, l: 0.3 + r() * 0.9, p: r() * 9 }))
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), p = new THREE.Vector3(), s = new THREE.Vector3()
-  scene.add(g)
-  return {
-    root: g,
-    tick(t: number) {
-      at.forEach((o, i) => {
-        const k = Math.sin(t / 900 + o.p)
-        dash.setMatrixAt(i, m.compose(p.set(o.x + k * 0.2, 0.01, o.z), q, s.set(o.l * (0.6 + 0.4 * k), 1, 1)))
-      })
-      dash.instanceMatrix.needsUpdate = true
-    },
-  }
-}
-
 /** Le plateau du jeu, avec sa mare et son décor. */
 export function makePlateau(kit: Kit, parent: THREE.Object3D) {
   const root = new THREE.Group() as unknown as THREE.Scene

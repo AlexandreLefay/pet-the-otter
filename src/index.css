@@ -457,7 +457,9 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .counter__rate { font-size: 12px; }
   .reservoir { margin-top: 3px; }
   .reservoir__bar { width: 130px; height: 6px; }
-  .reservoir__label { display: none; }
+  .reservoir { gap: 2px; }
+  .reservoir__label { font-size: 11px; line-height: 1.2; color: var(--ink); white-space: nowrap; }
+  .reservoir__word, .reservoir__goal { display: none; }
   .mood { left: 10px; right: auto; top: calc(10px + var(--safe-t)); width: 92px; padding: 5px 7px 7px; gap: 4px; font-size: 10px; line-height: 1.25; box-shadow: 2px 2px 0 var(--ink); }
   .mood__row > :first-child { display: none; }
   .gauge { height: 7px; border-width: 1.5px; }
@@ -513,18 +515,18 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .btn-s { min-height: 38px; font-size: 13px; }
 
   /* les messages se posent en haut, hors du pouce et de la loutre */
-  .toast { left: 10px; right: 10px; top: calc(86px + var(--safe-t)); bottom: auto; transform: none; max-width: none; padding: 8px 12px; font-size: 12px; line-height: 1.4; z-index: 45; box-shadow: 2px 2px 0 var(--ink); animation: fade-in 300ms ease-out; }
+  .toast { left: 10px; right: 10px; top: calc(94px + var(--safe-t)); bottom: auto; transform: none; max-width: none; padding: 8px 12px; font-size: 12px; line-height: 1.4; z-index: 45; box-shadow: 2px 2px 0 var(--ink); animation: fade-in 300ms ease-out; }
   .toast > :last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .quiz { left: 10px; right: 10px; width: auto; transform: none; bottom: calc(var(--dock) + 10px); padding: 12px; z-index: 44; }
   .bj { left: 10px; right: 10px; width: auto; transform: none; bottom: calc(10px + var(--safe-b)); z-index: 32; max-height: 62vh; overflow-y: auto; }
   .bj__rules { display: none; }
-  .game--flying .toast { left: 10px; right: 10px; top: calc(86px + var(--safe-t)); max-width: none; }
+  .game--flying .toast { left: 10px; right: 10px; top: calc(94px + var(--safe-t)); max-width: none; }
   .game--flying .counter { left: 50%; }
   .fly__help { display: none; }
   .fly__land { right: 12px; top: calc(58px + var(--safe-t)); }
   .boss-call { justify-content: flex-start; }
   .boss-call__letter { margin: auto 0; padding: 24px 20px 18px; }
-  .boss-btn { left: 50%; top: calc(92px + var(--safe-t)); z-index: 12; white-space: nowrap; }
+  .boss-btn { left: 50%; top: calc(100px + var(--safe-t)); z-index: 12; white-space: nowrap; }
   .save-menu { position: fixed; left: 10px; right: 10px; width: auto; bottom: auto; top: 52px; }
   .debug { position: fixed; left: 8px; right: 8px; width: auto; bottom: auto; top: 8px; max-height: 70vh; overflow-y: auto; }
   .debug__btn { min-height: 34px; padding: 4px 10px; font-size: 12.5px; }

@@ -47,7 +47,7 @@ function Reservoir() {
         <div className="reservoir__fill" style={{ width: `${fill}%` }} />
       </div>
       <div className="reservoir__label">
-        {full ? 'la flaque est pleine' : `flaque ${galets} / ${fmt(cap)}`} · objectif {fmt(GOAL)}
+        {full ? 'la flaque est pleine' : <><span className="reservoir__word">flaque </span>{galets} / {fmt(cap)}</>}<span className="reservoir__goal"> · objectif {fmt(GOAL)}</span>
       </div>
     </div>
   )

@@ -107,7 +107,11 @@ export const DECOR: Record<string, PropDef> = {
       return { obj: g, parent: scene, water: false }
     },
     animate(_ctx, pr, t) {
-      ;(pr.obj.userData.beam as THREE.Object3D).rotation.y = t / 1800
+      // il tourne ; de temps en temps il s'arrête, et cherche là-haut
+      const beam = pr.obj.userData.beam as THREE.Object3D
+      const k = (t / 1000) % 41
+      const up = k > 35 ? Math.min(1, (k - 35) / 1.4) * Math.min(1, (41 - k) / 1.4) : 0
+      beam.rotation.set(0, (t - Math.max(0, k - 35) * 1000) / 1800, up * 0.95, 'YXZ')
     },
   },
 

@@ -38,10 +38,21 @@ export const imprintTexture = () => painted(512, 320, x => {
   x.strokeRect(-220, -125, 440, 250)
   x.lineWidth = 4
   x.strokeRect(-200, -105, 400, 210)
-  x.font = '700 150px "Space Mono", monospace'
+  // pour qui collecte-t-il ? un visage de loutre, à cornes
+  const dot = (cx: number, cy: number, rr: number) => { x.beginPath(); x.arc(cx, cy, rr, 0, Math.PI * 2); x.fill() }
+  dot(-118, 14, 54)
+  dot(-162, -26, 17)
+  dot(-74, -26, 17)
+  x.beginPath(); x.moveTo(-154, -24); x.quadraticCurveTo(-172, -62, -158, -90); x.quadraticCurveTo(-138, -64, -132, -34); x.fill()
+  x.beginPath(); x.moveTo(-82, -24); x.quadraticCurveTo(-64, -62, -78, -90); x.quadraticCurveTo(-98, -64, -104, -34); x.fill()
+  x.globalCompositeOperation = 'destination-out'
+  ;[[-138, 1], [-98, -1]].forEach(([cx, sd]) => { x.beginPath(); x.moveTo(cx - 15 * sd, -8); x.quadraticCurveTo(cx + 4 * sd, -6, cx + 13 * sd, 12); x.quadraticCurveTo(cx - 8 * sd, 10, cx - 15 * sd, -8); x.fill() })
+  x.beginPath(); x.ellipse(-118, 28, 12, 8, 0, 0, Math.PI * 2); x.fill()
+  x.globalCompositeOperation = 'source-over'
+  x.font = '700 96px "Space Mono", monospace'
   x.textAlign = 'center'
   x.textBaseline = 'middle'
-  x.fillText('SAISI', 0, 8)
+  x.fillText('SAISI', 66, 8)
 }, true)
 
 export function makeHeron(kit: Kit): Actor {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../game/store'
 import { battleBus } from '../game/battleBus'
+import { resetGuide } from './guideSteps'
 import { endTrial, inTrial, startTrial } from '../game/trial'
 import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { capacity } from '../game/prestige'
@@ -134,6 +135,9 @@ export function DebugMenu() {
 
       <div className="debug__label">arrivée dans le jeu</div>
       <div className="debug__row">
+        <button className="debug__btn" onClick={() => { setOpen(false); get().playCine('intro') }}>voir l’arrivée</button>
+        <button className="debug__btn" onClick={() => { setOpen(false); get().playCine('outro') }}>voir la fin</button>
+        <button className="debug__btn" onClick={() => { resetGuide(); setOpen(false) }}>rejouer la prise en main</button>
         <button className="debug__btn" onClick={() => location.reload()}>recharger la page</button>
         <button className="debug__btn" onClick={() => { if (!startTrial()) get().notify('Impossible de mettre ta partie de côté : rien n’a été effacé.') }}>{trial ? 'première visite, encore' : 'comme une première visite'}</button>
         {trial && <button className="debug__btn debug__btn--on" onClick={endTrial}>reprendre ma vraie partie</button>}

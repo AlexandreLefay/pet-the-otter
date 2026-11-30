@@ -205,7 +205,7 @@ export function createFx(kit: Kit, scene: THREE.Scene) {
   }
 
   /** Une gerbe de petites choses. */
-  const spray = (kind: Bit, at: THREE.Vector3, n: number, o: { speed?: number; up?: number; gravity?: number; life?: number; size?: number; spin?: number; spread?: number; dir?: THREE.Vector3; delay?: number } = {}) => {
+  const spray = (kind: Bit, at: THREE.Vector3, n: number, o: { speed?: number; up?: number; gravity?: number; life?: number; size?: number; spin?: number; spread?: number; dir?: THREE.Vector3; delay?: number; /** en l'air : pas de sol où rebondir */ air?: boolean } = {}) => {
     const map = bitTex(kind)
     for (let i = 0; i < n; i++) {
       const s = sprite(map)
@@ -220,7 +220,7 @@ export function createFx(kit: Kit, scene: THREE.Scene) {
       add(s, (o.life ?? 0.7) * (0.7 + Math.random() * 0.5), (k, _age, dt) => {
         v.y -= (o.gravity ?? 6) * dt
         s.position.addScaledVector(v, dt)
-        if (s.position.y < 0.05 && v.y < 0) { s.position.y = 0.05; v.multiplyScalar(0.5); v.y *= -0.5 }
+        if (!o.air && s.position.y < 0.05 && v.y < 0) { s.position.y = 0.05; v.multiplyScalar(0.5); v.y *= -0.5 }
         s.material.rotation += spin * dt
         const grow = kind === 'puff' ? 0.5 + k * 1.1 : 1
         s.scale.setScalar(size * grow * Math.min(1, k * 8))

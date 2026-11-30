@@ -3,6 +3,7 @@ import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, UPGRADES, type Upg
 import { fmt } from './format'
 import { sound } from './sound'
 import { isFrozen } from './trial'
+import { calmMotion, introSeen, markIntro, type CineKind } from './cineBus'
 import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
 import { FACTS } from './facts'
 import { GOAL, SKILLS, bonuses, capacity, drawBlessings, pearlGain, startingState, type PrestigeState } from './prestige'
@@ -104,6 +105,12 @@ interface GameState extends SavedState {
   venue: Venue
   /** cartes visibles sur la table (le panneau de jeu les publie, la scène les pose) */
   tableCards: { dealer: TableCard[]; player: TableCard[] }
+  /** animation d'histoire en cours (non sauvegardé) */
+  cine: CineKind | null
+  /** montrer l'écran de fin après l'animation */
+  endAfter: boolean
+  playCine: (kind: CineKind) => void
+  endCine: () => void
   /** le tiroir du bas est ouvert (mobile, non sauvegardé) */
   sheet: boolean
   /** combat en cours (non sauvegardé) : à l'arène, ou le combat final contre le Grand Percepteur */
@@ -312,6 +319,16 @@ export const useGame = create<GameState>((set, get) => ({
   tableCards: { dealer: [], player: [] },
   quiz: null,
   tiding: false,
+  // un tout nouveau joueur voit l'arrivée
+  cine: !initial.caresses && !initial.totalGalets && !initial.marees && !introSeen() && !calmMotion() ? 'intro' : null,
+  playCine: kind => set({ cine: kind, sheet: false, quiz: null }),
+  endCine: () => {
+    const s = get()
+    if (s.cine === 'intro') markIntro()
+    // après la fin, l'écran de fin (une seule fois par partie finie)
+    set({ cine: null, ending: s.ending || (s.cine === 'outro' && s.endAfter), endAfter: false })
+  },
+  endAfter: false,
   sheet: false,
   battle: null,
   bossCall: 'none',
@@ -329,7 +346,8 @@ export const useGame = create<GameState>((set, get) => ({
     set({ battle: null, venue: 'none' })
     battleClosedAt = Date.now()
     if (finale && outcome === 'won') {
-      set({ finished: true, ending: true, stats: { ...get().stats, finishedAt: Date.now() } })
+      const calm = calmMotion()
+      set({ finished: true, ending: calm, endAfter: !calm, cine: calm ? null : 'outro', stats: { ...get().stats, finishedAt: Date.now() } })
       sound.chapter()
       checkStory()
     }
@@ -474,7 +492,7 @@ export const useGame = create<GameState>((set, get) => ({
   askQuiz: () => {
     const s = get()
     // pas de quiz pendant un jeu, un combat ou un vol : il passerait par-dessus
-    if (s.quiz || s.pending || s.ending || s.tiding || s.venue !== 'none') return
+    if (s.quiz || s.pending || s.ending || s.tiding || s.cine || s.venue !== 'none') return
     // de préférence un fait pas encore découvert
     const fresh = FACTS.filter(f => !s.facts.includes(f.id))
     const pool = fresh.length ? fresh : FACTS
@@ -521,7 +539,7 @@ function checkGoal() {
   const s = useGame.getState()
   const due = !s.finished && s.galets >= GOAL
   if (!due) { if (s.bossCall !== 'none') useGame.setState({ bossCall: 'none' }) }
-  else if (s.bossCall === 'none' && !s.battle && !s.ending && !s.tiding && !s.pending && s.venue === 'none') useGame.setState({ bossCall: 'ask' })
+  else if (s.bossCall === 'none' && !s.battle && !s.ending && !s.cine && !s.tiding && !s.pending && s.venue === 'none') useGame.setState({ bossCall: 'ask' })
 }
 /** un combat vient de se fermer : le clic qui l'a fermé ne doit pas rouvrir l'arène */
 let battleClosedAt = 0

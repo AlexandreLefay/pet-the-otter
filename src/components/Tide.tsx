@@ -3,6 +3,7 @@ import { sound } from '../game/sound'
 import { useGame } from '../game/store'
 import { BLESSINGS, GOAL, SKILLS, SKILL_BRANCHES, TIDE_THRESHOLD, capacity, pearlGain } from '../game/prestige'
 import { fmt } from '../game/format'
+import { PlanDrawing } from './Plan'
 
 /** Une perle : rond blanc cerné d'encre, avec un reflet. */
 function PearlIcon({ size = 16 }: { size?: number }) {
@@ -76,6 +77,14 @@ export function TidePanel() {
         )}
       </section>
 
+      {marees > 0 && (
+        <section className="shop__section">
+          <h3 className="shop__title">Un papier, sous son bras · {Math.min(3, marees)} / 3</h3>
+          <PlanDrawing parts={Math.min(3, marees)} />
+          <p className="tide__hint">{marees < 3 ? 'Elle dit que ce n’est rien.' : 'Elle dit que ce n’est toujours rien.'}</p>
+        </section>
+      )}
+
       {blessings.length > 0 && (
         <section className="shop__section">
           <h3 className="shop__title">Bénédictions</h3>
@@ -130,12 +139,14 @@ export function TidePanel() {
 /** Après la marée : on choisit une bénédiction parmi trois (le jeu attend ce choix). */
 export function BlessingChooser() {
   const pending = useGame(s => s.pending)
+  const marees = useGame(s => s.marees)
   const choose = useGame(s => s.chooseBlessing)
   // on laisse la vague se retirer avant de proposer les bénédictions
   const tiding = useGame(s => s.tiding)
   if (!pending || tiding) return null
   return (
     <div className="chooser" role="dialog" aria-label="Choisir une bénédiction">
+      {marees <= 3 && <div className="chooser__plan"><PlanDrawing parts={marees} /><span>Un morceau de papier, aussi. Elle l’a rangé très vite.</span></div>}
       <div className="chooser__title">La survivante a trouvé quelque chose dans la vase.</div>
       <div className="chooser__sub">C’est une bénédiction. Choisis-en une : elle te suivra pour toutes les marées à venir.</div>
       <div className="chooser__cards">
@@ -167,7 +178,7 @@ export function Ending() {
       <Fireworks />
       <div className="chooser__title">Fin.</div>
       <div className="chooser__sub">
-        Un milliard de galets. La loutre les a tous comptés, deux fois, puis elle s’est endormie au milieu.
+        La fusée est revenue le lendemain. Elle avait oublié ses lunettes. Elle repartira, promis ; en attendant, elle flotte.
       </div>
       <div className="ending__stats">
         <div><b>{marees}</b>marée{marees > 1 ? 's' : ''}</div>

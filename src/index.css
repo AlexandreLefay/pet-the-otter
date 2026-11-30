@@ -378,7 +378,6 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .link-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink); }
 
-.hint { position: absolute; left: calc((100% - var(--side)) / 2); top: 62%; transform: translateX(-50%); color: var(--disabled); pointer-events: none; transition: opacity 600ms; }
 
 /* ——— Le mini-classement, dans le coin libre de la scène */
 .mini { position: absolute; z-index: 3; right: calc(var(--side) + 28px); bottom: 32px; width: 212px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); }
@@ -448,7 +447,6 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .welcome__later { min-height: 42px; }
   .rotate { right: 10px; top: auto; bottom: calc(var(--dock) + 92px); flex-direction: column; }
   .rotate__btn { width: 42px; height: 42px; font-size: 19px; box-shadow: 2px 2px 0 var(--ink); }
-  .hint { left: 50%; top: auto; bottom: calc(var(--dock) + 100px); font-size: 12px; white-space: nowrap; }
   .gain { font-size: 20px; }
 
   /* la barre du bas */

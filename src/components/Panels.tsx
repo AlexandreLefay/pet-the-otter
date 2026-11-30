@@ -170,8 +170,14 @@ export function Achievements() {
 
 export function Story() {
   const chapters = useGame(s => s.chapters)
+  const finished = useGame(s => s.finished)
+  const play = useGame(s => s.playCine)
   return (
     <div className="panel">
+      <div className="replay">
+        <button className="btn-s" onClick={() => play('intro')}>▸ revoir l’arrivée</button>
+        {finished && <button className="btn-s" onClick={() => play('outro')}>▸ revoir la fin</button>}
+      </div>
       {STORY.map((c, i) => {
         const ok = chapters.includes(c.id)
         return (

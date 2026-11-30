@@ -32,6 +32,7 @@ export function SceneView() {
     }) } catch (err) {
       console.warn('[scène] la 3D ne démarre pas, version dessinée à la place', err)
       hideBoot()
+      if (useGame.getState().cine) useGame.getState().endCine()
       const id = window.setTimeout(() => setFlat(true), 0)
       return () => window.clearTimeout(id)
     }
@@ -50,8 +51,14 @@ export function SceneView() {
       if (st.owned !== prev.owned) s.sync(st.owned)
       if (st.venue !== prev.venue) s.setVenue(st.venue)
       if (st.sheet !== prev.sheet) inset()
+      if (st.cine !== prev.cine) { if (st.cine) playCine(); else s.cine(null) }
       if (st.tableCards !== prev.tableCards) s.setCards(st.tableCards.dealer, st.tableCards.player)
     })
+    // les animations d'histoire : l'arrivée, la fin
+    const playCine = () => { const k = useGame.getState().cine; s.cine(k, () => useGame.getState().endCine()) }
+    if (useGame.getState().cine) playCine()
+    const onSkip = () => s.skipCine()
+    window.addEventListener('loutre-passer', onSkip)
     // les jeux du casino animent la scène (roulette, dés)
     battleBus.stage = s.battle
     gameBus.spin = n => s.spinRoulette(n)
@@ -71,6 +78,7 @@ export function SceneView() {
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('loutre-passer', onSkip)
       battleBus.stage = null
       gameBus.spin = gameBus.roll = gameBus.fly = undefined
       unsub()

@@ -1,0 +1,86 @@
+/* ——— Les animations d'histoire (arrivée, fin) : plein écran, et ce qui s'écrit par-dessus. */
+.game--cine > :not(.scene, .probe, .cine, .debug, .hand-cursor, .wipe, svg) { display: none !important; }
+.cine { position: absolute; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; color: var(--ink); }
+.cine::before, .cine::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: var(--ink); z-index: 3; }
+.cine::before { top: 0; }
+.cine::after { bottom: 0; }
+.cine__caption { position: absolute; z-index: 4; left: 50%; bottom: calc(7vh + 34px); width: max-content; max-width: min(680px, calc(100vw - 48px)); margin: 0; padding: 9px 18px; transform: translateX(-50%); font-size: clamp(16px, 1.7vw, 23px); line-height: 1.35; text-align: center; text-wrap: balance; background: #fff; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); animation: cine-in 420ms cubic-bezier(.2, 1.3, .4, 1) both; }
+.cine--dark .cine__caption { color: #faf9f6; background: none; border-color: transparent; box-shadow: none; }
+@keyframes cine-in { from { opacity: 0; transform: translate(-50%, 14px); } }
+.cine__skip { position: absolute; z-index: 6; right: 22px; bottom: calc((7vh - 34px) / 2); min-height: 34px; padding: 0 12px; pointer-events: auto; font-family: var(--font-display); font-weight: 700; font-size: 13px; color: #faf9f6; background: var(--ink); border: 0; cursor: pointer; animation: fade-in 400ms both; }
+@media (hover: hover) { .cine__skip:hover { text-decoration: underline; text-underline-offset: 4px; } }
+
+/* le titre */
+.cine__title { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.cine__title > svg { animation: end-word 420ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.cine__title b { width: 120%; padding: 10px 0 14px; text-align: center; background: var(--ink); color: var(--paper); transform: rotate(-3deg); animation: end-band 360ms cubic-bezier(.2, 1.2, .4, 1) both; }
+.cine__title b span { display: inline-block; font-family: var(--font-display); font-size: clamp(38px, 8vw, 118px); line-height: 1.05; letter-spacing: -0.02em; white-space: nowrap; animation: end-word 460ms 120ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.cine__title small { padding: 4px 14px; font-size: clamp(13px, 1.2vw, 18px); background: #fff; border: 2px solid var(--ink); animation: cine-fade 400ms 700ms both; }
+@keyframes cine-fade { from { opacity: 0; } }
+
+/* le plan */
+.cine__plan { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; background: #dedad1; animation: cine-plan 4.3s linear both; }
+@keyframes cine-plan { 0% { opacity: 0; } 7%, 92% { opacity: 1; } 100% { opacity: 0; } }
+.plan { display: block; width: 100%; overflow: visible; }
+.cine__plan .plan { width: min(86vw, 108vh); filter: drop-shadow(6px 6px 0 var(--ink)); animation: plan-open 620ms cubic-bezier(.2, 1.1, .3, 1) both; }
+@keyframes plan-open { from { transform: rotate(-9deg) scale(0.3, 0.06); } 60% { transform: rotate(1deg) scale(1, 0.5); } }
+.plan--draw .plan__ink { stroke-dasharray: 1; stroke-dashoffset: 1; animation: plan-ink 1s 600ms ease-in-out forwards; }
+.plan--draw .plan__ink--2 { animation-delay: 1.3s; }
+.plan--draw .plan__ink--3 { stroke-dasharray: 7 8; stroke-dashoffset: 0; opacity: 0; animation: plan-show 500ms 2s forwards; }
+.plan--draw .plan__star { transform-box: fill-box; transform-origin: center; animation: end-word 420ms 2.3s cubic-bezier(.2, 1.6, .4, 1) both; }
+.plan--draw .plan__labels text { opacity: 0; animation: plan-show 300ms 1.7s forwards; }
+.plan--draw .plan__labels text:nth-child(2) { animation-delay: 1.9s; }
+.plan--draw .plan__labels text:nth-child(3) { animation-delay: 2.1s; }
+.plan--draw .plan__labels text:nth-child(4) { animation-delay: 2.3s; }
+.plan--draw .plan__labels text:nth-child(5) { animation-delay: 2.6s; }
+@keyframes plan-ink { to { stroke-dashoffset: 0; } }
+@keyframes plan-show { to { opacity: 1; } }
+.chooser__plan { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; color: var(--graphite); }
+.chooser__plan .plan { width: 190px; }
+
+/* « n° 2 » */
+.cine__next { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(7vh + 30px); display: flex; align-items: baseline; justify-content: center; gap: 18px; color: #faf9f6; font-family: var(--font-display); font-weight: 700; }
+.cine__next b { font-size: clamp(40px, 6vw, 88px); line-height: 1; animation: end-word 520ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.cine__next span { font-size: clamp(20px, 2.6vw, 38px); animation: cine-fade 700ms 700ms both; }
+
+/* le générique */
+.credits { position: absolute; z-index: 2; inset: 0; overflow: hidden; background: var(--ink); color: #faf9f6; text-align: center; animation: cine-fade 700ms both; }
+.credits__roll { position: absolute; left: 50%; top: 100%; width: min(460px, calc(100vw - 48px)); transform: translateX(-50%); animation: credits-roll 12.6s linear both; }
+.credits__roll > svg { padding: 12px; box-sizing: content-box; background: var(--paper); border-radius: 50%; }
+.credits h2 { margin: 18px 0 0; font-family: var(--font-display); font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
+.credits h3 { margin: 54px 0 8px; font-family: var(--font-display); font-size: 15px; }
+.credits p { margin: 8px 0 26px; font-size: 15px; line-height: 1.5; color: #cfcac1; }
+.credits dl { margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.credits dl div { display: flex; justify-content: space-between; gap: 20px; font-size: 15px; }
+.credits dt { color: #cfcac1; text-align: left; }
+.credits dd { margin: 0; font-family: var(--font-display); font-weight: 700; text-align: right; }
+.credits__cast + p { margin-top: 48px; }
+.credits__end { padding-top: 26vh; }
+/* il monte, et s'arrête sur « à suivre », au milieu de l'écran */
+@keyframes credits-roll { 0% { transform: translate(-50%, 0); } 88%, 100% { transform: translate(-50%, calc(-100% - 46vh)); } }
+.replay { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ——— La prise en main */
+.gesture { position: absolute; z-index: 8; left: calc((100% - var(--side)) / 2); top: 50%; display: flex; flex-direction: column; align-items: center; gap: 8px; transform: translate(-50%, 24px); pointer-events: none; }
+.gesture__paw { filter: drop-shadow(2px 2px 0 rgba(27, 26, 24, 0.25)); animation: gesture 1.3s ease-in-out infinite; }
+.gesture b { padding: 5px 14px; font-family: var(--font-display); font-size: 16px; background: #fff; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.gesture span { display: flex; gap: 6px; }
+.gesture i { width: 11px; height: 11px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; }
+.gesture i.on { background: var(--ink); }
+@keyframes gesture { 0%, 100% { transform: translateX(-26px) rotate(-14deg); } 50% { transform: translateX(26px) rotate(8deg); } }
+.bubble { position: fixed; z-index: 60; width: 232px; padding: 10px 14px; text-align: left; font-size: 13.5px; line-height: 1.4; color: var(--paper); background: var(--ink); border: 2px solid var(--ink); cursor: pointer; animation: bubble-in 360ms cubic-bezier(.2, 1.4, .4, 1); }
+.bubble small { display: block; margin-top: 5px; font-family: var(--font-display); font-weight: 700; font-size: 11.5px; text-decoration: underline; text-underline-offset: 3px; }
+.bubble::after { content: ''; position: absolute; border: 9px solid transparent; }
+.bubble--left::after { left: 100%; top: calc(50% - 9px); border-left-color: var(--ink); }
+.bubble--right::after { right: 100%; top: calc(50% - 9px); border-right-color: var(--ink); }
+.bubble--top::after { top: 100%; left: calc(50% - 9px); border-top-color: var(--ink); }
+.bubble--bottom::after { bottom: 100%; left: calc(50% - 9px); border-bottom-color: var(--ink); }
+.bubble--off { visibility: hidden; left: 0; top: 0; }
+.guided { animation: guided 900ms ease-in-out infinite !important; }
+@keyframes guided { 50% { outline: 3px solid var(--ink); outline-offset: 4px; } }
+@keyframes bubble-in { from { opacity: 0; transform: scale(0.8); } }
+.in-battle :is(.gesture, .bubble) { display: none; }
+@media (max-width: 820px), (max-height: 500px) {
+  .gesture { left: 50%; top: 46%; }
+  .cine__skip { min-height: 44px; bottom: max(0px, calc((7vh - 44px) / 2)); right: 8px; }
+}

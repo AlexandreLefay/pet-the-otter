@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { BattleEvent } from '../../game/battle'
 import { battleSound } from '../../game/battleSound'
+import { all, clamp01, ease, over, wait, type Script } from '../script'
 import type { PoseName } from './actor'
 import type { Bit } from './fx'
 import type { Fighter, Tools } from './stage'
@@ -12,27 +13,10 @@ import { makeArchotter, makeCup, makeGiantHat, makeLeviathan, makeWave, makeYarn
 // la caméra… Un script est un générateur : chaque `yield` rend la main jusqu'à l'image suivante
 // et reçoit le temps écoulé (en secondes, arrêts sur image compris).
 
-export type Script = Generator<void, void, number>
 type Hit = BattleEvent['hits'][number]
 interface Callbacks { impact(): void; done(): void }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
-const ease = { in: (k: number) => k * k, out: (k: number) => 1 - (1 - k) * (1 - k), io: (k: number) => k * k * (3 - 2 * k), in3: (k: number) => k * k * k }
-
-function* wait(s: number): Script { for (let t = 0; t < s;) t += yield }
-/** Appelle `f` de 0 à 1 pendant `s` secondes. */
-function* over(s: number, f: (k: number) => void): Script {
-  for (let t = 0; t < s;) { t += yield; f(clamp01(t / s)) }
-}
-/** Plusieurs scripts à la fois. */
-function* all(...list: Script[]): Script {
-  let live = list
-  while (live.length) {
-    const dt: number = yield
-    live = live.filter(s => !s.next(dt).done)
-  }
-}
 /** Va d'ici à là, avec un saut de `arc` de haut. */
 const move = (f: Fighter, to: THREE.Vector3, s: number, arc = 0, e: (k: number) => number = ease.io): Script => {
   const from = f.pos.clone()

@@ -19,6 +19,8 @@ import type { TableCard, Venue } from '../game/casino'
 import { buildAmbience } from './ambience'
 import { bake, batch } from './bake'
 import { createStage, type Stage } from './battle/stage'
+import type { CineKind } from '../game/cineBus'
+import { createCinema, type Cinema } from './story/cinema'
 import { createFlight, type FlightInput } from './flight'
 import { createBand } from './band'
 import { CameraRig } from './camera'
@@ -32,6 +34,7 @@ import { capOf, createProps } from './props'
 import { layCards, rollDice, spinRoulette, updateCasino, venueFocus } from './props/casino'
 import type { Prop, PropCtx, SceneState } from './props/types'
 import { createQuality, isSoftware, LOW_POWER } from './quality'
+import { createReflection } from './reflection'
 import { createRipples } from './ripples'
 import { disposeCardTextures } from './textures'
 import { createTide } from './tide'
@@ -107,6 +110,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const ripples = createRipples(scene)
   const ripple = (big: boolean, at?: THREE.Vector3) => ripples.spawn(big, mother.rig.root, at)
   const band = createBand()
+  const reflection = createReflection(scene)
 
   /** Oriente une tête : face à nous, légèrement inclinée vers le ciel et vers l'avant. */
   const gq = new THREE.Quaternion(), gUp = new THREE.Vector3(), gFwd = new THREE.Vector3(), gp = new THREE.Vector3()
@@ -188,6 +192,9 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     return stage
   }
 
+  // ——— les animations d'histoire
+  let cinema: Cinema | null = null
+
   // ——— le pointeur
   const unbind = bindPointer(el, renderer.domElement, rig, {
     pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))].map(o => o.userData.hit as THREE.Object3D),
@@ -204,7 +211,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       if (go) onVenue(v)
       return true
     },
-    busy: () => !!stage?.active,
+    busy: () => !!stage?.active || !!cinema?.active,
     steer: { active: () => state.venue === 'avion' && flight.active, set: (x, y) => flight.steer(x, y) },
     pet(e, strong) {
       if (strong) {
@@ -226,7 +233,13 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     if (lowPower) renderer.shadowMap.needsUpdate = frames++ % 3 === 0
     last = t
     clock = t
-    // pendant un combat, on ne dessine que l'arène
+    // pendant une animation d'histoire, ou un combat, on ne dessine qu'elle
+    if (cinema?.active) {
+      cinema.frame(dt)
+      if (onReady) { onReady(); onReady = undefined }
+      raf = requestAnimationFrame(loop)
+      return
+    }
     if (stage?.active) {
       stage.frame(dt)
       raf = requestAnimationFrame(loop)
@@ -249,6 +262,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     if (tide.active || decorMoves) { decor.flush(); decorMoves = tide.active }
     if (t > nextRip) { if (!ripples.busy()) ripple(false); nextRip = t + 900 + Math.random() * 2200 }
     ripples.update(dt)
+    reflection.update(t, rig.yaw, state.G, mother.rig.root.position)
     // aux commandes du biplan : vue cockpit, en perspective
     const plane = ctx.places.plane?.userData.plane as THREE.Object3D | undefined
     if (state.venue === 'avion' && flight.active && plane) {
@@ -291,6 +305,13 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     setCards: (dealerCards: TableCard[], playerCards: TableCard[]) => layCards(ctx, dealerCards, playerCards),
     /** La vague de la grande marée : elle part (true), ou s'est retirée (false). */
     setTide: (on: boolean) => (on ? tide.start() : tide.stop()),
+    /** Joue une animation d'histoire, ou la passe (null). */
+    cine(kind: CineKind | null, onDone?: () => void) {
+      if (!kind) { cinema?.stop(); return }
+      cinema ??= createCinema(kit, otters, renderer, el)
+      cinema.play(kind, () => onDone?.())
+    },
+    skipCine: () => cinema?.skip(),
     /** La scène de combat (construite au premier combat). */
     battle: () => battle().api,
     /** Place prise par l'interface, à droite et en bas (pixels). */
@@ -317,6 +338,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       })
       flight.dispose()
       stage?.dispose()
+      cinema?.stop()
       disposeCardTextures()
       kit.grad.dispose()
       renderer.dispose()

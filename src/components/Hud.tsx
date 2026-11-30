@@ -96,15 +96,6 @@ export function Gains() {
   )
 }
 
-export function Hint() {
-  const caresses = useGame(s => s.caresses)
-  return (
-    <div className="hint" style={{ opacity: caresses < 3 ? 1 : 0 }}>
-      caressez-la — cliquez, ou glissez dessus
-    </div>
-  )
-}
-
 /** Le son : un clic sur « son » le coupe ou le remet, le curseur règle le volume. */
 export function SoundToggle() {
   const muted = useSyncExternalStore(sound.subscribe, () => sound.muted)

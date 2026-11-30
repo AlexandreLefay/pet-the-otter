@@ -18,7 +18,7 @@ const IDEAS = ['Loutre masquée', 'Galet volant', 'Moustache', 'Plouf', 'Docteur
 /** À la première visite (et aux suivantes tant qu'il n'y en a pas) : choisir un pseudo. */
 export function Welcome() {
   const name = usePseudo()
-  const blocked = useGame(s => !!s.battle || s.tiding || !!s.pending || s.ending || s.venue !== 'none')
+  const blocked = useGame(s => !!s.battle || s.tiding || !!s.pending || s.ending || !!s.cine || s.venue !== 'none')
   const [closed, setClosed] = useState(skipped)
   // le mini-classement peut rouvrir l'accueil
   useEffect(() => {

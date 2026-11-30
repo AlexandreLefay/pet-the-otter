@@ -4,7 +4,7 @@ import { BoilFilters } from './components/Boil'
 import { SceneView } from './components/SceneView'
 import { HandCursor } from './components/HandCursor'
 import { RestartIcon } from './components/Icons'
-import { Counter, Gains, Hint, Logo, Mood, OnlineCount, SoundToggle, Toast } from './components/Hud'
+import { Counter, Gains, Logo, Mood, OnlineCount, SoundToggle, Toast } from './components/Hud'
 import { Achievements, Notebook, Shop, Stats, Story, Tabs } from './components/Panels'
 import { Dock, type DockTab } from './components/Dock'
 import { useMobile } from './components/useMobile'
@@ -13,6 +13,8 @@ import { Blackjack } from './components/Blackjack'
 import { BattlePanel } from './components/Battle'
 import { BossCall } from './components/BossCall'
 import { BattleWipe } from './components/BattleScreen'
+import { Cinema } from './components/Cinema'
+import { Guide } from './components/Guide'
 import { FlightHud } from './components/FlightHud'
 import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
 import { BlessingChooser, Ending, TidePanel } from './components/Tide'
@@ -27,6 +29,7 @@ export default function App() {
   const [tab, setTab] = useState<DockTab>('boutique')
   // aux commandes du biplan : la scène prend tout l'écran
   const flying = useGame(s => s.venue === 'avion')
+  const cine = useGame(s => !!s.cine)
   useEffect(() => startGameLoops(), [])
   useLeaderboardSync()
 
@@ -52,10 +55,9 @@ export default function App() {
   )
 
   return (
-    <div className={'game' + (flying ? ' game--flying' : '')}>
+    <div className={'game' + (flying ? ' game--flying' : '') + (cine ? ' game--cine' : '')}>
       <BoilFilters />
       <SceneView />
-      <Hint />
       <Logo />
       <OnlineCount />
       <Counter />
@@ -86,6 +88,8 @@ export default function App() {
       <TideStory />
       <BlessingChooser />
       <Ending />
+      <Cinema />
+      <Guide />
       <Welcome />
       <DebugMenu />
       <BattleWipe />

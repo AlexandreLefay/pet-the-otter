@@ -13,19 +13,24 @@ export const PAPER = 0xfaf9f6
 export const NIGHT = 0x24231f
 
 /** La sœur : plus sombre, une tache sur l'œil (on la reconnaîtra). */
-export const SISTER_LOOK: Look = { fur: 0x5f5b55, pale: 0xe6e1d7, paw: 0x3a3935, eyes: 'closed', extra: 'patch', ear: 1, size: 1, feet: 0.5 }
+export const SISTER_LOOK: Look = { fur: 0x7c776f, pale: 0xefe9dd, paw: 0x57534d, eyes: 'closed', extra: 'patch', ear: 1, size: 1, feet: 0.5 }
 export const ASLEEP: Look = { ...MOM_LOOK, eyes: 'closed' }
 
 /** Un liseré clair autour d'un objet, pour qu'il se détache de la nuit. À poser après `bake`. */
 const rimMat = (() => {
-  const m = new THREE.MeshBasicMaterial({ color: 0xcfcac1, side: THREE.BackSide, fog: false })
+  const m = new THREE.MeshBasicMaterial({ color: 0xcfcac1, side: THREE.BackSide, fog: false, depthWrite: false })
   m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.042;') }
   return m
 })()
 export function rim(kit: Kit, root: THREE.Object3D) {
   const inks: THREE.Mesh[] = []
   root.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && (m.material === kit.inkMat || m.material === kit.baked.ink)) inks.push(m) })
-  inks.forEach(m => m.parent!.add(new THREE.Mesh(m.geometry, rimMat)))
+  // dessiné d'abord et sans profondeur : il ne reste que le contour de la silhouette
+  inks.forEach(m => {
+    const r = new THREE.Mesh(m.geometry, rimMat)
+    r.renderOrder = -1
+    m.parent!.add(r)
+  })
 }
 
 /** Le ciel étoilé, autour de l'origine. `show(k)` : elles s'allument. */
@@ -34,6 +39,7 @@ export function makeStars(scene: THREE.Object3D, n = 240, front = false) {
   const mat = new THREE.MeshBasicMaterial({ color: 0xfaf9f6, transparent: true, opacity: 0, fog: false, depthWrite: false })
   const m = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), mat, n)
   m.frustumCulled = false
+  m.renderOrder = -3
   const at = Array.from({ length: n }, () => {
     const a = (r() - 0.5) * (front ? 2.6 : 6.28), y = front ? (r() - 0.42) * 56 : 2 + r() * 34, d = 40 + r() * 12
     return { x: Math.sin(a) * d, y, z: -Math.cos(a) * d, s: 0.05 + r() * r() * 0.17, p: r() * 6 }
@@ -54,11 +60,13 @@ export function makeSea(scene: THREE.Object3D) {
   const g = new THREE.Group()
   const flat = new THREE.Mesh(new THREE.CircleGeometry(70, 48), new THREE.MeshBasicMaterial({ color: 0x302f2b }))
   flat.rotation.x = -Math.PI / 2
+  flat.renderOrder = -3
   g.add(flat)
   const r = seeded(5)
   const N = 110
   const dash = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.03), new THREE.MeshBasicMaterial({ color: 0x8f8a83 }), N)
   dash.frustumCulled = false
+  dash.renderOrder = -2
   g.add(dash)
   const at = Array.from({ length: N }, () => ({ x: (r() - 0.5) * 26, z: 7 - r() * 24, l: 0.3 + r() * 0.9, p: r() * 9 }))
   const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), p = new THREE.Vector3(), s = new THREE.Vector3()

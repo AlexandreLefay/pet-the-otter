@@ -1,11 +1,12 @@
 import * as THREE from 'three'
-import { cineUi, NO_UI, type CineKind } from '../../game/cineBus'
+import { cineAnchors, cineUi, NO_UI, type Bubble, type BubbleKind, type CineKind } from '../../game/cineBus'
 import { createFx } from '../battle/fx'
 import type { Kit } from '../kit'
 import type { Otters } from '../otter'
 import type { Script } from '../script'
 import { intro } from './intro'
 import { outro } from './outro'
+import { createPages, type Panel } from './pages'
 
 // ——— Les animations d'histoire : l'arrivée et la fin. Elles ont leur propre monde, construit à la
 // demande et jeté ensuite ; elles sont dessinées à la place du plateau.
@@ -24,10 +25,12 @@ export class CineCam {
   private rate = 2
   private amp = 0
   private aspect = 1.6
+  /** dans une case : l'angle vaut pour le petit côté, sans recul */
+  inPanel = false
   to(pos: THREE.Vector3, look: THREE.Vector3, fov = 30, rate = 2) { this.toPos.copy(pos); this.toLook.copy(look); this.toFov = fov; this.rate = rate }
   cut(pos: THREE.Vector3, look: THREE.Vector3, fov = 30) { this.to(pos, look, fov); this.pos.copy(pos); this.look.copy(look); this.fov = fov }
   /** téléphone tenu droit */
-  get narrow() { return this.aspect < 1 }
+  get narrow() { return this.aspect < 1 && !this.inPanel }
   shake(n: number) { this.amp = Math.max(this.amp, n) }
   resize(w: number, h: number) { this.aspect = w / Math.max(1, h); this.cam.aspect = this.aspect }
   tick(t: number, dt: number) {
@@ -43,7 +46,8 @@ export class CineCam {
     cam.lookAt(this.look)
     // l'angle horizontal reste au moins celui d'un cadre 1,25 : rien ne sort de l'image
     const half = Math.tan(THREE.MathUtils.degToRad(this.fov / 2))
-    cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(this.aspect < 1.25 ? (half * 1.25) / this.aspect : half))
+    const least = this.inPanel ? 1 : 1.25
+    cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(this.aspect < least ? (half * least) / this.aspect : half))
     cam.fov = Math.min(cam.fov, 78)
     cam.updateProjectionMatrix()
   }
@@ -66,7 +70,28 @@ export interface Stage {
   /** vide le plateau de tournage avant un nouveau décor */
   clear(): void
   ui: typeof cineUi.set
+  /** téléphone tenu droit */
+  readonly narrow: boolean
+  /** Découpe l'écran en cases (vide : plein écran). `show(i)` les fait entrer. */
+  page(panels: Panel[]): void
+  show(i: number): void
+  /** Une bulle, un récitatif, une onomatopée. Renvoie son numéro, pour `hush`. */
+  say(kind: BubbleKind, text: string, o?: SayOptions): number
+  /** Enlève une bulle (ou toutes). */
+  hush(id?: number): void
 }
+export interface SayOptions {
+  /** celui qui parle : un objet, ou un point du décor */
+  at?: THREE.Object3D | THREE.Vector3
+  off?: [number, number]
+  /** la case où il se trouve */
+  panel?: number
+  size?: number
+  tilt?: number
+  corner?: Bubble['corner']
+}
+/** Le temps de lire. */
+export const reading = (text: string) => 0.75 + text.length * 0.042
 
 export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRenderer, el: HTMLElement) {
   let scene: THREE.Scene | null = null
@@ -76,6 +101,10 @@ export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRend
   let clock = 0, W = 0, H = 0
   let ticks: ((t: number, dt: number) => void)[] = []
   let cam = new CineCam()
+  const pages = createPages(renderer)
+  let voices: { id: number; at: THREE.Object3D | THREE.Vector3; panel: number }[] = []
+  let ids = 0
+  const tmp = new THREE.Vector3()
 
   const strip = (root: THREE.Object3D) => {
     root.traverse(o => { (o as THREE.Mesh).geometry?.dispose() })
@@ -87,6 +116,9 @@ export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRend
     script = null
     stage = null
     ticks = []
+    voices = []
+    cineAnchors.clear()
+    pages.dispose()
     kit.thin(1)
     cineUi.set(NO_UI)
   }
@@ -124,6 +156,22 @@ export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRend
         fx = createFx(kit, world)
       },
       ui: cineUi.set,
+      get narrow() { return el.clientWidth < el.clientHeight },
+      page(panels) {
+        panels.forEach(p => { p.cam.inPanel = true })
+        pages.set(panels, el.clientWidth, el.clientHeight)
+      },
+      show(i) { pages.show(i) },
+      say(kind, text, o = {}) {
+        const id = ++ids
+        if (o.at) voices.push({ id, at: o.at, panel: o.panel ?? -1 })
+        cineUi.set({ bubbles: [...cineUi.get().bubbles, { id, kind, text, off: o.off ?? [0, 0], size: o.size ?? 0.1, tilt: o.tilt ?? -8, corner: o.corner ?? 'tl' }] })
+        return id
+      },
+      hush(id) {
+        voices = id === undefined ? [] : voices.filter(v => v.id !== id)
+        cineUi.set({ bubbles: id === undefined ? [] : cineUi.get().bubbles.filter(b => b.id !== id) })
+      },
     }
     script = (kind === 'intro' ? intro : outro)(stage)
   }
@@ -135,13 +183,25 @@ export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRend
     frame(dt: number) {
       if (!scene || !script || !stage) return
       const w = el.clientWidth, h = el.clientHeight
-      if (w !== W || h !== H) { W = w; H = h; cam.resize(w, h) }
+      if (w !== W || h !== H) { W = w; H = h; cam.resize(w, h); pages.resize(w, h) }
       clock += dt * 1000
       const over = script.next(dt).done
       ticks.forEach(f => f(clock, dt))
       stage.fx.tick(dt)
       cam.tick(clock, dt)
-      renderer.render(scene, cam.cam)
+      if (pages.on) pages.frame(scene, clock, dt)
+      else renderer.render(scene, cam.cam)
+      // les bulles suivent ceux qui parlent
+      voices.forEach(v => {
+        if (v.at instanceof THREE.Vector3) tmp.copy(v.at)
+        else v.at.getWorldPosition(tmp)
+        if (v.panel >= 0) pages.project(tmp, v.panel)
+        else {
+          tmp.project(cam.cam)
+          tmp.set((tmp.x + 1) / 2, (1 - tmp.y) / 2, 0)
+        }
+        cineAnchors.set(v.id, { x: tmp.x * w, y: tmp.y * h })
+      })
       if (over) { const f = done; done = null; stop(); f?.() }
     },
     stop,

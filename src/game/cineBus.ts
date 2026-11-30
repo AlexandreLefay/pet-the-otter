@@ -3,14 +3,34 @@
 export type CineKind = 'intro' | 'outro'
 /** Ce qui est affiché par-dessus l'animation. */
 export interface CineUi {
-  /** la phrase du moment ('' : rien) */
-  caption: string
+  /** bulles, récitatifs et onomatopées à l'écran */
+  bubbles: Bubble[]
+  /** traits de concentration, comme dans une case de manga */
+  lines: boolean
+  /** trame de points (nuit) */
+  tone: boolean
   /** grand écran-titre, plan de la fusée, « n° 2 », générique */
   card: '' | 'title' | 'plan' | 'next' | 'credits'
   /** la scène est sombre : le texte passe en blanc */
   dark: boolean
 }
-export const NO_UI: CineUi = { caption: '', card: '', dark: false }
+/** say : parole ; think : pensée ; shout : cri ; dark : voix d'en haut ; box : récitatif ; sfx : onomatopée */
+export type BubbleKind = 'say' | 'think' | 'shout' | 'dark' | 'box' | 'sfx'
+export interface Bubble {
+  id: number
+  kind: BubbleKind
+  text: string
+  /** décalage depuis celui qui parle, en fraction du petit côté de l'écran */
+  off: [number, number]
+  /** sfx : taille (fraction du petit côté) et inclinaison (degrés) */
+  size: number
+  tilt: number
+  /** récitatif : le coin */
+  corner: 'tl' | 'tr' | 'bl' | 'br'
+}
+/** Où se trouve, en pixels, la bouche de chaque bulle : remis à jour à chaque image par la scène. */
+export const cineAnchors = new Map<number, { x: number; y: number }>()
+export const NO_UI: CineUi = { bubbles: [], lines: false, tone: false, card: '', dark: false }
 
 let ui = NO_UI
 const subs = new Set<() => void>()

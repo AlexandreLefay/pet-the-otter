@@ -2,13 +2,15 @@ import * as THREE from 'three'
 import { cineSound } from '../../game/cineSound'
 import { MOM_LOOK } from '../otter'
 import { all, clamp01, ease, over, wait, type Script } from '../script'
-import type { Stage } from './cinema'
-import { ASLEEP, makeFloater, makePaper, makePlateau, makeSea, makeStars, NIGHT, PAPER, rim, SISTER_LOOK, type Floater } from './sets'
+import { CineCam, reading, type SayOptions, type Stage } from './cinema'
+import { strips } from './pages'
+import { ASLEEP, makeFloater, makePaper, makePlateau, makeSea, makeStars, NIGHT, PAPER, SISTER_LOOK, type Floater } from './sets'
 
-// ——— L'arrivée (12 s) : deux sœurs dorment patte dans la patte ; une patte glisse ; au matin il n'en
-// reste qu'une, dans une flaque. Elle regarde le ciel, cache un papier, et le jeu commence.
+// ——— L'arrivée, en manga : deux sœurs dorment côte à côte, patte dans la patte ; une patte glisse ;
+// l'une s'envole et devient une étoile. Au matin, l'autre est dans une flaque, avec un plan.
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+const UP = V(0, 1, 0)
 
 export function* intro(S: Stage): Script {
   const { kit, otters, scene, cam, ui } = S
@@ -16,145 +18,257 @@ export function* intro(S: Stage): Script {
   // ——— la nuit, en mer
   S.paper(NIGHT)
   S.light(0.35)
-  ui({ dark: true, caption: '', card: '' })
+  ui({ dark: true, tone: true, card: '' })
   const stars = makeStars(scene)
   stars.show(1)
   const sea = makeSea(scene)
-  const me = makeFloater(kit, otters, 7, ASLEEP, true)
-  const her = makeFloater(kit, otters, 41, SISTER_LOOK, true)
-  // tête contre tête, presque
-  me.root.position.set(-1.45, 0, 0)
-  her.root.position.set(1.45, 0, 0)
-  her.root.rotation.y = Math.PI
-  const pair: Floater[] = [me, her]
-  // elles dorment tournées vers nous, un peu vers le ciel
-  const face = V(1.2, 5, 9), up = V(-1.2, 5, 9)
   const moon = new THREE.Mesh(new THREE.CircleGeometry(3.4, 48), new THREE.MeshBasicMaterial({ color: 0xe6e2da, fog: false }))
-  moon.position.set(-9, 11, -44)
+  moon.position.set(-12, 4.2, -44)
+  moon.renderOrder = -3
   scene.add(moon)
-  pair.forEach(o => scene.add(o.root))
-  // les pattes qui se tiennent : deux bras tendus vers le milieu
-  const arm = (color: number, from: THREE.Vector3) => {
+
+  // côte à côte, têtes vers le large ; chacune existe endormie et réveillée
+  const otter = (seed: number, look: typeof MOM_LOOK, x: number, lean: number) => {
+    const asleep = makeFloater(kit, otters, seed, look, true)
+    const awake = makeFloater(kit, otters, seed, { ...look, eyes: 'open' }, true)
     const g = new THREE.Group()
-    kit.add(new THREE.CapsuleGeometry(0.085, 0.5, 6, 12), kit.tone(color), g, [0, 0, 0.29], [Math.PI / 2, 0, 0])
-    kit.add(new THREE.SphereGeometry(0.115, 14, 10), kit.tone(color), g, [0, 0, 0.6])
-    rim(kit, g)
-    g.position.copy(from)
+    g.position.x = x
+    g.rotation.y = Math.PI / 2 + lean
+    g.add(asleep.root, awake.root)
+    awake.root.visible = false
     scene.add(g)
-    return g
+    const mouth = new THREE.Object3D()
+    mouth.position.set(1.0, 0.75, 0)
+    g.add(mouth)
+    return {
+      g, mouth,
+      both: [asleep, awake] as Floater[],
+      wake(on: boolean) {
+        asleep.root.visible = !on
+        awake.root.visible = on
+      },
+    }
   }
-  const mine = arm(MOM_LOOK.paw, V(-0.72, 0.34, 0.5)), hers = arm(SISTER_LOOK.paw, V(0.72, 0.34, 0.5))
-  const hold = V(0, 0.42, 0.62)
-  mine.lookAt(hold)
-  hers.lookAt(hold)
+  const me = otter(7, ASLEEP, -0.47, -0.07), her = otter(41, SISTER_LOOK, 0.47, 0.07)
+
+  // les vraies pattes : celle du milieu se déplie vers l'autre, jusqu'à se toucher
+  const fold = new THREE.Quaternion(), reach = new THREE.Quaternion()
+  /** k = 0 : repliée sur la poitrine ; 1 : tendue vers l'autre ; `drop` : elle retombe */
+  const paw = (who: typeof me, i: number, k: number, drop = 0) => {
+    const sd = i ? 1 : -1
+    fold.setFromEuler(new THREE.Euler(sd * 0.9, 0, 1.25))
+    reach.setFromUnitVectors(UP, V(0.1 - drop * 0.5, 0.25 - drop * 0.35, sd).normalize())
+    who.both.forEach(o => { o.paws[i].quaternion.copy(fold).slerp(reach, k) })
+  }
+  let drop = 0
+  const faceMe = V(1.2, 5, 5), faceHer = V(-1.2, 5, 5)
+  const goMe = faceMe.clone(), goHer = faceHer.clone()
+  let adrift = false
   S.every((t, dt) => {
     stars.tick(t)
     sea.tick(t)
-    pair.forEach(o => { o.breathe(t); o.look(o === me ? face : up, 1) })
-    me.root.position.y = Math.sin(t / 800) * 0.03
-    if (her.root.position.y < 0.2) her.root.position.y = Math.sin(t / 800 + 0.6) * 0.03
-    void dt
+    faceMe.lerp(goMe, 1 - Math.exp(-dt * 6))
+    faceHer.lerp(goHer, 1 - Math.exp(-dt * 6))
+    me.both.forEach(o => { o.breathe(t); o.look(faceMe, 1) })
+    her.both.forEach(o => { o.breathe(t); o.look(faceHer, 1) })
+    me.g.position.y = Math.sin(t / 800) * 0.025
+    if (!adrift) her.g.position.y = Math.sin(t / 800 + 0.5) * 0.025
+    paw(me, 1, 1, drop)
+    paw(her, 0, 1, drop * 0.4)
   })
-  cam.cut(V(0, 2.2, 11.5), V(0, 1.9, 0), 36)
-  cam.to(V(0, 1.7, 6), V(0, 0.8, 0), 33, 0.8)
-  cineSound.sea()
-  yield* wait(1.1)
-  ui({ caption: 'Elles se tenaient la patte, pour ne pas se perdre.' })
-  yield* wait(2.4)
+  /** Une bulle, le temps de la lire. */
+  const line = function* (kind: 'say' | 'think', text: string, o: SayOptions, extra = 0): Script {
+    const id = S.say(kind, text, o)
+    cineSound.paper()
+    yield* wait(reading(text) + extra)
+    S.hush(id)
+  }
 
-  // ——— la patte glisse
-  cam.to(V(0.1, 1.1, 2.6), V(0, 0.42, 0.5), 27, 2.6)
-  yield* wait(0.75)
+  cam.cut(V(0, 2.6, 8.4), V(0, 2.1, -0.4), 36)
+  cam.to(V(0, 2.5, 5.4), V(0, 0.95, -0.4), 36, 0.6)
+  cineSound.sea()
+  yield* wait(0.5)
+  const told = 'Les loutres de mer dorment patte dans la patte, pour ne pas se perdre.'
+  const box = S.say('box', told, { corner: 'tr' })
+  yield* wait(reading(told) - 0.3)
+  S.hush(box)
+
+  // ——— elles se parlent, à moitié endormies
+  cam.cut(V(0, 3.3, 2.3), V(0, 0.35, -0.5), 34)
+  cam.to(V(0, 3.0, 2.0), V(0, 0.4, -0.55), 33, 0.4)
+  her.wake(true)
+  goHer.set(-3.4, 3, 2)
+  yield* wait(0.45)
+  yield* line('say', 'Tu me lâches pas, hein ?', { at: her.mouth, off: [0.4, -0.1] }, 0.2)
+  goMe.set(3, 3.5, 2.4)
+  yield* line('say', 'Jamais.', { at: me.mouth, off: [-0.36, -0.1] }, 0.4)
+  her.wake(false)
+  goMe.set(1.2, 5, 5)
+  goHer.set(-1.2, 5, 5)
+  const z1 = S.say('sfx', 'zzz', { at: me.mouth, off: [-0.2, -0.16], size: 0.1, tilt: -14 })
+  yield* wait(0.5)
+  const z2 = S.say('sfx', 'zzz', { at: her.mouth, off: [0.2, -0.18], size: 0.08, tilt: 10 })
+  yield* wait(1.2)
+  S.hush(z1)
+  S.hush(z2)
+
+  // ——— une planche : la patte qui glisse, celle qui dort, celle qui part
+  const c1 = new CineCam(), c2 = new CineCam(), c3 = new CineCam()
+  c1.cut(V(0, 1.75, 0.75), V(0, 0.5, -0.4), 34)
+  c1.to(V(0, 1.6, 0.6), V(0, 0.5, -0.4), 32, 0.6)
+  c2.cut(V(-0.6, 2.0, 0.6), V(-0.5, 0.5, -0.95), 34)
+  c2.to(V(-0.6, 1.9, 0.45), V(-0.5, 0.5, -0.95), 32, 0.5)
+  c3.cut(V(0.4, 2.6, 2.6), V(1.0, 0.5, -0.7), 36)
+  const rows = strips([1.15, 0.85, 1.1], S.narrow)
+  S.page([{ poly: rows[0], cam: c1, from: [-0.5, 0] }, { poly: rows[1], cam: c2, from: [0, -0.7] }, { poly: rows[2], cam: c3, from: [0.5, 0] }])
+  S.show(0)
   cineSound.slip()
-  yield* over(0.7, k => {
-    const q = ease.io(k)
-    mine.lookAt(hold.x - q * 0.12, hold.y - q * 0.2, hold.z + q * 0.1)
-    hers.lookAt(hold.x + q * 0.2, hold.y + q * 0.1, hold.z)
-    hers.position.x = 0.72 + q * 0.28
+  yield* wait(0.5)
+  S.say('sfx', 'GLISSE', { at: V(0, 0.5, -0.4), off: [0, 0.22], size: 0.12, tilt: 7, panel: 0 })
+  yield* over(0.9, k => {
+    drop = ease.io(k)
+    her.g.position.x = 0.47 + ease.in(k) * 0.16
   })
-  ui({ caption: '' })
-  S.fx.spray('drop', hold, 8, { speed: 1, up: 1.6, gravity: 5, life: 0.7, size: 0.14 })
-  // … et elle dérive, vers le haut
-  const p0 = her.root.position.clone(), a0 = hers.position.clone()
+  yield* wait(0.25)
+  S.show(1)
+  cineSound.paper()
+  yield* wait(0.25)
+  S.say('sfx', 'zzz', { at: me.mouth, off: [0.02, -0.17], size: 0.1, tilt: -12, panel: 1 })
+  yield* wait(0.8)
+  S.show(2)
   cineSound.rise()
-  cam.to(V(-1.6, 1.6, 7.4), V(0.9, 2.2, 0), 38, 1.2)
-  yield* over(2.1, k => {
-    const q = ease.in(k)
-    her.root.position.set(p0.x + q * 2.2, p0.y + 0.21 + q * 11, p0.z - q * 7)
-    her.root.rotation.set(q * 1.1, Math.PI + q * 1.4, q * 0.7)
-    her.root.scale.setScalar(1 - q * 0.72)
-    hers.position.copy(a0).addScaledVector(her.root.position.clone().sub(p0), 1)
-    hers.visible = k < 0.12
-    if (Math.random() < 0.25) S.fx.spray('star', her.root.position.clone(), 1, { speed: 0.4, up: -0.3, gravity: 0.6, life: 1, size: 0.16 })
-    if (k > 0.35) cam.to(V(-1.2, 1.4, 7.4), V(1.6, 3.4 + q * 3.2, -2), 40, 1.5)
+  adrift = true
+  S.say('sfx', '…', { at: her.mouth, off: [0.06, -0.14], size: 0.16, tilt: 0, panel: 2 })
+  yield* over(1.2, k => {
+    her.g.position.x = 0.63 + k * 0.75
+    her.g.position.y = ease.in(k) * 0.55
+    her.g.rotation.x = k * 0.1
+    c3.to(V(0.7 + k * 0.5, 2.6 + k * 0.3, 2.7), V(1.2 + k * 0.5, 0.5 + k * 0.4, -0.7), 36, 3)
   })
-  // elle n'est plus qu'une étoile
-  her.root.visible = false
-  S.fx.spray('star', her.root.position.clone(), 9, { speed: 1.6, up: 1.2, gravity: 0.4, life: 1.1, size: 0.4 })
+
+  // ——— elle s'envole ; l'autre se réveille, trop tard
+  S.hush()
+  S.page([])
+  her.wake(true)
+  const p0 = her.g.position.clone(), q0 = her.g.rotation.clone()
+  cam.cut(V(-0.8, 1.5, 6.4), V(0.5, 1.3, -0.4), 36)
+  cam.to(V(-0.7, 1.4, 6.4), V(0.7, 1.9, -0.4), 38, 1)
+  goHer.set(-1, -2, 5)
+  /** sa montée, de 0 à 1 */
+  const rise = (k: number) => {
+    const q = ease.in(k)
+    her.g.position.set(p0.x + q * 1.4, p0.y + 0.1 + k * 0.5 + q * 10.5, p0.z - q * 7)
+    her.g.rotation.set(q0.x + q * 0.8, q0.y + q * 1.2, q0.z + q * 0.5)
+    her.g.scale.setScalar(1 - q * 0.72)
+    if (Math.random() < 0.3) S.fx.spray('star', her.g.position.clone(), 1, { speed: 0.4, up: -0.3, gravity: 0.6, life: 1, size: 0.16, air: true })
+  }
+  const huh = S.say('say', 'Euh… hé !', { at: her.mouth, off: [-0.3, -0.1] })
+  yield* over(1.5, k => rise(k * 0.36))
+  S.hush(huh)
+
+  // gros plan : ses yeux s'ouvrent, sa patte se tend dans le vide
+  me.wake(true)
+  faceMe.set(0.6, 4, 2)
+  goMe.set(2.4, 5, 2)
+  cam.cut(V(-0.15, 2.5, 1.25), V(-0.35, 0.5, -0.75), 36)
+  cam.to(V(-0.2, 2.2, 0.95), V(-0.35, 0.5, -0.75), 36, 3)
+  ui({ lines: true })
+  cineSound.slam()
+  cam.shake(0.16)
+  const cry = S.say('shout', 'NON !', { at: me.mouth, off: [0.34, -0.2] })
+  yield* over(0.4, k => {
+    drop = 1 - k
+    rise(0.36 + k * 0.1)
+  })
+  yield* wait(0.85)
+  S.hush(cry)
+  ui({ lines: false })
+
+  // trop haut
+  cam.cut(V(-0.75, 1.35, 4.6), V(0.5, 2.6, -2), 46)
+  cam.to(V(-0.75, 1.3, 4.9), V(1.0, 3.6, -3), 48, 1.2)
+  goMe.set(2, 9, -5)
+  yield* over(1.9, k => rise(0.46 + k * 0.54))
+  her.g.visible = false
+  S.fx.spray('star', her.g.position.clone(), 9, { speed: 1.6, up: 1.2, gravity: 0.4, life: 1.1, size: 0.4, air: true })
+  const ting = S.say('sfx', 'ting', { at: her.g.position.clone(), off: [0.16, -0.06], size: 0.12, tilt: -8 })
   cineSound.star()
-  yield* wait(0.9)
+  yield* wait(1.3)
+  S.hush(ting)
 
   // ——— le matin
   S.clear()
   S.paper(PAPER)
   S.light(1)
-  ui({ dark: false, caption: 'Au matin, il n’en restait qu’une. Dans une flaque.' })
+  ui({ dark: false, tone: false })
   const land = makePlateau(kit, scene)
-  const otter = makeFloater(kit, otters, 7, MOM_LOOK)
-  otter.root.rotation.y = -0.5
-  scene.add(otter.root)
+  const mom = makeFloater(kit, otters, 7, MOM_LOOK)
+  mom.root.rotation.y = -0.5
+  scene.add(mom.root)
+  const lips = new THREE.Object3D()
+  lips.position.set(0.1, 0.2, 0)
+  mom.head.add(lips)
   const paper = makePaper()
-  otter.chest.add(paper)
-  paper.position.set(0.25, 0.1, 0.02)
-  paper.rotation.set(-Math.PI / 2, 0, -Math.PI / 2)
+  mom.chest.add(paper)
+  paper.position.set(0.1, 0.3, 0.1)
+  paper.rotation.set(-0.75, 0.15, -0.12)
   paper.visible = false
   let eyes = 0
   land.reeds.forEach(r => { r.visible = false })
   const target = V(-3, 8, 5), goal = target.clone()
   S.every(t => {
     land.tick(t)
-    otter.breathe(t)
-    otter.root.position.y = Math.sin(t / 900) * 0.03
+    mom.breathe(t)
+    mom.root.position.y = Math.sin(t / 900) * 0.03
     target.lerp(goal, 0.07)
-    otter.look(target, eyes)
+    mom.look(target, eyes)
   })
   cam.cut(V(16, 13, 16), V(0.6, 0, 0.6), 34)
   cam.to(V(12.5, 9.6, 12.5), V(0.5, 0.1, 0.5), 32, 0.8)
-  yield* wait(2.5)
+  const morning = S.say('box', 'Le lendemain. Dans une flaque.', { corner: 'tl' })
+  yield* wait(2.1)
+  S.hush(morning)
 
-  // ——— elle regarde le ciel, une seconde de trop
-  ui({ caption: '' })
+  // ——— elle regarde le ciel
   cam.cut(V(1.9, 1.15, 4.3), V(0.7, 0.75, 0.5), 30)
   cam.to(V(1.7, 1.2, 3.8), V(0.75, 0.8, 0.4), 30, 0.6)
-  const spark = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x1b1a18, fog: false }))
-  spark.visible = false
-  scene.add(spark)
-  yield* over(0.9, k => { eyes = ease.io(k) })
+  yield* over(0.8, k => { eyes = ease.io(k) })
   cineSound.star()
-  S.fx.spray('star', V(2.6, 2.6, -1.4), 2, { speed: 0.1, up: 0, gravity: 0, life: 1.3, size: 0.5, spin: 1, spread: 0.02 })
-  yield* wait(1.1)
+  yield* line('think', 'Bouge pas. J’arrive.', { at: lips, off: [-0.42, -0.3] }, 0.3)
 
-  // ——— le papier
+  // ——— le plan
   paper.visible = true
   goal.set(0.9, 0.2, 1.4)
+  cineSound.paper()
+  const flap = S.say('sfx', 'FRSH', { at: mom.chest, off: [-0.26, -0.12], size: 0.08, tilt: -10 })
   yield* over(0.45, k => paper.scale.setScalar(ease.out(k)))
-  yield* wait(0.7)
-  // elle te voit : hop, sous le bras
+  yield* wait(0.8)
+  S.hush(flap)
+  // elle te voit
   goal.set(1.7, 1.2, 3.8)
+  yield* wait(0.25)
+  ui({ lines: true })
+  cineSound.slam()
+  const oh = S.say('sfx', '!', { at: lips, off: [0.14, -0.2], size: 0.22, tilt: 10 })
+  yield* wait(0.75)
+  S.hush(oh)
+  ui({ lines: false })
   cineSound.slip()
+  const hop = S.say('sfx', 'HOP', { at: mom.chest, off: [-0.22, -0.1], size: 0.1, tilt: -12 })
   yield* all(
     over(0.5, k => {
       const q = ease.io(k)
-      paper.position.set(0.25 - q * 0.12, 0.1 - q * 0.36, 0.02 + q * 0.46)
-      paper.rotation.x = -Math.PI / 2 + q * 1.25
-      paper.scale.setScalar(1 - q * 0.35)
+      paper.position.set(0.1 - q * 0.05, 0.3 - q * 0.55, 0.1 + q * 0.4)
+      paper.rotation.z = -0.12 - q * 0.8
+      paper.scale.setScalar(1 - q * 0.4)
     }),
-    over(0.5, k => { otter.paws[1].rotation.x = -0.9 + Math.sin(clamp01(k) * Math.PI) * 0.7 }),
+    over(0.5, k => { mom.paws[1].rotation.x = -0.9 + Math.sin(clamp01(k) * Math.PI) * 0.7 }),
   )
   paper.visible = false
-  ui({ caption: '« Ce n’est rien. »' })
-  yield* wait(1.5)
-  ui({ caption: '', card: 'title' })
+  S.hush(hop)
+  yield* line('say', 'Ce n’est rien.', { at: lips, off: [-0.32, -0.2] }, 0.2)
+  yield* line('say', 'Caresse-moi, plutôt.', { at: lips, off: [0.3, -0.22] }, 0.2)
+  ui({ card: 'title' })
   cineSound.slam()
   cam.to(V(2.2, 1.6, 5.2), V(0.6, 0.6, 0.4), 32, 1.5)
   yield* wait(2.3)

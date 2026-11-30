@@ -3,6 +3,7 @@ import { cineUi } from '../game/cineBus'
 import { fmt } from '../game/format'
 import { useGame } from '../game/store'
 import { LogoMark } from './Boil'
+import { Bubbles } from './Bubbles'
 import { PlanDrawing } from './Plan'
 import { usePseudo } from './useTop'
 
@@ -28,7 +29,9 @@ function CineOverlay({ kind }: { kind: 'intro' | 'outro' }) {
   }, [])
   return (
     <div className={'cine' + (ui.dark ? ' cine--dark' : '')} role="dialog" aria-label={kind === 'intro' ? 'Animation d’arrivée' : 'Animation de fin'}>
-      {ui.caption && <p key={ui.caption} className="cine__caption">{ui.caption}</p>}
+      {ui.tone && <div className="cine__tone" />}
+      {ui.lines && <div className="cine__lines"><i /></div>}
+      <Bubbles list={ui.bubbles} />
       {ui.card === 'title' && (
         <div className="cine__title">
           <LogoMark size={92} />

@@ -1,4 +1,5 @@
 import { firebaseEnabled, getFirebase } from './firebase'
+import { inTrial } from './trial'
 
 // ——— Le classement en ligne (Firebase Realtime Database, avec la même base que le compteur).
 //
@@ -50,7 +51,7 @@ export const onPseudo = (f: () => void) => { listeners.add(f); return () => { li
 let lastSent = ''
 /** Envoie (ou met à jour) la ligne du joueur, si quelque chose a changé. */
 export async function submitScore(e: Omit<Entry, 'id'>) {
-  if (!firebaseEnabled()) return
+  if (!firebaseEnabled() || inTrial()) return
   const key = `${e.name}|${e.score}|${e.marees}|${e.finished}`
   if (key === lastSent) return
   const { db, database } = await getFirebase()

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../game/store'
 import { battleBus } from '../game/battleBus'
+import { endTrial, inTrial, startTrial } from '../game/trial'
 import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { capacity } from '../game/prestige'
 import { fmt } from '../game/format'
@@ -72,6 +73,7 @@ export function DebugMenu() {
   const fighting = useGame(s => !!s.battle)
   if (!open) return null
 
+  const trial = inTrial()
   const set = useGame.setState
   const get = useGame.getState
   // les galets donnés comptent aussi comme « gagnés » (pour les perles et l'histoire)
@@ -129,6 +131,14 @@ export function DebugMenu() {
         <button className="debug__btn" disabled={!fighting} onClick={() => battleBus.cheat?.('heal')}>soigner l’équipe</button>
         <button className="debug__btn" disabled={!fighting} onClick={() => battleBus.cheat?.('weaken')}>ennemis presque K.-O.</button>
       </div>
+
+      <div className="debug__label">arrivée dans le jeu</div>
+      <div className="debug__row">
+        <button className="debug__btn" onClick={() => location.reload()}>recharger la page</button>
+        <button className="debug__btn" onClick={() => { if (!startTrial()) get().notify('Impossible de mettre ta partie de côté : rien n’a été effacé.') }}>{trial ? 'première visite, encore' : 'comme une première visite'}</button>
+        {trial && <button className="debug__btn debug__btn--on" onClick={endTrial}>reprendre ma vraie partie</button>}
+      </div>
+      <div className="debug__hint">{trial ? 'Essai en cours : ta vraie partie est de côté, rien n’est envoyé au classement.' : 'Ta partie est mise de côté : tu pourras la reprendre ici.'}</div>
 
       <div className="debug__label">partie</div>
       <div className="debug__row">

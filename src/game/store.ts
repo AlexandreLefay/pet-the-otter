@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, UPGRADES, type Upgrade } from './data'
 import { fmt } from './format'
 import { sound } from './sound'
+import { isFrozen } from './trial'
 import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
 import { FACTS } from './facts'
 import { GOAL, SKILLS, bonuses, capacity, drawBlessings, pearlGain, startingState, type PrestigeState } from './prestige'
@@ -234,6 +235,7 @@ function load(): SavedState {
   }
 }
 function save(s: SavedState) {
+  if (isFrozen()) return
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot(s)))
     lastSaved = Date.now()

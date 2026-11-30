@@ -67,7 +67,7 @@ Déployé sur GitHub Pages à chaque push sur `main` : https://alexandrelefay.gi
 ## Prochaines étapes envisagées
 1. Équilibrage : revu le 29/11 (rentabilité de chaque achat + simulation complète, ~3 marées / ~3 h) ; à ajuster après retours de jeu
 2. Peaufiner le mobile
-3. Pour tester : menu debug (touche ², Ctrl+Maj+D, ou `?debug` dans l'adresse, aussi en ligne) — galets, perles, marées, un de chaque achat, écran de fin… ; en dev, `window.__loutre` donne aussi accès au store
+3. Pour tester : menu debug (touche ², Ctrl+Maj+D, trois doigts maintenus 0,7 s sur téléphone, ou `?debug` dans l'adresse, aussi en ligne) — galets, perles, marées, un de chaque achat, écran de fin… ; en dev, `window.__loutre` donne aussi accès au store
 
 ## Workflow
 Commits au format Conventional Commits (`feat:`, `fix:`, `style:`…), titre court à l'impératif, corps qui explique quoi et pourquoi.

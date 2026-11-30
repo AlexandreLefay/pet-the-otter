@@ -6,9 +6,14 @@ import { capacity } from '../game/prestige'
 import { fmt } from '../game/format'
 import { getAdminCode, removePlayer, watchTop, type Entry } from '../game/leaderboard'
 
+/** appui à trois doigts : durée, et mouvement toléré (px) */
+const HOLD_MS = 700
+const HOLD_SLACK = 40
+
 /**
  * Menu de triche pour tester le jeu.
  * Ouverture : touche ² (ou `), Ctrl+Maj+D, ou l'adresse avec ?debug (ex. …/pet-the-otter/?debug).
+ * Sur téléphone : trois doigts posés sans bouger (le même geste le referme).
  */
 export function DebugMenu() {
   const [open, setOpen] = useState(() => new URLSearchParams(location.search).has('debug'))
@@ -21,8 +26,43 @@ export function DebugMenu() {
         setOpen(o => !o)
       }
     }
+    // trois doigts maintenus : on annule si l'un d'eux bouge, se lève, ou si un quatrième arrive
+    let timer = 0
+    let from: { id: number; x: number; y: number }[] = []
+    const cancel = () => { window.clearTimeout(timer); timer = 0 }
+    const onTouchStart = (e: TouchEvent) => {
+      cancel()
+      if (e.touches.length !== 3) return
+      if (e.cancelable) e.preventDefault() // ni zoom ni défilement
+      from = [...e.touches].map(t => ({ id: t.identifier, x: t.clientX, y: t.clientY }))
+      timer = window.setTimeout(() => {
+        timer = 0
+        navigator.vibrate?.(30)
+        setOpen(o => !o)
+      }, HOLD_MS)
+    }
+    const onTouchMove = (e: TouchEvent) => {
+      if (!timer) return
+      if (e.cancelable) e.preventDefault()
+      const moved = [...e.touches].some(t => {
+        const s = from.find(f => f.id === t.identifier)
+        return !s || Math.hypot(t.clientX - s.x, t.clientY - s.y) > HOLD_SLACK
+      })
+      if (moved) cancel()
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('touchstart', onTouchStart, { passive: false })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('touchend', cancel)
+    window.addEventListener('touchcancel', cancel)
+    return () => {
+      cancel()
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', cancel)
+      window.removeEventListener('touchcancel', cancel)
+    }
   }, [])
 
   const galets = useGame(s => s.galets)
@@ -96,7 +136,7 @@ export function DebugMenu() {
         <button className="debug__btn debug__btn--danger" onClick={() => get().reset()}>tout effacer</button>
       </div>
       <AdminBoard />
-      <div className="debug__hint">² ou Ctrl+Maj+D pour fermer</div>
+      <div className="debug__hint">² ou Ctrl+Maj+D pour fermer (téléphone : trois doigts)</div>
     </div>
   )
 }

@@ -425,6 +425,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .btn-s { min-height: 36px; font-size: 13px; }
   .save-menu { position: fixed; left: 10px; right: 10px; width: auto; bottom: auto; top: 52px; }
   .debug { position: fixed; left: 8px; right: 8px; width: auto; bottom: auto; top: 8px; max-height: 70vh; overflow-y: auto; }
+  .debug__btn { min-height: 34px; padding: 4px 10px; font-size: 12.5px; }
 
   .chooser { padding: 16px; }
   .chooser__title { font-size: 24px; }

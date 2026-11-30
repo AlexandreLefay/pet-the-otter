@@ -10,6 +10,8 @@ const on = (f: () => void) => () => { if (ready()) f() }
 export const cineSound = {
   sea: on(() => battleSound.wind()),
   slip: on(() => battleSound.hop()),
+  thunder: on(() => { battleSound.boom(); battleSound.rumble() }),
+  gale: on(() => { battleSound.wind(); battleSound.rumble() }),
   rise: on(() => battleSound.choir()),
   star: on(() => battleSound.note(4)),
   slam: on(() => battleSound.slam()),

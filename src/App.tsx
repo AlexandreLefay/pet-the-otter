@@ -26,6 +26,7 @@ import { DebugMenu } from './components/DebugMenu'
 import { Leaderboard } from './components/Leaderboard'
 import { MiniBoard, Welcome } from './components/Ranking'
 import { useLeaderboardSync } from './components/useLeaderboardSync'
+import { Suggestions } from './components/Suggestions'
 import { SaveMenu } from './components/SaveMenu'
 
 export default function App() {
@@ -40,7 +41,7 @@ export default function App() {
   const [confirming, setConfirming] = useState(false)
   const mobile = useMobile()
 
-  const panel = tab === 'succes' ? <Achievements /> : tab === 'histoire' ? <Story /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'classement' ? <Leaderboard /> : tab === 'carnet' ? <Notebook /> : <Shop />
+  const panel = tab === 'succes' ? <Achievements /> : tab === 'histoire' ? <Story /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'classement' ? <Leaderboard /> : tab === 'suggestions' ? <Suggestions /> : tab === 'carnet' ? <Notebook /> : <Shop />
   const extras = (
     <>
       {confirming ? (

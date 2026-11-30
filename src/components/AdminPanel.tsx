@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { adminLogin, adminLogout, adminSession, ban, changePassword, eraseLine, refused, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
+import { adminLogin, adminLogout, removeIdea, watchIdeas, type Idea, adminSession, ban, changePassword, eraseLine, refused, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
 import { duration, fmt } from '../game/format'
 import { lockState } from '../game/identity'
 import '../admin.css'
@@ -15,7 +15,7 @@ const ERRORS: Record<LoginError | 'weak', string> = {
   offline: 'Pas de connexion.',
   weak: 'Choisis au moins 12 caractères.',
 }
-const TABS = [['apercu', 'Aperçu'], ['joueurs', 'Classement'], ['bannis', 'Retirés'], ['annonce', 'Annonce'], ['compte', 'Mot de passe']] as const
+const TABS = [['apercu', 'Aperçu'], ['joueurs', 'Classement'], ['idees', 'Suggestions'], ['bannis', 'Retirés'], ['annonce', 'Annonce'], ['compte', 'Mot de passe']] as const
 type Tab = (typeof TABS)[number][0]
 /** les lignes du classement sont-elles liées à leur joueur ? (vu depuis ce navigateur) */
 const LOCKS = {
@@ -25,6 +25,9 @@ const LOCKS = {
   taken: 'Ta propre ligne est déjà prise par un autre navigateur : une nouvelle va s’ouvrir.',
   '?': 'Protection des lignes : pas vérifiée, choisis un pseudo dans le jeu et attends 20 secondes.',
 }
+const READ = 'loutre-admin-lu'
+const lastRead = () => { try { return Number(localStorage.getItem(READ)) || 0 } catch { return 0 } }
+const markRead = () => { const t = Date.now(); try { localStorage.setItem(READ, String(t)) } catch { /* navigation privée */ } return t }
 const DAY = 864e5
 const when = (t: number) => {
   if (!t) return '—'
@@ -108,7 +111,11 @@ function Desk() {
   const [tab, setTab] = useState<Tab>('apercu')
   const [players, setPlayers] = useState<Player[] | null>(null)
   const [online, setOnline] = useState<number | null>(null)
+  const [ideas, setIdeas] = useState<Idea[] | 'denied' | null>(null)
+  // celles arrivées depuis la dernière lecture
+  const [readAt, setReadAt] = useState(lastRead)
   const [msg, setMsg] = useState('')
+  useEffect(() => watchIdeas(setIdeas, () => setIdeas('denied')), [])
   useEffect(() => watchPlayers(setPlayers, () => setMsg('Classement illisible pour le moment.')), [])
   useEffect(() => watchOnline(setOnline), [])
   /** lance une action et dit si la base l'a acceptée */
@@ -116,15 +123,17 @@ function Desk() {
     setMsg('…')
     f.then(() => setMsg(ok), () => setMsg('Refusé par la base : reconnecte-toi, ou vérifie que les règles sont publiées.'))
   }
+  const fresh = Array.isArray(ideas) ? ideas.filter(i => i.t > readAt).length : 0
   return (
     <>
       <nav className="admin__tabs">
-        {TABS.map(([id, label]) => <button key={id} className={'admin__tab' + (tab === id ? ' admin__tab--on' : '')} aria-pressed={tab === id} onClick={() => { setTab(id); setMsg('') }}>{label}</button>)}
+        {TABS.map(([id, label]) => <button key={id} className={'admin__tab' + (tab === id ? ' admin__tab--on' : '')} aria-pressed={tab === id} onClick={() => { if (tab === 'idees') setReadAt(markRead()); setTab(id); setMsg('') }}>{label}{id === 'idees' && fresh > 0 && <i className="admin__new">{fresh}</i>}</button>)}
       </nav>
       {msg && <div className="admin__msg" role="status">{msg}</div>}
       <div className="admin__body">
         {tab === 'apercu' && <Overview players={players} online={online} />}
         {tab === 'joueurs' && <Players list={players} run={run} />}
+        {tab === 'idees' && <Ideas list={ideas} readAt={readAt} run={run} />}
         {tab === 'bannis' && <BannedList run={run} />}
         {tab === 'annonce' && <NoticeForm run={run} />}
         {tab === 'compte' && <Password />}
@@ -203,6 +212,30 @@ function Players({ list, run }: { list: Player[] | null; run: Run }) {
         {!rows.length && <li className="admin__note">personne</li>}
       </ul>
     </>
+  )
+}
+
+function Ideas({ list, readAt, run }: { list: Idea[] | 'denied' | null; readAt: number; run: Run }) {
+  const [sure, setSure] = useState('')
+  // ouvrir l'onglet, c'est les avoir lues (la marque reste jusqu'à ce qu'on en sorte)
+  useEffect(() => { if (Array.isArray(list)) markRead() }, [list])
+  if (list === 'denied') return <p className="admin__note">La base refuse de montrer les suggestions : republie les règles (étape 4 de la trame).</p>
+  if (!list) return <p className="admin__note">un instant…</p>
+  if (!list.length) return <p className="admin__note">Aucune suggestion pour le moment.</p>
+  return (
+    <ul className="admin__list">
+      {list.map(i => (
+        <li key={i.id} className="admin__row">
+          <span className="admin__who">
+            <span className="admin__idea">{i.text}</span>
+            <small>{i.t > readAt && <b className="admin__fresh">nouveau</b>}{i.name || 'anonyme'} · {when(i.t)}</small>
+          </span>
+          <span className="admin__acts">
+            <button className="btn-s" onClick={() => { if (sure !== i.id) { setSure(i.id); return } setSure(''); run(removeIdea(i.id), 'Suggestion supprimée.') }}>{sure === i.id ? 'sûr ?' : 'supprimer'}</button>
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 

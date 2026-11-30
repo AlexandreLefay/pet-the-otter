@@ -14,6 +14,7 @@ export const ADMIN_EMAIL = 'admin@pettheotter.com'
 
 export interface Player extends Entry { /** dernier envoi (ms) */ t: number }
 export interface Banned { id: string; name: string; t: number }
+export interface Idea { id: string; text: string; name: string; t: number }
 export interface Notice { text: string; t: number }
 export type LoginError = 'wrong' | 'slow' | 'setup' | 'denied' | 'offline'
 
@@ -99,12 +100,12 @@ export async function changePassword(old: string, next: string): Promise<LoginEr
 }
 
 /** Écoute un chemin de la base ; renvoie de quoi arrêter. */
-function listen(path: string, onData: (snap: import('firebase/database').DataSnapshot) => void, onError: () => void, top = 0, open = getAdminBase) {
+function listen(path: string, onData: (snap: import('firebase/database').DataSnapshot) => void, onError: () => void, top = 0, open = getAdminBase, by = 'score') {
   let off = () => {}, cancelled = false
   open().then(({ db, database }) => {
     if (cancelled) return
     const ref = db.ref(database, path)
-    off = db.onValue(top ? db.query(ref, db.orderByChild('score'), db.limitToLast(top)) : ref, onData, onError)
+    off = db.onValue(top ? db.query(ref, db.orderByChild(by), db.limitToLast(top)) : ref, onData, onError)
   }).catch(onError)
   return () => { cancelled = true; off() }
 }
@@ -132,6 +133,23 @@ export function watchBanned(onData: (list: Banned[]) => void, onError: () => voi
     })
     onData(list.sort((a, b) => b.t - a.t))
   }, onError)
+}
+/** Les 300 dernières suggestions, la plus récente d'abord. */
+export function watchIdeas(onData: (list: Idea[]) => void, onError: () => void) {
+  if (demo()) {
+    onData([{ id: 'a', text: 'Il faudrait une loutre qui fait du ski.', name: 'Moustache', t: Date.now() - 3e5 }, { id: 'b', text: 'Le casino triche, j’ai perdu tous mes galets. Je demande un remboursement, ou au moins une excuse du croupier.', name: '', t: Date.now() - 9e7 }])
+    return () => {}
+  }
+  return listen('suggestions', snap => {
+    const list: Idea[] = []
+    snap.forEach(c => { list.push({ id: c.key!, ...(c.val() as Omit<Idea, 'id'>) }) })
+    onData(list.sort((a, b) => b.t - a.t))
+  }, onError, 300, getAdminBase, 't')
+}
+export async function removeIdea(id: string) {
+  if (demo()) return
+  const { db, database } = await getAdminBase()
+  await db.remove(db.ref(database, `suggestions/${id}`))
 }
 /** L'annonce affichée à tous les joueurs (null : aucune). */
 export function watchNotice(onData: (n: Notice | null) => void) {

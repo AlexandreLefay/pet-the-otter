@@ -31,6 +31,10 @@
 .admin__who small { font-size: 11.5px; color: var(--graphite); }
 .admin__who .admin__odd { color: var(--ink); font-weight: 500; }
 .admin__acts { display: flex; gap: 6px; }
+.admin__new { margin-left: 6px; padding: 0 6px; background: var(--ink); color: var(--paper); font-style: normal; font-size: 11px; }
+.admin__tab--on .admin__new { background: var(--paper); color: var(--ink); }
+.admin__fresh { margin-right: 6px; padding: 0 5px; background: var(--ink); color: var(--paper); font-weight: 500; }
+.admin__idea { white-space: pre-wrap; line-height: 1.45; }
 .admin__form { display: flex; flex-direction: column; gap: 10px; }
 .admin__text { font-size: 14px; word-break: normal; }
 .admin__now { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 2px dashed var(--ink); }

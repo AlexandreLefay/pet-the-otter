@@ -24,8 +24,8 @@ const ICONS: Record<string, string> = {
 const MAIN: { id: DockTab; name: string }[] = [
   { id: 'boutique', name: 'Boutique' }, { id: 'maree', name: 'Marée' }, { id: 'histoire', name: 'Histoire' }, { id: 'succes', name: 'Succès' }, { id: 'plus', name: 'Plus' },
 ]
-const MORE: { id: TabId; name: string }[] = [{ id: 'carnet', name: 'Carnet' }, { id: 'stats', name: 'Stats' }, { id: 'classement', name: 'Classement' }]
-const TITLES: Record<DockTab, string> = { boutique: 'Boutique', maree: 'Marée', histoire: 'Histoire', succes: 'Succès', carnet: 'Carnet', stats: 'Stats', classement: 'Classement', plus: 'Plus' }
+const MORE: { id: TabId; name: string }[] = [{ id: 'carnet', name: 'Carnet' }, { id: 'stats', name: 'Stats' }, { id: 'classement', name: 'Classement' }, { id: 'suggestions', name: 'Suggestions' }]
+const TITLES: Record<DockTab, string> = { boutique: 'Boutique', maree: 'Marée', histoire: 'Histoire', succes: 'Succès', carnet: 'Carnet', stats: 'Stats', classement: 'Classement', suggestions: 'Suggestions', plus: 'Plus' }
 /** durée de la glissade du tiroir (index.css) */
 const SLIDE_MS = 280
 

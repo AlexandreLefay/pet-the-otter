@@ -6,7 +6,7 @@ import { duration, fmt } from '../game/format'
 import { SKILLS, TIDE_THRESHOLD } from '../game/prestige'
 import { FACTS } from '../game/facts'
 
-export type TabId = 'boutique' | 'succes' | 'histoire' | 'carnet' | 'maree' | 'stats' | 'classement'
+export type TabId = 'boutique' | 'succes' | 'histoire' | 'carnet' | 'maree' | 'stats' | 'classement' | 'suggestions'
 
 const SECTIONS: { id: Category; name: string }[] = [
   { id: 'caresses', name: 'Caresses' },
@@ -23,6 +23,7 @@ const TABS: { id: TabId; name: string }[] = [
   { id: 'maree', name: 'Marée' },
   { id: 'stats', name: 'Stats' },
   { id: 'classement', name: 'Classement' },
+  { id: 'suggestions', name: 'Suggestions' },
 ]
 
 export function Tabs({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {

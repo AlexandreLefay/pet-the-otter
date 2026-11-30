@@ -32,12 +32,13 @@ export function adoptKey(key: unknown) {
 }
 
 let uid: Promise<string> | null = null
-const signIn = () => (uid ??= (async () => {
+/** Le compte anonyme de ce navigateur. */
+export const signIn = () => (uid ??= (async () => {
   const [{ database }, lib] = await Promise.all([getFirebase(), import('firebase/auth')])
   const auth = lib.initializeAuth(database.app, { persistence: [lib.indexedDBLocalPersistence, lib.browserLocalPersistence, lib.inMemoryPersistence] })
   await auth.authStateReady()
   return (auth.currentUser ?? (await lib.signInAnonymously(auth)).user).uid
-})())
+})().catch(err => { uid = null; throw err }))
 
 /** on : lignes protégées ; auth : connexion anonyme pas activée ; rules : règles pas publiées */
 export type LockState = '?' | 'on' | 'auth' | 'rules' | 'taken'
@@ -63,7 +64,6 @@ export async function claimLine(id: string): Promise<LockState> {
   let me: string
   try { me = await signIn() } catch (err) {
     if (/configuration-not-found|operation-not-allowed|admin-restricted/.test(String((err as { code?: string })?.code))) return (state = 'auth')
-    uid = null
     throw err
   }
   const key = lineKey()

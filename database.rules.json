@@ -91,6 +91,37 @@
         }
       }
     },
+    "suggestions": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": [
+        "t"
+      ],
+      "$id": {
+        ".write": "newData.exists() ? (auth != null && !data.exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().child('lastSuggestion').child(auth.uid).val() === now && (!root.child('lastSuggestion').child(auth.uid).exists() || root.child('lastSuggestion').child(auth.uid).val() < now - 55000)) : (auth != null && root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren(['text', 'name', 'uid', 't'])",
+        "text": {
+          ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 500"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "uid": {
+          ".validate": "newData.isString()"
+        },
+        "t": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "lastSuggestion": {
+      ".read": false,
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && newData.val() === now"
+      }
+    },
     "$other": {
       ".read": false,
       ".write": false

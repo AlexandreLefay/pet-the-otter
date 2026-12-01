@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GREYS, WHEEL, type TableCard } from '../game/casino'
+import { tr } from '../i18n'
 
 // ——— Textures dessinées sur canevas : enseigne et tables du casino, dés, cartes, banderole
 // de l'avion. Les plus coûteuses sont mises en cache (une fois, ou une fois par carte).
@@ -66,8 +67,8 @@ export const feltTexture = () => painted(512, 512, x => {
       x.restore()
     }
   }
-  arcText('BLACKJACK PAIE 3 POUR 2', 148, 19)
-  arcText('LE CROUPIER S’ARRÊTE À 17', 96, 14)
+  arcText(tr('BLACKJACK PAIE 3 POUR 2'), 148, 19)
+  arcText(tr('LE CROUPIER S’ARRÊTE À 17'), 96, 14)
 }, true)
 
 /** Banderole tirée par l'avion. */
@@ -121,8 +122,8 @@ export const rouletteLayoutTexture = () => {
     }
     // douzaines et chances simples
     x.font = '700 18px "Space Mono", monospace'
-    ;['1re 12', '2e 12', '3e 12'].forEach((t, i) => { const X = ox + i * cw * 4; x.strokeRect(X, oy + ch * 3, cw * 4, 50); x.fillStyle = '#1b1a18'; x.fillText(t, X + cw * 2, oy + ch * 3 + 25) })
-    ;['1–18', 'PAIR', '◆', '◆', 'IMPAIR', '19–36'].forEach((t, i) => {
+    ;[tr('1re 12'), tr('2e 12'), tr('3e 12')].forEach((t, i) => { const X = ox + i * cw * 4; x.strokeRect(X, oy + ch * 3, cw * 4, 50); x.fillStyle = '#1b1a18'; x.fillText(t, X + cw * 2, oy + ch * 3 + 25) })
+    ;['1–18', tr('PAIR'), '◆', '◆', tr('IMPAIR'), '19–36'].forEach((t, i) => {
       const X = ox + i * cw * 2, Y = oy + ch * 3 + 50
       x.strokeRect(X, Y, cw * 2, 50)
       x.fillStyle = t === '◆' ? (i === 2 ? '#8f8a83' : '#1b1a18') : '#1b1a18'

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { backupAsked, backupDue, backupOff, canShare, copyCode, downloadCode, makeCode, shareCode } from '../game/backup'
 import { useGame } from '../game/store'
+import { tr } from '../i18n'
 
 // ——— De temps en temps : « garde une copie de ta partie », avec le code à copier. Jamais pendant une
 // animation, un combat, un jeu ou un choix.
@@ -37,36 +38,33 @@ function Card({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   const copy = async () => {
-    if (await copyCode(code)) { setHint(''); setDone('Copié. Colle-le dans une note ou un mail.'); return }
+    if (await copyCode(code)) { setHint(''); setDone(tr('Copié. Colle-le dans une note ou un mail.')); return }
     // presse-papiers bloqué : on sélectionne le code, il n'y a plus qu'à copier
     field.current?.select()
-    setHint('Copie automatique refusée : le code est sélectionné, copie-le à la main.')
+    setHint(tr('Copie automatique refusée : le code est sélectionné, copie-le à la main.'))
   }
-  const share = async () => { if (await shareCode(code)) setDone('Envoyé. Garde-le bien.') }
+  const share = async () => { if (await shareCode(code)) setDone(tr('Envoyé. Garde-le bien.')) }
   return (
-    <div className="welcome backup" role="dialog" aria-modal aria-label="Garder une copie de la partie">
+    <div className="welcome backup" role="dialog" aria-modal aria-label={tr('Garder une copie de la partie')}>
       <div className="welcome__card">
-        <div className="welcome__title">Et si la flaque s’évaporait ?</div>
-        <p className="welcome__text">
-          Ta partie n’existe que <b>dans ce navigateur</b>. Avec ce code, tu la reprends dans un autre navigateur
-          ou sur un autre appareil : menu « sauvegarde », « charger un code ».
-        </p>
-        <textarea ref={field} className="save-menu__code backup__code" readOnly value={code} rows={3} aria-label="Code de sauvegarde" onFocus={e => e.target.select()} />
+        <div className="welcome__title">{tr('Et si la flaque s’évaporait ?')}</div>
+        <p className="welcome__text">{tr('Ta partie n’existe que')} <b>{tr('dans ce navigateur')}</b>{tr('. Avec ce code, tu la reprends dans un autre navigateur ou sur un autre appareil : menu «\u00a0sauvegarde\u00a0», «\u00a0charger un code\u00a0».')}</p>
+        <textarea ref={field} className="save-menu__code backup__code" readOnly value={code} rows={3} aria-label={tr('Code de sauvegarde')} onFocus={e => e.target.select()} />
         {done && <div className="backup__done" role="status">✓ {done}</div>}
         {hint && <div className="backup__done" role="status">{hint}</div>}
-        <button className="quiz__btn welcome__go" onClick={done ? onClose : () => void copy()}>{done ? 'retour à la flaque' : 'copier le code'}</button>
+        <button className="quiz__btn welcome__go" onClick={done ? onClose : () => void copy()}>{done ? tr('retour à la flaque') : tr('copier le code')}</button>
         <div className="backup__row">
-          {canShare() && <button className="btn-s" onClick={() => void share()}>envoyer</button>}
-          <button className="btn-s" onClick={() => { downloadCode(code); setDone('Fichier enregistré dans tes téléchargements.') }}>télécharger</button>
-          {done && <button className="btn-s" onClick={() => void copy()}>copier le code</button>}
+          {canShare() && <button className="btn-s" onClick={() => void share()}>{tr('envoyer')}</button>}
+          <button className="btn-s" onClick={() => { downloadCode(code); setDone(tr('Fichier enregistré dans tes téléchargements.')) }}>{tr('télécharger')}</button>
+          {done && <button className="btn-s" onClick={() => void copy()}>{tr('copier le code')}</button>}
         </div>
         {!done && (
           <div className="backup__row">
-            <button className="welcome__later" onClick={onClose}>plus tard</button>
-            <button className="welcome__later" onClick={() => { backupOff(); onClose() }}>ne plus me le rappeler</button>
+            <button className="welcome__later" onClick={onClose}>{tr('plus tard')}</button>
+            <button className="welcome__later" onClick={() => { backupOff(); onClose() }}>{tr('ne plus me le rappeler')}</button>
           </div>
         )}
-        <div className="backup__note">Le code garde ta partie telle qu’elle est maintenant, pseudo compris. Garde-le pour toi, et refais-en un de temps en temps.</div>
+        <div className="backup__note">{tr('Le code garde ta partie telle qu’elle est maintenant, pseudo compris. Garde-le pour toi, et refais-en un de temps en temps.')}</div>
       </div>
     </div>
   )

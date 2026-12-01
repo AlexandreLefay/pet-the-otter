@@ -3,6 +3,7 @@ import { bake } from '../bake'
 import type { Kit } from '../kit'
 import { painted } from '../textures'
 import { Spring, type Actor, type PoseName } from './actor'
+import { tr } from '../../i18n'
 
 // ——— Le Grand Percepteur : un héron immense en costume, chapeau melon, binocle, serviette sous
 // l'aile et tampon encreur à la main. À sa dernière phase il enlève la veste et déploie ses ailes.
@@ -52,7 +53,7 @@ export const imprintTexture = () => painted(512, 320, x => {
   x.font = '700 84px "Space Mono", monospace'
   x.textAlign = 'center'
   x.textBaseline = 'middle'
-  x.fillText('SAISI', 64, 8)
+  x.fillText(tr('SAISI'), 64, 8)
 }, true)
 
 export function makeHeron(kit: Kit): Actor {

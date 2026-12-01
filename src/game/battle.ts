@@ -1,4 +1,5 @@
 import { ENEMIES, HEROES, SKILLS, SUMMONS, type BossPhase, type Buff, type Element, type EnemyDef, type EnemyMove, type HeroDef, type Skill } from './battleData'
+import { tr } from '../i18n'
 
 // ——— Le moteur des combats au tour par tour (sans React ni 3D : il ne fait que calculer).
 //
@@ -301,7 +302,7 @@ export class Battle {
     if (a.type === 'defend') {
       u.defending = true
       this.heat(u, 8)
-      ev = { actor: u.key, label: `${u.name} se met en garde`, kind: 'defend', hits: [] }
+      ev = { actor: u.key, label: tr('{0} se met en garde', u.name), kind: 'defend', hits: [] }
     } else if (a.type === 'summon') {
       if (u.fever < MAX_FEVER) return null
       u.fever = 0
@@ -313,7 +314,7 @@ export class Battle {
       const hits = []
       for (let k = 0; k <= boost && alive(t); k++) hits.push(this.strike(t, Math.max(u.atk, u.mag) * this.might(u), el))
       this.heat(u, 16 + 6 * boost + hits.filter(h => h.weak).length * 6)
-      ev = { actor: u.key, label: boost ? `${u.name} attaque ${boost + 1} fois` : `${u.name} attaque`, kind: 'hit', element: el, hits }
+      ev = { actor: u.key, label: boost ? tr('{0} attaque {1} fois', u.name, boost + 1) : tr('{0} attaque', u.name), kind: 'hit', element: el, hits }
     } else {
       const s = SKILLS[a.skill]
       if (!s || u.sp < s.cost) return null
@@ -371,7 +372,7 @@ export class Battle {
       t.hp += amount
       return { key: t.key, amount, revived }
     }) : undefined
-    return { actor: u.key, label: `${u.name} appelle ${s.name}`, kind: 'summon', element: s.element, skill: s.name, move: s.id, hits, heals }
+    return { actor: u.key, label: tr('{0} appelle {1}', u.name, s.name), kind: 'summon', element: s.element, skill: s.name, move: s.id, hits, heals }
   }
 
   /** L'ennemi dont c'est le tour agit, comme il l'avait annoncé. */
@@ -414,7 +415,7 @@ export class Battle {
     // un chef prend son élan (tour 3, 6, 9…), puis lâche son grand coup au tour suivant
     if (ult && !strikes && ++u.acts % 3 === 0) {
       u.charging = true
-      return { actor: u.key, label: `${u.name} prend son élan…`, kind: 'charge', skill: 'prend son élan', hits: [] }
+      return { actor: u.key, label: tr('{0} prend son élan…', u.name), kind: 'charge', skill: tr('prend son élan'), hits: [] }
     }
     if (!u.intent) this.plan(u)
     const m = strikes ? ult : u.intent!.move
@@ -444,8 +445,8 @@ export class Battle {
   private record(ev: BattleEvent) {
     const parts = ev.hits.map(h => {
       const t = this.get(h.key)
-      if (ev.kind === 'heal') return `${t.name} +${h.amount} PV`
-      return `${t.name} −${h.amount}${h.weak ? ' (faiblesse !)' : ''}${h.crit ? ' · critique !' : ''}${h.broke ? ' · sonné !' : ''}${h.ko ? ' · K.-O.' : ''}`
+      if (ev.kind === 'heal') return tr('{0} +{1} PV', t.name, h.amount)
+      return `${t.name} −${h.amount}${h.weak ? tr(' (faiblesse !)') : ''}${h.crit ? tr(' · critique !') : ''}${h.broke ? tr(' · sonné !') : ''}${h.ko ? tr(' · K.-O.') : ''}`
     })
     this.log = [`${ev.label}${parts.length ? ' → ' + parts.join(', ') : ''}`, ...this.log].slice(0, 4)
   }

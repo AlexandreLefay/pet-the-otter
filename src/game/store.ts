@@ -11,6 +11,7 @@ import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
 import { FACTS } from './facts'
 import { GOAL, SKILLS, bonuses, capacity, drawBlessings, pearlGain, startingState, type PrestigeState } from './prestige'
 import type { TableCard, Venue } from './casino'
+import { tr } from '../i18n'
 
 const SAVE_KEY = 'loutre-save-v2'
 const BROKEN_KEY = 'loutre-save-illisible'
@@ -523,7 +524,7 @@ export const useGame = create<GameState>((set, get) => ({
     const f = FACTS.find(x => x.id === id)
     if (!f) return
     if (!get().facts.includes(id)) set(s => ({ facts: [...s.facts, id] }))
-    const show = () => { get().notify(`Le saviez-vous ? ${f.text}`, 9000); sound.chapter(); checkAchievements() }
+    const show = () => { get().notify(tr('Le saviez-vous ? {0}', f.text), 9000); sound.chapter(); checkAchievements() }
     if (delayMs) setTimeout(show, delayMs)
     else show()
   },
@@ -553,10 +554,10 @@ export const useGame = create<GameState>((set, get) => ({
       const st = get().stats
       set(x => ({ galets: x.galets + reward, totalGalets: x.totalGalets + reward, stats: { ...st, allGalets: st.allGalets + reward, quizRight: st.quizRight + 1 } }))
       sound.success()
-      get().notify(`Bonne réponse ! +${fmt(reward)} galets. ${f.text}`, 9000)
+      get().notify(tr('Bonne réponse ! +{0} galets. {1}', fmt(reward), f.text), 9000)
     } else {
       sound.nope()
-      get().notify(`Raté : c’était ${q.truth ? 'vrai' : 'faux'}. ${f.text}`, 9000)
+      get().notify(tr('Raté : c’était {0}. {1}', q.truth ? tr('vrai') : tr('faux'), f.text), 9000)
     }
     checkAchievements()
     save(get())
@@ -593,7 +594,7 @@ function checkStory() {
   const c = STORY[i]
   useGame.setState({ chapters: [...s.chapters, c.id] })
   sound.chapter()
-  s.notify(`Histoire · ${c.title}. ${c.text}`, 7500)
+  s.notify(tr('Histoire · {0}. {1}', c.title, c.text), 7500)
 }
 
 function checkSuccesses() {
@@ -603,7 +604,7 @@ function checkSuccesses() {
   useGame.setState({ unlocked: [...s.unlocked, ...fresh.map(a => a.id)] })
   const a = fresh[fresh.length - 1]
   sound.success()
-  s.notify(a.toast ?? `Succès : ${a.name}.`)
+  s.notify(a.toast ?? tr('Succès : {0}.', a.name))
 }
 
 // ——— boucles globales : revenu passif (100 ms), succès, sauvegarde (2 s), phrases absurdes

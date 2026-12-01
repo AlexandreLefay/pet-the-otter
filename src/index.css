@@ -406,6 +406,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .story__part--locked { opacity: 0.5; gap: 6px; }
 
 /* ——— Options, en bas à gauche : sauvegarde, son, recommencer */
+.extras__row { display: flex; flex-wrap: wrap; gap: 8px; }
 .extras { position: absolute; left: 40px; bottom: 32px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
 /* le volume : un trait d'encre, rempli jusqu'au curseur, et un galet carré pour le tenir */
 .sound { display: flex; align-items: center; gap: 12px; }
@@ -457,6 +458,8 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .welcome__go { flex: none; padding: 12px; font-size: 15px; }
 .welcome__go:disabled { color: var(--disabled); border-color: var(--pencil); box-shadow: none; cursor: default; }
 .welcome__later { align-self: center; padding: 6px 10px; font-size: 12px; color: var(--graphite); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; }
+.welcome .lang { align-self: flex-end; margin: -10px -12px -8px 0; }
+.lang { display: inline-flex; align-items: center; gap: 6px; }
 .welcome__resume { align-self: center; }
 /* garder une copie de sa partie */
 .backup__code { font-size: 12px; line-height: 1.4; }

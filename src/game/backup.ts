@@ -1,5 +1,6 @@
 import { exportSave, useGame } from './store'
 import { inTrial } from './trial'
+import { tr } from '../i18n'
 
 // ——— Le rappel de sauvegarde : la partie ne vit que dans ce navigateur. De temps en temps, on propose
 // d'en garder une copie (un code), utilisable dans un autre navigateur ou sur un autre appareil.
@@ -43,7 +44,7 @@ export async function copyCode(code: string) {
 /** Range le code dans un petit fichier texte. */
 export function downloadCode(code: string) {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([`Pet the otter — ma sauvegarde\nhttps://pettheotter.com · menu « sauvegarde » · « charger un code »\n\n${code}\n`], { type: 'text/plain' }))
+  a.href = URL.createObjectURL(new Blob([tr('Pet the otter — ma sauvegarde\nhttps://pettheotter.com · menu « sauvegarde » · « charger un code »\n\n{0}\n', code)], { type: 'text/plain' }))
   a.download = 'pet-the-otter-sauvegarde.txt'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)

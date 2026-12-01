@@ -1,3 +1,5 @@
+import { tr } from '../i18n'
+
 // La grande marée : le prestige du jeu.
 // On recommence de zéro en échange de perles. À chaque marée, on choisit une bénédiction
 // parmi trois (elles se cumulent) ; les perles se dépensent dans l'arbre des perles.
@@ -22,16 +24,16 @@ export interface Blessing {
 }
 
 export const BLESSINGS: Blessing[] = [
-  { id: 'doigts', name: 'Doigts de fée', desc: 'caresses ×1,5' },
-  { id: 'sieste', name: 'Longue sieste', desc: 'revenu passif ×1,5' },
-  { id: 'soldes', name: 'Marée basse', desc: 'améliorations 10 % moins chères' },
-  { id: 'humeur', name: 'Bon caractère', desc: 'l’humeur retombe deux fois moins vite' },
-  { id: 'joie', name: 'Pleine joie', desc: 'bonus d’humeur ×2,5 au lieu de ×2' },
-  { id: 'tresor', name: 'Trésor enfoui', desc: 'chaque marée commence avec 1 000 galets' },
-  { id: 'echo', name: 'Écho', desc: 'chaque caresse rapporte aussi 2 % du revenu par seconde' },
-  { id: 'nacre', name: 'Nacre', desc: '+1 perle à chaque marée' },
-  { id: 'digue', name: 'La digue', desc: 'la flaque contient 50 % de galets en plus' },
-  { id: 'retour', name: 'Le bébé revient', desc: 'chaque marée commence avec le bébé', unique: true },
+  { id: 'doigts', name: tr('Doigts de fée'), desc: tr('caresses ×1,5') },
+  { id: 'sieste', name: tr('Longue sieste'), desc: tr('revenu passif ×1,5') },
+  { id: 'soldes', name: tr('Marée basse'), desc: tr('améliorations 10 % moins chères') },
+  { id: 'humeur', name: tr('Bon caractère'), desc: tr('l’humeur retombe deux fois moins vite') },
+  { id: 'joie', name: tr('Pleine joie'), desc: tr('bonus d’humeur ×2,5 au lieu de ×2') },
+  { id: 'tresor', name: tr('Trésor enfoui'), desc: tr('chaque marée commence avec 1 000 galets') },
+  { id: 'echo', name: tr('Écho'), desc: tr('chaque caresse rapporte aussi 2 % du revenu par seconde') },
+  { id: 'nacre', name: tr('Nacre'), desc: tr('+1 perle à chaque marée') },
+  { id: 'digue', name: tr('La digue'), desc: tr('la flaque contient 50 % de galets en plus') },
+  { id: 'retour', name: tr('Le bébé revient'), desc: tr('chaque marée commence avec le bébé'), unique: true },
 ]
 
 export type Branch = 'caresses' | 'sieste' | 'famille' | 'maree'
@@ -46,36 +48,36 @@ export interface Skill {
 }
 
 export const SKILL_BRANCHES: { id: Branch; name: string }[] = [
-  { id: 'caresses', name: 'Caresses' },
-  { id: 'sieste', name: 'Sieste' },
-  { id: 'famille', name: 'Famille' },
-  { id: 'maree', name: 'Marée' },
+  { id: 'caresses', name: tr('Caresses') },
+  { id: 'sieste', name: tr('Sieste') },
+  { id: 'famille', name: tr('Famille') },
+  { id: 'maree', name: tr('Marée') },
 ]
 
 export const SKILLS: Skill[] = [
-  { id: 'paume', branch: 'caresses', name: 'Paume tendre', desc: 'caresses +25 %', cost: 1 },
-  { id: 'rythme', branch: 'caresses', name: 'Le rythme', desc: 'caresses +50 %', cost: 3, requires: 'paume' },
-  { id: 'or', branch: 'caresses', name: 'Main d’or', desc: 'caresses ×2', cost: 8, requires: 'rythme' },
-  { id: 'tempete', branch: 'caresses', name: 'Tempête de câlins', desc: 'caresses ×3', cost: 20, requires: 'or' },
-  { id: 'eclat', branch: 'caresses', name: 'L’éclat', desc: '1 caresse sur 10 rapporte ×10', cost: 40, requires: 'tempete' },
+  { id: 'paume', branch: 'caresses', name: tr('Paume tendre'), desc: tr('caresses +25 %'), cost: 1 },
+  { id: 'rythme', branch: 'caresses', name: tr('Le rythme'), desc: tr('caresses +50 %'), cost: 3, requires: 'paume' },
+  { id: 'or', branch: 'caresses', name: tr('Main d’or'), desc: tr('caresses ×2'), cost: 8, requires: 'rythme' },
+  { id: 'tempete', branch: 'caresses', name: tr('Tempête de câlins'), desc: tr('caresses ×3'), cost: 20, requires: 'or' },
+  { id: 'eclat', branch: 'caresses', name: tr('L’éclat'), desc: tr('1 caresse sur 10 rapporte ×10'), cost: 40, requires: 'tempete' },
 
-  { id: 'reverie', branch: 'sieste', name: 'Rêverie', desc: 'revenu passif +25 %', cost: 1 },
-  { id: 'ronron', branch: 'sieste', name: 'Ronron', desc: 'revenu passif +50 %', cost: 3, requires: 'reverie' },
-  { id: 'sommeil', branch: 'sieste', name: 'Grand sommeil', desc: 'revenu passif ×2', cost: 8, requires: 'ronron' },
-  { id: 'hiberner', branch: 'sieste', name: 'Hiberner', desc: 'revenu passif ×3', cost: 20, requires: 'sommeil' },
-  { id: 'reves', branch: 'sieste', name: 'Beaux rêves', desc: 'passif +3 % par succès obtenu', cost: 40, requires: 'hiberner' },
+  { id: 'reverie', branch: 'sieste', name: tr('Rêverie'), desc: tr('revenu passif +25 %'), cost: 1 },
+  { id: 'ronron', branch: 'sieste', name: tr('Ronron'), desc: tr('revenu passif +50 %'), cost: 3, requires: 'reverie' },
+  { id: 'sommeil', branch: 'sieste', name: tr('Grand sommeil'), desc: tr('revenu passif ×2'), cost: 8, requires: 'ronron' },
+  { id: 'hiberner', branch: 'sieste', name: tr('Hiberner'), desc: tr('revenu passif ×3'), cost: 20, requires: 'sommeil' },
+  { id: 'reves', branch: 'sieste', name: tr('Beaux rêves'), desc: tr('passif +3 % par succès obtenu'), cost: 40, requires: 'hiberner' },
 
-  { id: 'troc', branch: 'famille', name: 'Le troc', desc: 'améliorations 5 % moins chères', cost: 2 },
-  { id: 'heritage', branch: 'famille', name: 'Héritage', desc: 'chaque marée commence avec un rocher et deux plumes', cost: 4, requires: 'troc' },
-  { id: 'clan', branch: 'famille', name: 'Le clan', desc: '+10 % de production par autre loutre', cost: 10, requires: 'heritage' },
-  { id: 'dynastie', branch: 'famille', name: 'Dynastie', desc: 'chaque marée commence avec le bébé, le cousin et deux amies', cost: 20, requires: 'clan' },
-  { id: 'banquet', branch: 'famille', name: 'Le banquet', desc: 'améliorations 20 % moins chères', cost: 40, requires: 'dynastie' },
+  { id: 'troc', branch: 'famille', name: tr('Le troc'), desc: tr('améliorations 5 % moins chères'), cost: 2 },
+  { id: 'heritage', branch: 'famille', name: tr('Héritage'), desc: tr('chaque marée commence avec un rocher et deux plumes'), cost: 4, requires: 'troc' },
+  { id: 'clan', branch: 'famille', name: tr('Le clan'), desc: tr('+10 % de production par autre loutre'), cost: 10, requires: 'heritage' },
+  { id: 'dynastie', branch: 'famille', name: tr('Dynastie'), desc: tr('chaque marée commence avec le bébé, le cousin et deux amies'), cost: 20, requires: 'clan' },
+  { id: 'banquet', branch: 'famille', name: tr('Le banquet'), desc: tr('améliorations 20 % moins chères'), cost: 40, requires: 'dynastie' },
 
-  { id: 'bassin', branch: 'maree', name: 'Bassin creusé', desc: 'flaque ×2', cost: 2 },
-  { id: 'courant', branch: 'maree', name: 'Le courant', desc: '+25 % de perles à chaque marée', cost: 5, requires: 'bassin' },
-  { id: 'hautes', branch: 'maree', name: 'Hautes eaux', desc: 'chaque perle gardée donne +2 % au lieu de +1 %', cost: 12, requires: 'courant' },
-  { id: 'ocean', branch: 'maree', name: 'L’océan', desc: 'flaque ×5', cost: 30, requires: 'hautes' },
-  { id: 'lune', branch: 'maree', name: 'La lune', desc: 'perles ×2 à chaque marée', cost: 60, requires: 'ocean' },
+  { id: 'bassin', branch: 'maree', name: tr('Bassin creusé'), desc: tr('flaque ×2'), cost: 2 },
+  { id: 'courant', branch: 'maree', name: tr('Le courant'), desc: tr('+25 % de perles à chaque marée'), cost: 5, requires: 'bassin' },
+  { id: 'hautes', branch: 'maree', name: tr('Hautes eaux'), desc: tr('chaque perle gardée donne +2 % au lieu de +1 %'), cost: 12, requires: 'courant' },
+  { id: 'ocean', branch: 'maree', name: tr('L’océan'), desc: tr('flaque ×5'), cost: 30, requires: 'hautes' },
+  { id: 'lune', branch: 'maree', name: tr('La lune'), desc: tr('perles ×2 à chaque marée'), cost: 60, requires: 'ocean' },
 ]
 
 export interface PrestigeState {

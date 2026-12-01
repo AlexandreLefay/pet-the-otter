@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../game/store'
 import { FACTS } from '../game/facts'
+import { tr } from '../i18n'
 
 /** durée d'un quiz (cf. askQuiz dans le store) */
 const QUIZ_MS = 25000
@@ -27,15 +28,15 @@ export function Quiz() {
   const left = Math.min(QUIZ_MS, Math.max(0, quiz.until - now))
 
   return (
-    <div className="quiz" role="dialog" aria-label="Quiz sur les loutres">
+    <div className="quiz" role="dialog" aria-label={tr('Quiz sur les loutres')}>
       <div className="quiz__head">
-        <span>Vrai ou faux ?</span>
-        <button className="btn-s" onClick={() => answer(null)}>passer</button>
+        <span>{tr('Vrai ou faux ?')}</span>
+        <button className="btn-s" onClick={() => answer(null)}>{tr('passer')}</button>
       </div>
       <div className="quiz__claim">{quiz.truth ? f.yes : f.no}</div>
       <div className="quiz__row">
-        <button className="quiz__btn" onClick={() => answer(true)}>vrai</button>
-        <button className="quiz__btn" onClick={() => answer(false)}>faux</button>
+        <button className="quiz__btn" onClick={() => answer(true)}>{tr('vrai')}</button>
+        <button className="quiz__btn" onClick={() => answer(false)}>{tr('faux')}</button>
       </div>
       <div className="quiz__time"><div style={{ width: `${(left / QUIZ_MS) * 100}%` }} /></div>
     </div>

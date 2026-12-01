@@ -4,6 +4,7 @@ import { pay, take } from '../game/wallet'
 import { useBets } from './useBets'
 import { fmt } from '../game/format'
 import { sound } from '../game/sound'
+import { tr } from '../i18n'
 
 // ——— Blackjack, contre le croupier loutre.
 // Un sabot de 4 jeux, remélangé quand il s'épuise. Le croupier tire jusqu'à 17 et s'arrête
@@ -65,12 +66,12 @@ export function Blackjack() {
   const finish = (p: Card[], d: Card[], wager: number) => {
     const pv = value(p), dv = value(d)
     let text: string, win = 0
-    if (pv > 21) { text = `Tu dépasses 21. Le croupier ramasse ${fmt(wager)} galets.` }
-    else if (isBlackjack(p) && !isBlackjack(d)) { win = wager * 2.5; text = `Blackjack ! Tu gagnes ${fmt(wager * 1.5)} galets.` }
-    else if (dv > 21) { win = wager * 2; text = `Le croupier dépasse 21. Tu gagnes ${fmt(wager)} galets.` }
-    else if (pv > dv) { win = wager * 2; text = `${pv} contre ${dv} : tu gagnes ${fmt(wager)} galets.` }
-    else if (pv === dv) { win = wager; text = `Égalité à ${pv}. Ta mise t’est rendue.` }
-    else { text = `${dv} contre ${pv} : le croupier gagne.` }
+    if (pv > 21) { text = tr('Tu dépasses 21. Le croupier ramasse {0} galets.', fmt(wager)) }
+    else if (isBlackjack(p) && !isBlackjack(d)) { win = wager * 2.5; text = tr('Blackjack ! Tu gagnes {0} galets.', fmt(wager * 1.5)) }
+    else if (dv > 21) { win = wager * 2; text = tr('Le croupier dépasse 21. Tu gagnes {0} galets.', fmt(wager)) }
+    else if (pv > dv) { win = wager * 2; text = tr('{0} contre {1} : tu gagnes {2} galets.', pv, dv, fmt(wager)) }
+    else if (pv === dv) { win = wager; text = tr('Égalité à {0}. Ta mise t’est rendue.', pv) }
+    else { text = tr('{0} contre {1} : le croupier gagne.', dv, pv) }
     if (win) pay(win)
     if (win > wager) sound.success()
     else if (!win) sound.nope()
@@ -116,21 +117,21 @@ export function Blackjack() {
 
   const hideHole = phase === 'play'
   return (
-    <div className="bj" role="dialog" aria-label="Table de blackjack">
+    <div className="bj" role="dialog" aria-label={tr('Table de blackjack')}>
       <div className="bj__head">
-        <b>Blackjack</b>
-        <span className="bj__rules">le croupier s’arrête à 17 · blackjack payé 3 pour 2</span>
-        <button className="btn-s" onClick={leave}>retour au casino</button>
+        <b>{tr('Blackjack')}</b>
+        <span className="bj__rules">{tr('le croupier s’arrête à 17 · blackjack payé 3 pour 2')}</span>
+        <button className="btn-s" onClick={leave}>{tr('retour au casino')}</button>
       </div>
 
       <div className="bj__hand">
-        <div className="bj__who">croupier {dealer.length > 0 && <span>· {hideHole ? '?' : value(dealer)}</span>}</div>
+        <div className="bj__who">{tr('croupier')} {dealer.length > 0 && <span>· {hideHole ? '?' : value(dealer)}</span>}</div>
         <div className="bj__cards">
           {dealer.map((c, i) => <PlayingCard key={i} card={c} hidden={hideHole && i === 1} />)}
         </div>
       </div>
       <div className="bj__hand">
-        <div className="bj__who">toi {player.length > 0 && <span>· {value(player)}</span>}</div>
+        <div className="bj__who">{tr('toi')} {player.length > 0 && <span>· {value(player)}</span>}</div>
         <div className="bj__cards">
           {player.map((c, i) => <PlayingCard key={i} card={c} />)}
         </div>
@@ -140,17 +141,16 @@ export function Blackjack() {
 
       {phase === 'play' ? (
         <div className="bj__row">
-          <button className="quiz__btn" onClick={hit}>carte</button>
-          <button className="quiz__btn" onClick={stand}>rester</button>
-          {player.length === 2 && <button className="quiz__btn" onClick={double} disabled={galets < stake}>doubler</button>}
+          <button className="quiz__btn" onClick={hit}>{tr('carte')}</button>
+          <button className="quiz__btn" onClick={stand}>{tr('rester')}</button>
+          {player.length === 2 && <button className="quiz__btn" onClick={double} disabled={galets < stake}>{tr('doubler')}</button>}
         </div>
       ) : (
         <>
           {chips}
           <div className="bj__row">
             <button className="quiz__btn" onClick={deal} disabled={galets < amount}>
-              {phase === 'done' ? 'rejouer' : 'distribuer'} · {fmt(amount)} galets
-            </button>
+              {phase === 'done' ? tr('rejouer') : tr('distribuer')} · {fmt(amount)} {tr('galets')}</button>
           </div>
         </>
       )}
@@ -159,7 +159,7 @@ export function Blackjack() {
 }
 
 function PlayingCard({ card, hidden = false }: { card: Card; hidden?: boolean }) {
-  if (hidden) return <div className="pcard pcard--back" aria-label="carte cachée" />
+  if (hidden) return <div className="pcard pcard--back" aria-label={tr('carte cachée')} />
   const soft = card.suit === '♥' || card.suit === '♦'
   return (
     <div className={'pcard' + (soft ? ' pcard--soft' : '')} aria-label={`${card.rank} ${card.suit}`}>

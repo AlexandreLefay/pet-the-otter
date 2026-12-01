@@ -5,25 +5,26 @@ import { ACHIEVEMENTS, STORY, STORY_PARTS, UPGRADES, type Category } from '../ga
 import { duration, fmt } from '../game/format'
 import { SKILLS, TIDE_THRESHOLD } from '../game/prestige'
 import { FACTS } from '../game/facts'
+import { locale, tr } from '../i18n'
 
 export type TabId = 'boutique' | 'succes' | 'histoire' | 'carnet' | 'maree' | 'stats' | 'classement' | 'suggestions'
 
 const SECTIONS: { id: Category; name: string }[] = [
-  { id: 'caresses', name: 'Caresses' },
-  { id: 'accessoires', name: 'Accessoires' },
-  { id: 'decors', name: 'Décors' },
-  { id: 'famille', name: 'Famille' },
+  { id: 'caresses', name: tr('Caresses') },
+  { id: 'accessoires', name: tr('Accessoires') },
+  { id: 'decors', name: tr('Décors') },
+  { id: 'famille', name: tr('Famille') },
 ]
 
 const TABS: { id: TabId; name: string }[] = [
-  { id: 'boutique', name: 'Boutique' },
-  { id: 'succes', name: 'Succès' },
-  { id: 'histoire', name: 'Histoire' },
-  { id: 'carnet', name: 'Carnet' },
-  { id: 'maree', name: 'Marée' },
-  { id: 'stats', name: 'Stats' },
-  { id: 'classement', name: 'Classement' },
-  { id: 'suggestions', name: 'Suggestions' },
+  { id: 'boutique', name: tr('Boutique') },
+  { id: 'succes', name: tr('Succès') },
+  { id: 'histoire', name: tr('Histoire') },
+  { id: 'carnet', name: tr('Carnet') },
+  { id: 'maree', name: tr('Marée') },
+  { id: 'stats', name: tr('Stats') },
+  { id: 'classement', name: tr('Classement') },
+  { id: 'suggestions', name: tr('Suggestions') },
 ]
 
 export function Tabs({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
@@ -35,7 +36,7 @@ export function Tabs({ active, onChange }: { active: TabId; onChange: (t: TabId)
       {TABS.filter(t => t.id !== 'maree' || tideOpen).map(t => (
         <button key={t.id} className={'tab' + (t.id === active ? ' tab--active' : '')} onClick={() => onChange(t.id)}>
           <span className="tab__dot" />
-          <span>{t.id === 'succes' ? `Succès ${unlocked}/${ACHIEVEMENTS.length}` : t.name}</span>
+          <span>{t.id === 'succes' ? tr('Succès {0}/{1}', unlocked, ACHIEVEMENTS.length) : t.name}</span>
         </button>
       ))}
     </nav>
@@ -74,7 +75,7 @@ function ScrollCue({ panel }: { panel: React.RefObject<HTMLDivElement | null> })
       const bottom = el.scrollTop + el.clientHeight
       if (el.scrollHeight - bottom < 24) return setLabel('')
       const below = [...el.querySelectorAll<HTMLElement>('.shop__title')].filter(t => t.offsetTop > bottom - 70).map(t => t.textContent)
-      setLabel(below.join(' · ') || 'la suite')
+      setLabel(below.join(' · ') || tr('la suite'))
     }
     update()
     el.addEventListener('scroll', update, { passive: true })
@@ -96,8 +97,8 @@ function BuyAmountPicker() {
   const amount = useGame(s => s.buyAmount)
   const setAmount = useGame(s => s.setBuyAmount)
   return (
-    <div className="buyamt" role="radiogroup" aria-label="Quantité achetée par clic">
-      <span className="buyamt__label">acheter</span>
+    <div className="buyamt" role="radiogroup" aria-label={tr('Quantité achetée par clic')}>
+      <span className="buyamt__label">{tr('acheter')}</span>
       {BUY_AMOUNTS.map(n => (
         <button key={n} role="radio" aria-checked={amount === n} className={'buyamt__btn' + (amount === n ? ' buyamt__btn--on' : '')} onClick={() => setAmount(n)}>
           {n === 'max' ? 'max' : `×${n}`}
@@ -139,8 +140,8 @@ function ShopItems({ category }: { category: Category }) {
             <div className="card__desc">{seen && !early ? u.desc : '…'}</div>
             <div className="card__cost">
               {early
-                ? `après ${u.minMarees} grande${(u.minMarees ?? 0) > 1 ? 's' : ''} marée${(u.minMarees ?? 0) > 1 ? 's' : ''}`
-                : full ? 'adopté' : locked ? `il faut d’abord : ${needed}` : `${lot.n > 1 ? `×${lot.n} · ` : ''}${fmt(c)} galets`}
+                ? tr('après {0} grande{1} marée{2}', u.minMarees ?? 0, (u.minMarees ?? 0) > 1 ? 's' : '', (u.minMarees ?? 0) > 1 ? 's' : '')
+                : full ? tr('adopté') : locked ? tr('il faut d’abord : {0}', needed ?? '') : tr('{0}{1} galets', lot.n > 1 ? `×${lot.n} · ` : '', fmt(c))}
             </div>
           </button>
         )
@@ -178,15 +179,15 @@ export function Story() {
   return (
     <div className="panel story">
       <header className="story__head">
-        <span className="story__no">Chapitre 1</span>
-        <h3 className="story__title">La flaque</h3>
-        <div className="story__bar" role="progressbar" aria-valuenow={read} aria-valuemax={STORY.length} aria-label="pages lues"><i style={{ width: `${(read / STORY.length) * 100}%` }} /></div>
-        <div className="story__count">{read} / {STORY.length} pages</div>
+        <span className="story__no">{tr('Chapitre 1')}</span>
+        <h3 className="story__title">{tr('La flaque')}</h3>
+        <div className="story__bar" role="progressbar" aria-valuenow={read} aria-valuemax={STORY.length} aria-label={tr('pages lues')}><i style={{ width: `${(read / STORY.length) * 100}%` }} /></div>
+        <div className="story__count">{read} / {STORY.length} {tr('pages')}</div>
         <div className="replay">
-          <button className="btn-s" onClick={() => play('intro')}>▸ revoir l’arrivée</button>
-          {chapters.includes('goelands') && <button className="btn-s" onClick={() => play('boss')}>▸ revoir le Percepteur</button>}
-          {finished && <button className="btn-s" onClick={() => play('revolution')}>▸ revoir la révolution</button>}
-          {finished && <button className="btn-s" onClick={() => play('outro')}>▸ revoir la fin</button>}
+          <button className="btn-s" onClick={() => play('intro')}>{tr('▸ revoir l’arrivée')}</button>
+          {chapters.includes('goelands') && <button className="btn-s" onClick={() => play('boss')}>{tr('▸ revoir le Percepteur')}</button>}
+          {finished && <button className="btn-s" onClick={() => play('revolution')}>{tr('▸ revoir la révolution')}</button>}
+          {finished && <button className="btn-s" onClick={() => play('outro')}>{tr('▸ revoir la fin')}</button>}
         </div>
       </header>
       {STORY_PARTS.map(part => {
@@ -201,20 +202,20 @@ export function Story() {
                 <p>{c.text}</p>
               </article>
             ))}
-            {left > 0 && <p className="story__left">{known.length ? `encore ${left} page${left > 1 ? 's' : ''} à découvrir` : 'pas encore écrit'}</p>}
+            {left > 0 && <p className="story__left">{known.length ? tr('encore {0} page{1} à découvrir', left, left > 1 ? 's' : '') : tr('pas encore écrit')}</p>}
           </section>
         )
       })}
       <header className="story__head story__head--next">
-        <span className="story__no">Chapitre 2</span>
-        <h3 className="story__title">{finished ? 'Le ciel' : '? ? ?'}</h3>
-        <div className="story__count">à venir</div>
+        <span className="story__no">{tr('Chapitre 2')}</span>
+        <h3 className="story__title">{finished ? tr('Le ciel') : '? ? ?'}</h3>
+        <div className="story__count">{tr('à venir')}</div>
       </header>
     </div>
   )
 }
 
-const day = (ms: number) => (ms ? new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
+const day = (ms: number) => (ms ? new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
 
 /** Onglet « Stats » : les chiffres de toute la partie. */
 export function Stats() {
@@ -224,29 +225,29 @@ export function Stats() {
   const otters = 1 + (s.owned.bebe || 0) + (s.owned.jumeau || 0) + (s.owned.amie || 0) + (s.owned.cousin || 0) + (s.owned.grandmere || 0) + (s.owned.sucree || 0) + (s.owned.sainte || 0) + 3 * (s.owned.voisins || 0)
   const items = Object.values(s.owned).reduce((a, b) => a + b, 0)
   const rows: [string, string][] = [
-    ['caresses', fmt(s.caresses)],
-    ['galets gagnés au total', fmt(st.allGalets)],
-    ['galets gagnés depuis la dernière marée', fmt(s.totalGalets)],
-    ['record de galets / s', fmt(st.bestRate)],
-    ['achats effectués', fmt(st.buys)],
-    ['objets en ce moment', fmt(items)],
-    ['loutres dans la mare', fmt(otters)],
-    ['grandes marées', fmt(s.marees)],
-    ['perles gagnées', fmt(st.pearlsEarned)],
-    ['bénédictions', fmt(s.blessings.length)],
-    ['compétences', `${s.skills.length} / ${SKILLS.length}`],
-    ['coups d’éclat (×10)', fmt(st.crits)],
-    ['succès', `${s.unlocked.length} / ${ACHIEVEMENTS.length}`],
-    ['faits dans le carnet', `${s.facts.length} / ${FACTS.length}`],
-    ['quiz réussis', `${st.quizRight} / ${st.quizzes}`],
-    ['pages d’histoire', `${s.chapters.length} / ${STORY.length}`],
-    ['première caresse', day(st.startedAt)],
-    ['le milliard', st.finishedAt ? day(st.finishedAt) : 'pas encore'],
+    [tr('caresses'), fmt(s.caresses)],
+    [tr('galets gagnés au total'), fmt(st.allGalets)],
+    [tr('galets gagnés depuis la dernière marée'), fmt(s.totalGalets)],
+    [tr('record de galets / s'), fmt(st.bestRate)],
+    [tr('achats effectués'), fmt(st.buys)],
+    [tr('objets en ce moment'), fmt(items)],
+    [tr('loutres dans la mare'), fmt(otters)],
+    [tr('grandes marées'), fmt(s.marees)],
+    [tr('perles gagnées'), fmt(st.pearlsEarned)],
+    [tr('bénédictions'), fmt(s.blessings.length)],
+    [tr('compétences'), `${s.skills.length} / ${SKILLS.length}`],
+    [tr('coups d’éclat (×10)'), fmt(st.crits)],
+    [tr('succès'), `${s.unlocked.length} / ${ACHIEVEMENTS.length}`],
+    [tr('faits dans le carnet'), `${s.facts.length} / ${FACTS.length}`],
+    [tr('quiz réussis'), `${st.quizRight} / ${st.quizzes}`],
+    [tr('pages d’histoire'), `${s.chapters.length} / ${STORY.length}`],
+    [tr('première caresse'), day(st.startedAt)],
+    [tr('le milliard'), st.finishedAt ? day(st.finishedAt) : tr('pas encore')],
   ]
   return (
     <div className="panel">
-      <h3 className="shop__title">Statistiques</h3>
-      <div className="stats__time" title="tout le temps passé avec le jeu ouvert, marées comprises"><span>temps de jeu</span><b>{duration(st.playSec)}</b></div>
+      <h3 className="shop__title">{tr('Statistiques')}</h3>
+      <div className="stats__time" title={tr('tout le temps passé avec le jeu ouvert, marées comprises')}><span>{tr('temps de jeu')}</span><b>{duration(st.playSec)}</b></div>
       <dl className="stats">
         {rows.map(([k, v]) => (
           <div key={k} className="stats__row">
@@ -264,15 +265,13 @@ export function Notebook() {
   const facts = useGame(s => s.facts)
   return (
     <div className="panel">
-      <h3 className="shop__title">Le carnet · {facts.length} / {FACTS.length}</h3>
-      <p className="chapter__text">
-        De vrais faits sur les loutres. On les découvre en achetant, au fil du jeu, et en répondant aux quiz.
-      </p>
+      <h3 className="shop__title">{tr('Le carnet ·')} {facts.length} / {FACTS.length}</h3>
+      <p className="chapter__text">{tr('De vrais faits sur les loutres. On les découvre en achetant, au fil du jeu, et en répondant aux quiz.')}</p>
       {FACTS.map((f, i) => {
         const ok = facts.includes(f.id)
         return (
           <div key={f.id} className={'chapter' + (ok ? '' : ' chapter--locked')}>
-            <div className="chapter__title">n° {i + 1}</div>
+            <div className="chapter__title">{tr('n° {0}', i + 1)}</div>
             <div className="chapter__text">{ok ? f.text : '…'}</div>
           </div>
         )

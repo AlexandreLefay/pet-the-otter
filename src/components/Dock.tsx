@@ -5,6 +5,7 @@ import { fmt } from '../game/format'
 import { TIDE_THRESHOLD } from '../game/prestige'
 import { blocked, bonuses, cost, count, isSeen, maxed, tooEarly, useGame } from '../game/store'
 import type { TabId } from './Panels'
+import { tr } from '../i18n'
 
 // ——— La navigation sur téléphone. La scène prend tout l'écran ; en bas, sous le pouce, une barre
 // de boutons ouvre un tiroir. Tiroir fermé, les prochains achats s'offrent d'un toucher.
@@ -22,10 +23,10 @@ const ICONS: Record<string, string> = {
   plus: 'M5 12 h0.01 M12 12 h0.01 M19 12 h0.01',
 }
 const MAIN: { id: DockTab; name: string }[] = [
-  { id: 'boutique', name: 'Boutique' }, { id: 'maree', name: 'Marée' }, { id: 'histoire', name: 'Histoire' }, { id: 'succes', name: 'Succès' }, { id: 'plus', name: 'Plus' },
+  { id: 'boutique', name: tr('Boutique') }, { id: 'maree', name: tr('Marée') }, { id: 'histoire', name: tr('Histoire') }, { id: 'succes', name: tr('Succès') }, { id: 'plus', name: tr('Plus') },
 ]
-const MORE: { id: TabId; name: string }[] = [{ id: 'carnet', name: 'Carnet' }, { id: 'stats', name: 'Stats' }, { id: 'classement', name: 'Classement' }, { id: 'suggestions', name: 'Suggestions' }]
-const TITLES: Record<DockTab, string> = { boutique: 'Boutique', maree: 'Marée', histoire: 'Histoire', succes: 'Succès', carnet: 'Carnet', stats: 'Stats', classement: 'Classement', suggestions: 'Suggestions', plus: 'Plus' }
+const MORE: { id: TabId; name: string }[] = [{ id: 'carnet', name: tr('Carnet') }, { id: 'stats', name: tr('Stats') }, { id: 'classement', name: tr('Classement') }, { id: 'suggestions', name: tr('Suggestions') }]
+const TITLES: Record<DockTab, string> = { boutique: tr('Boutique'), maree: tr('Marée'), histoire: tr('Histoire'), succes: tr('Succès'), carnet: tr('Carnet'), stats: tr('Stats'), classement: tr('Classement'), suggestions: tr('Suggestions'), plus: tr('Plus') }
 /** durée de la glissade du tiroir (index.css) */
 const SLIDE_MS = 280
 
@@ -72,13 +73,13 @@ export function Dock({ tab, onTab, panel, extras }: { tab: DockTab; onTab: (t: D
   const more = MORE.some(m => m.id === tab)
   return (
     <>
-      {open && <button className="sheet-veil" aria-label="fermer" onClick={() => setOpen(false)} />}
+      {open && <button className="sheet-veil" aria-label={tr('fermer')} onClick={() => setOpen(false)} />}
       <div ref={sheet} className={'sheet' + (open ? ' sheet--open' : '')} role="dialog" aria-label={TITLES[tab]} aria-hidden={!open}>
         <div className="sheet__head" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <i className="sheet__grip" />
-          {more && <button className="btn-s" onPointerDown={e => e.stopPropagation()} onClick={() => onTab('plus')}>‹ retour</button>}
+          {more && <button className="btn-s" onPointerDown={e => e.stopPropagation()} onClick={() => onTab('plus')}>{tr('‹ retour')}</button>}
           <b>{TITLES[tab]}</b>
-          <button className="btn-s" onPointerDown={e => e.stopPropagation()} onClick={() => setOpen(false)}>fermer</button>
+          <button className="btn-s" onPointerDown={e => e.stopPropagation()} onClick={() => setOpen(false)}>{tr('fermer')}</button>
         </div>
         {shown && (tab === 'plus' ? (
           <div className="panel sheet__more">
@@ -109,7 +110,7 @@ const suggestions = (s: ReturnType<typeof useGame.getState>) => {
 function QuickBuy() {
   const ids = useGame(useShallow(suggestions))
   if (!ids.length) return null
-  return <div className="quick" aria-label="Achats rapides">{ids.map(id => <QuickItem key={id} id={id} />)}</div>
+  return <div className="quick" aria-label={tr('Achats rapides')}>{ids.map(id => <QuickItem key={id} id={id} />)}</div>
 }
 function QuickItem({ id }: { id: string }) {
   const u = UPGRADES.find(x => x.id === id)!
@@ -122,7 +123,7 @@ function QuickItem({ id }: { id: string }) {
     <button className="quick__item" disabled={!can} onClick={() => useGame.getState().buy(id, 1)} style={{ '--p': part } as React.CSSProperties}>
       <b>{u.name}{n > 0 && <i>{n}</i>}</b>
       <span>{gain}</span>
-      <em>{fmt(price)} galets</em>
+      <em>{fmt(price)} {tr('galets')}</em>
     </button>
   )
 }

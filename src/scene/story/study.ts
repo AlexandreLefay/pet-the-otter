@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { bake } from '../bake'
 import { seeded, type Kit } from '../kit'
 import { painted } from '../textures'
+import { tr } from '../../i18n'
 
 // ——— Le bureau où elle cherche : un mur de planches, une fenêtre, un grand panneau d'enquête avec ses
 // fils, des étagères qui débordent, des plans roulés, des outils, des boulettes partout, et les
@@ -53,15 +54,15 @@ const caseBoard = () => painted(1024, 600, x => {
     pins.push([a, b - h / 2 + 12])
   }
   const words = (n: number, w: number) => { for (let i = 0; i < n; i++) { x.beginPath(); x.moveTo(-w, -18 + i * 17); x.lineTo(w - ((i * 37) % 40), -18 + i * 17); x.stroke() } }
-  note(160, 150, 170, 190, -0.07, () => { head(x, 0, -12, 48); x.lineWidth = 4; words(0, 0); x.font = '700 24px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText('ELLE', 0, 76) })
+  note(160, 150, 170, 190, -0.07, () => { head(x, 0, -12, 48); x.lineWidth = 4; words(0, 0); x.font = '700 24px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText(tr('ELLE'), 0, 76) })
   note(170, 420, 190, 150, 0.06, () => { x.beginPath(); for (let i = 0; i < 46; i++) { const t = i / 45; x.lineTo(Math.sin(t * 26) * (12 + t * 46), 52 - t * 100) } x.stroke() })
   note(420, 120, 150, 110, 0.05, () => words(3, 58))
-  note(405, 320, 200, 150, -0.05, () => { x.beginPath(); x.moveTo(-70, 45); x.lineTo(60, -40); x.moveTo(-70, 45); x.lineTo(60, 45); x.lineTo(60, -40); x.stroke(); x.beginPath(); x.arc(-70, 45, 40, -0.58, 0); x.stroke(); x.font = '700 22px "Space Mono", monospace'; x.fillText('très haut', -20, -38) })
+  note(405, 320, 200, 150, -0.05, () => { x.beginPath(); x.moveTo(-70, 45); x.lineTo(60, -40); x.moveTo(-70, 45); x.lineTo(60, 45); x.lineTo(60, -40); x.stroke(); x.beginPath(); x.arc(-70, 45, 40, -0.58, 0); x.stroke(); x.font = '700 22px "Space Mono", monospace'; x.fillText(tr('très haut'), -20, -38) })
   note(420, 505, 150, 110, 0.08, () => { x.font = '700 30px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText('1 + 1', 0, -4); x.fillText('= ???', 0, 32) })
-  note(640, 470, 160, 130, -0.08, () => { x.beginPath(); x.moveTo(-50, 34); x.quadraticCurveTo(0, -70, 50, 34); x.stroke(); head(x, -50, 34, 16); x.font = '700 24px "Space Mono", monospace'; x.fillText('non', -6, 44) })
+  note(640, 470, 160, 130, -0.08, () => { x.beginPath(); x.moveTo(-50, 34); x.quadraticCurveTo(0, -70, 50, 34); x.stroke(); head(x, -50, 34, 16); x.font = '700 24px "Space Mono", monospace'; x.fillText(tr('non'), -6, 44) })
   note(655, 150, 170, 120, 0.04, () => words(4, 64))
   note(880, 455, 170, 140, 0.07, () => { x.font = '700 72px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText('?', 0, 26) })
-  note(870, 160, 210, 210, -0.03, () => { star(x, 0, -12, 74); x.font = '700 24px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText('LÀ-HAUT', 0, 88) })
+  note(870, 160, 210, 210, -0.03, () => { star(x, 0, -12, 74); x.font = '700 24px "Space Mono", monospace'; x.textAlign = 'center'; x.fillText(tr('LÀ-HAUT'), 0, 88) })
   // les fils
   x.strokeStyle = INK
   x.lineWidth = 3.5
@@ -102,7 +103,7 @@ const deskSheet = () => painted(512, 380, x => {
   x.setLineDash([12, 13]); x.beginPath(); x.moveTo(150, 260); x.quadraticCurveTo(270, 220, 390, 96); x.stroke(); x.setLineDash([])
   x.fillStyle = INK
   x.font = '700 34px "Space Mono", monospace'
-  x.fillText('comment ?', 36, 70)
+  x.fillText(tr('comment ?'), 36, 70)
   x.lineWidth = 4
   for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(40, 110 + i * 24); x.lineTo(190 - i * 22, 110 + i * 24); x.stroke() }
   x.lineWidth = 6

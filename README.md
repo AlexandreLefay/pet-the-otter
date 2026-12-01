@@ -17,7 +17,9 @@ Un jeu incrémental absurde, dessiné à l'encre sur papier. On caresse une lout
 chaque caresse rapporte des galets ; les galets achètent un rocher (il ne fait rien, mais il le fait bien),
 une famille, un casino, un biplan, et de quoi comprendre ce que cette loutre prépare en cachette.
 
-Gratuit, sans compte, sans publicité, dans le navigateur, sur ordinateur et sur téléphone.
+Gratuit, sans compte, sans publicité, dans le navigateur, sur ordinateur et sur téléphone, en français et en anglais.
+
+*An absurd, ink-drawn incremental game: pet an otter, earn pebbles, buy a rock that does nothing but does it well. Playable in English.*
 
 ## Ce qu'on y fait
 

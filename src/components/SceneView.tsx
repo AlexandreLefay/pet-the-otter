@@ -5,6 +5,7 @@ import { justLeftBattle, useGame } from '../game/store'
 import { hideBoot } from '../boot'
 import { LogoMark } from './Boil'
 import { gameBus } from './casinoBus'
+import { tr } from '../i18n'
 
 /** Hauteur de la barre du bas (mobile). */
 const dockHeight = () => document.querySelector<HTMLElement>('.dock')?.offsetHeight ?? 0
@@ -93,12 +94,12 @@ export function SceneView() {
       <div ref={ref} className="scene" />
       <div ref={probe} className="probe" aria-hidden />
       {flat && <div className="flat">
-        <button className="flat__otter" aria-label="caresser la loutre" onClick={e => useGame.getState().pet(e.clientX, e.clientY)}><LogoMark size={220} /></button>
-        <div className="flat__note">La 3D n’est pas disponible dans ce navigateur (accélération matérielle coupée ?). La loutre se caresse quand même.</div>
+        <button className="flat__otter" aria-label={tr('caresser la loutre')} onClick={e => useGame.getState().pet(e.clientX, e.clientY)}><LogoMark size={220} /></button>
+        <div className="flat__note">{tr('La 3D n’est pas disponible dans ce navigateur (accélération matérielle coupée ?). La loutre se caresse quand même.')}</div>
       </div>}
-      <div className="rotate" aria-label="Tourner le plateau">
-        <button className="rotate__btn" onClick={() => scene.current?.rotate(-1)} title="tourner à gauche (Q)">⟲</button>
-        <button className="rotate__btn" onClick={() => scene.current?.rotate(1)} title="tourner à droite (E)">⟳</button>
+      <div className="rotate" aria-label={tr('Tourner le plateau')}>
+        <button className="rotate__btn" onClick={() => scene.current?.rotate(-1)} title={tr('tourner à gauche (Q)')}>⟲</button>
+        <button className="rotate__btn" onClick={() => scene.current?.rotate(1)} title={tr('tourner à droite (E)')}>⟳</button>
       </div>
     </>
   )

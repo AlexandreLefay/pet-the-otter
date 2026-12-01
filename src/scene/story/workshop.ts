@@ -4,6 +4,7 @@ import type { Kit } from '../kit'
 import { MOM_LOOK, type Otters } from '../otter'
 import { painted } from '../textures'
 import { head, makeStudy, star } from './study'
+import { locale, tr } from '../../i18n'
 
 // ——— L'atelier : sa table, le tableau où les idées défilent, la maquette de fusée, le devis, et un seul
 // galet. Le bureau autour est dans study.ts.
@@ -49,19 +50,19 @@ const sheet = (x: Ctx, w: number, h: number) => {
 
 /** Le devis. */
 const BILL: [string, string][] = [
-  ['planches', '40'],
-  ['colle (beaucoup)', '120'],
-  ['gros bouton rouge', '9 000'],
-  ['casque, taille loutre', '800'],
-  ['place côté hublot', 'offerte'],
-  ['carburant', 'le reste'],
+  [tr('planches'), '40'],
+  [tr('colle (beaucoup)'), '120'],
+  [tr('gros bouton rouge'), (9000).toLocaleString(locale)],
+  [tr('casque, taille loutre'), '800'],
+  [tr('place côté hublot'), tr('offerte')],
+  [tr('carburant'), tr('le reste')],
 ]
 const billTexture = () => painted(512, 720, x => {
   sheet(x, 512, 720)
   x.strokeRect(5, 5, 502, 710)
   x.font = '700 58px "Space Mono", monospace'
   x.textAlign = 'center'
-  x.fillText('DEVIS', 256, 84)
+  x.fillText(tr('DEVIS'), 256, 84)
   x.lineWidth = 4
   x.beginPath(); x.moveTo(40, 112); x.lineTo(472, 112); x.stroke()
   x.font = '700 27px "Space Mono", monospace'
@@ -75,12 +76,12 @@ const billTexture = () => painted(512, 720, x => {
   x.beginPath(); x.moveTo(40, 528); x.lineTo(472, 528); x.stroke()
   x.textAlign = 'left'
   x.font = '700 32px "Space Mono", monospace'
-  x.fillText('TOTAL', 40, 584)
+  x.fillText(tr('TOTAL'), 40, 584)
   x.textAlign = 'center'
   x.font = '700 50px "Space Mono", monospace'
-  x.fillText('1 000 000 000', 256, 646)
+  x.fillText((1e9).toLocaleString(locale), 256, 646)
   x.font = '700 30px "Space Mono", monospace'
-  x.fillText('de galets', 256, 688)
+  x.fillText(tr('de galets'), 256, 688)
 }, true)
 
 export function makeWorkshop(kit: Kit, otters: Otters, scene: THREE.Object3D) {

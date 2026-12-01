@@ -27,7 +27,9 @@ import { Leaderboard } from './components/Leaderboard'
 import { MiniBoard, Welcome } from './components/Ranking'
 import { useLeaderboardSync } from './components/useLeaderboardSync'
 import { Suggestions } from './components/Suggestions'
+import { LangToggle } from './components/LangToggle'
 import { SaveMenu } from './components/SaveMenu'
+import { tr } from './i18n'
 
 export default function App() {
   const [tab, setTab] = useState<DockTab>('boutique')
@@ -46,15 +48,15 @@ export default function App() {
     <>
       {confirming ? (
         <div className="link-row">
-          <span>tout recommencer ?</span>
-          <button className="btn-s" onClick={() => { useGame.getState().reset(); setConfirming(false) }}>oui</button>
-          <button className="btn-s" onClick={() => setConfirming(false)}>non</button>
+          <span>{tr('tout recommencer ?')}</span>
+          <button className="btn-s" onClick={() => { useGame.getState().reset(); setConfirming(false) }}>{tr('oui')}</button>
+          <button className="btn-s" onClick={() => setConfirming(false)}>{tr('non')}</button>
         </div>
       ) : (
-        <button className="btn-s" onClick={() => setConfirming(true)}><RestartIcon />recommencer</button>
+        <button className="btn-s" onClick={() => setConfirming(true)}><RestartIcon />{tr('recommencer')}</button>
       )}
       <SoundToggle />
-      <SaveMenu />
+      <div className="extras__row"><SaveMenu /><LangToggle /></div>
     </>
   )
 

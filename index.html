@@ -14,6 +14,8 @@
     <meta name="description" content="Une loutre. Une flaque. Un milliard de galets." />
     <!-- aperçu quand on partage le lien (adresse complète obligatoire) -->
     <link rel="canonical" href="https://pettheotter.com/" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:locale:alternate" content="en_GB" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Pet the otter" />
     <meta property="og:description" content="Une loutre. Une flaque. Un milliard de galets." />
@@ -45,7 +47,18 @@
       <svg class="boot__mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#1b1a18"/><g fill="#faf9f6"><circle cx="84" cy="140" r="40"/><circle cx="428" cy="140" r="40"/><path d="M256 58 C380 58 452 130 458 226 C466 330 376 392 256 392 C136 392 46 330 54 226 C60 130 132 58 256 58 Z"/><path d="M84 300 C96 380 76 440 66 560 H446 C436 440 416 380 428 300 Z"/></g><g fill="#1b1a18"><circle cx="78" cy="136" r="17"/><circle cx="434" cy="136" r="17"/></g><path d="M256 58 C380 58 452 130 458 226 C466 330 376 392 256 392 C136 392 46 330 54 226 C60 130 132 58 256 58 Z" fill="#faf9f6"/><g fill="#1b1a18"><ellipse cx="156" cy="196" rx="29" ry="34"/><ellipse cx="356" cy="196" rx="29" ry="34"/><path d="M256 222 C318 222 340 240 334 266 C326 296 288 310 256 310 C224 310 186 296 178 266 C172 240 194 222 256 222 Z"/></g><g fill="#faf9f6"><circle cx="167" cy="183" r="11"/><circle cx="367" cy="183" r="11"/><ellipse cx="228" cy="245" rx="20" ry="8"/></g><g fill="#1b1a18"><circle cx="160" cy="292" r="5.5"/><circle cx="352" cy="292" r="5.5"/><circle cx="184" cy="308" r="5.5"/><circle cx="328" cy="308" r="5.5"/><circle cx="152" cy="316" r="5.5"/><circle cx="360" cy="316" r="5.5"/></g><g fill="none" stroke="#1b1a18" stroke-linecap="round"><path d="M256 310 V328 M256 328 C238 364 184 362 168 330 M256 328 C274 364 328 362 344 330" stroke-width="13"/><path d="M126 284 L48 262 M124 306 L44 304 M128 328 L54 346 M386 284 L464 262 M388 306 L468 304 M384 328 L458 346" stroke-width="8"/></g><path d="M-252 442 q63 -30 127 0 t127 0 t127 0 t127 0 t127 0 t127 0 t127 0 t127 0 V900 H-252 Z" fill="#1b1a18"/><path d="M-252 442 q63 -30 127 0 t127 0 t127 0 t127 0 t127 0 t127 0 t127 0 t127 0" fill="none" stroke="#faf9f6" stroke-width="12" stroke-linecap="round"/></svg>
       <div class="boot__title">PET THE OTTER.</div>
       <div class="boot__bar"><div class="boot__fill"></div></div>
-      <div class="boot__line">on remplit la flaque…</div>
+      <div class="boot__line" id="boot-line">on remplit la flaque…</div>
+      <script>
+        // la langue est choisie avant le JavaScript du jeu (src/i18n/index.ts suit la même règle)
+        (function () {
+          var l; try { l = localStorage.getItem('loutre-langue') } catch (e) {}
+          if (l === 'en' || (l !== 'fr' && !/^fr/i.test(navigator.language || 'fr'))) {
+            document.documentElement.lang = 'en'
+            document.getElementById('boot').setAttribute('aria-label', 'Loading')
+            document.getElementById('boot-line').textContent = 'filling the puddle…'
+          }
+        })()
+      </script>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

@@ -9,6 +9,7 @@ import { bake } from '../bake'
 import { makePebbles, makePlateau, makeRocket, makeShadow, makeStars, NIGHT, PAPER } from './sets'
 import { strips } from './pages'
 import { makeWorkshop } from './workshop'
+import { tr } from '../../i18n'
 
 // ——— La fin : le Percepteur s'en va, la maquette se dévoile, tout ce qu'on a acheté devient une fusée,
 // la famille se tient la patte, et le papier noircit. Quelque chose ouvre les yeux.
@@ -59,8 +60,8 @@ export function* outro(S: Stage): Script {
   }
   const mouth = mark(hero, 1.05, 0.3), beak = mark(heron.root, 2.75, 0.6)
   yield* wait(0.5)
-  let b = S.say('say', 'Un milliard. Bon. Tu as gagné.', { at: beak, off: [0.5, -0.1] })
-  yield* wait(reading('Un milliard. Bon. Tu as gagné.') + 0.2)
+  let b = S.say('say', tr('Un milliard. Bon. Tu as gagné.'), { at: beak, off: [0.5, -0.1] })
+  yield* wait(reading(tr('Un milliard. Bon. Tu as gagné.')) + 0.2)
   S.hush(b)
   heron.pose('run', 5)
   for (let i = 0; i < 4; i++) {
@@ -68,18 +69,18 @@ export function* outro(S: Stage): Script {
     yield* over(0.36, k => { heron.root.position.x = -1.6 + (i + k) * 0.6 })
   }
   heron.pose('idle', 5)
-  const keep = 'Garde-les, tes galets. Ils ne sont pas pour moi.'
+  const keep = tr('Garde-les, tes galets. Ils ne sont pas pour moi.')
   b = S.say('say', keep, { at: beak, off: [0.62, -0.06] })
   yield* wait(reading(keep))
   S.hush(b)
-  b = S.say('say', 'Pour qui, alors ?', { at: mouth, off: [0.12, -0.26] })
+  b = S.say('say', tr('Pour qui, alors ?'), { at: mouth, off: [0.12, -0.26] })
   yield* wait(1.5)
   // il se retourne, et lève le bec vers le ciel
   yield* over(0.5, k => { heron.root.rotation.y = Math.PI / 2 - ease.io(k) * 0.75 })
   S.hush()
   heron.pose('cast', 3)
   ui({ lines: true })
-  b = S.say('dark', 'Pour celle d’en haut.', { at: beak, off: [0.66, -0.05] })
+  b = S.say('dark', tr('Pour celle d’en haut.'), { at: beak, off: [0.66, -0.05] })
   S.fx.spray('star', V(2.4, 4.6, -2), 2, { speed: 0.1, up: 0, gravity: 0, life: 1.8, size: 0.55, spin: 1, spread: 0.02 })
   cineSound.star()
   yield* wait(2.4)
@@ -108,7 +109,7 @@ export function* outro(S: Stage): Script {
   })
   cam.cut(V(0.6, 2.4, 8.4), V(0.6, 1.4, 0.2), 33)
   cam.to(V(0.6, 2.3, 7.6), V(0.6, 1.4, 0.2), 33, 0.5)
-  const place = S.say('box', 'À l’atelier.', { corner: 'tl' })
+  const place = S.say('box', tr('À l’atelier.'), { corner: 'tl' })
   yield* wait(0.9)
   S.hush(place)
   const speak = function* (kind: 'say' | 'shout', text: string, at: THREE.Object3D, off: [number, number], extra = 0): Script {
@@ -118,10 +119,10 @@ export function* outro(S: Stage): Script {
     S.hush(id)
   }
   shop.look(-1.7, 1.4, 3)
-  yield* speak('say', 'Et sous le drap ?', granny.mouth, [-0.1, -0.24])
+  yield* speak('say', tr('Et sous le drap ?'), granny.mouth, [-0.1, -0.24])
   shop.look(1.4, 1.6, 4)
   shop.state.hands = 1
-  yield* speak('say', 'Ce n’est rien.', shop.mouth, [-0.34, -0.16], 0.2)
+  yield* speak('say', tr('Ce n’est rien.'), shop.mouth, [-0.34, -0.16], 0.2)
   // personne ne la croit
   shop.state.hands = 0
   cam.cut(V(1.7, 2.25, 6.1), V(1.5, 1.6, 0.4), 33)
@@ -134,7 +135,7 @@ export function* outro(S: Stage): Script {
   shop.state.bump = 0.16
   shop.bits.forEach(p => { p.g.visible = true })
   shop.look(1.4, 1.8, 2)
-  const hop = S.say('sfx', 'HOP', { at: shop.model, off: [-0.16, -0.4], size: 0.12, tilt: -10 })
+  const hop = S.say('sfx', tr('HOP'), { at: shop.model, off: [-0.16, -0.4], size: 0.12, tilt: -10 })
   yield* over(0.34, k => {
     const q = ease.out(k)
     shop.cloth.position.set(-q * 1.2, q * 2.4, 0)
@@ -149,12 +150,12 @@ export function* outro(S: Stage): Script {
   shop.state.hands = 1
   cousin.actor.pose('hurt', 9)
   saint.actor.pose('cast', 8)
-  yield* speak('shout', 'UNE FUSÉE ?!', cousin.mouth, [-0.1, -0.34], 0.1)
+  yield* speak('shout', tr('UNE FUSÉE ?!'), cousin.mouth, [-0.1, -0.34], 0.1)
   ui({ lines: false })
   shop.state.hands = 0
   shop.look(1, 1.9, 5)
   cousin.actor.pose('idle', 6)
-  yield* speak('say', 'Il ne manque que les pièces.', shop.mouth, [-0.38, -0.14], 0.1)
+  yield* speak('say', tr('Il ne manque que les pièces.'), shop.mouth, [-0.38, -0.14], 0.1)
 
   // ——— une planche : elles étaient là depuis le début
   S.clear()
@@ -174,7 +175,7 @@ export function* outro(S: Stage): Script {
   aim(shots[2], wheels, 2.9)
   const trio = strips([1, 1, 1], S.narrow)
   S.page(shots.map((c, i) => ({ poly: trio[i], cam: c, from: ([[-0.5, 0], [0, -0.7], [0.5, 0]] as [number, number][])[i] })))
-  const names: [string, THREE.Vector3][] = [['LE NEZ', nose], ['LE CORPS', tower], ['LES MOTEURS', wheels]]
+  const names: [string, THREE.Vector3][] = [[tr('LE NEZ'), nose], [tr('LE CORPS'), tower], [tr('LES MOTEURS'), wheels]]
   for (let i = 0; i < 3; i++) {
     S.show(i)
     cineSound.clunk(i)
@@ -190,19 +191,19 @@ export function* outro(S: Stage): Script {
 
   // ——— tout se soulève, et s'assemble
   cam.to(V(12, 6.6, 12), V(0, 1.6, 0), 34, 0.7)
-  S.say('box', 'Tout ce que tu as acheté…', { corner: 'tl' })
+  S.say('box', tr('Tout ce que tu as acheté…'), { corner: 'tl' })
   yield* wait(0.6)
   const order = [0, 2, 3, 4, 5, 6, 7, 8, 1].map(i => rocket.parts[i]).filter(Boolean)
   yield* all(...order.map((p, i) => (function* (): Script {
     yield* wait(i * 0.28)
     cineSound.lift(i)
     S.fx.dust(p.obj.position.clone(), 6)
-    if (i === 4) S.say('box', '…servait à ça.', { corner: 'br' })
+    if (i === 4) S.say('box', tr('…servait à ça.'), { corner: 'br' })
     yield* over(1.15, k => rocket.place(p, ease.io(k), 2))
     rocket.place(p, 1)
     cineSound.clunk(i)
     cam.shake(0.1)
-    const hit = S.say('sfx', ['HOP', 'CLAC', 'CLONK', 'TCHAC', 'PAF', 'TOC', 'CLAC', 'TOC', 'VLAM'][i], { at: p.to.clone(), off: [(i % 2 ? -1 : 1) * (0.2 + (i % 3) * 0.05), -0.12 + (i % 4) * 0.07], size: i === 8 ? 0.16 : 0.085, tilt: i % 2 ? 9 : -11 })
+    const hit = S.say('sfx', [tr('HOP'), tr('CLAC'), tr('CLONK'), tr('TCHAC'), tr('PAF'), tr('TOC'), tr('CLAC'), tr('TOC'), tr('VLAM')][i], { at: p.to.clone(), off: [(i % 2 ? -1 : 1) * (0.2 + (i % 3) * 0.05), -0.12 + (i % 4) * 0.07], size: i === 8 ? 0.16 : 0.085, tilt: i % 2 ? 9 : -11 })
     S.fx.ring(V(0, 0, 0), 2.4, 0.4)
     S.fx.spray('puff', p.obj.position.clone(), 4, { speed: 1, up: 0.8, gravity: 0.4, life: 0.5, size: 0.3 })
     yield* wait(0.55)
@@ -247,15 +248,15 @@ export function* outro(S: Stage): Script {
   yield* wait(0.5)
   // petit écran : la bulle passe sous sa tête
   const low = S.narrow || window.innerHeight < 520
-  S.say('say', 'Cette fois, on ne se lâche pas.', { at: mark(family[1], low ? 0.8 : 1.35, 0.2), off: low ? [0.12, 0.2] : [0.02, -0.16], panel: 0 })
+  S.say('say', tr('Cette fois, on ne se lâche pas.'), { at: mark(family[1], low ? 0.8 : 1.35, 0.2), off: low ? [0.12, 0.2] : [0.02, -0.16], panel: 0 })
   yield* wait(1.9)
   S.show(1)
   cineSound.paper()
   yield* wait(0.4)
-  b = S.say('shout', 'Jamais !', { at: mark(family[2], 1.35, 0.2), off: [0.06, -0.14], panel: 1 })
+  b = S.say('shout', tr('Jamais !'), { at: mark(family[2], 1.35, 0.2), off: [0.06, -0.14], panel: 1 })
   yield* wait(1.1)
   S.hush(b)
-  S.say('say', 'J’ai envie de faire pipi.', { at: mark(family[4], 1.2, 0.2), off: [-0.16, 0.4], panel: 1 })
+  S.say('say', tr('J’ai envie de faire pipi.'), { at: mark(family[4], 1.2, 0.2), off: [-0.16, 0.4], panel: 1 })
   cineSound.hum()
   for (let i = 0; i < 14; i++) {
     S.fx.spray('star', V((Math.random() - 0.5) * 5, 0.2, Math.random() * 2.2), 1, { speed: 0.2, up: 1.1, gravity: -0.5, life: 1.2, size: 0.26, spin: 2 })
@@ -280,11 +281,11 @@ export function* outro(S: Stage): Script {
   cam.cut(V(4.6, 0.7, 8.4), V(0, 2.2, 0), 42)
   cineSound.launch()
   ui({ lines: true })
-  const roar = S.say('sfx', 'BRRRRR', { at: V(-1.2, 1.2, 0), off: [-0.22, 0], size: 0.15, tilt: -14 })
+  const roar = S.say('sfx', tr('BRRRRR'), { at: V(-1.2, 1.2, 0), off: [-0.22, 0], size: 0.15, tilt: -14 })
   const smoke = (n: number, y: number) => S.fx.spray('puff', V(0, y, 0), n, { speed: 3.4, up: 0.8, gravity: 0.3, life: 1.1, size: 0.8, spin: 1, spread: 0.6 })
   yield* over(1.1, k => { cam.shake(0.06 + k * 0.14); if (Math.random() < 0.7) smoke(2, 0.2); ship.root.position.x = (Math.random() - 0.5) * 0.04 * k })
   S.hush(roar)
-  let woosh = S.say('sfx', 'FWOOOOSH', { at: V(1.2, 3.5, 0), off: [0.26, 0], size: 0.12, tilt: -78 })
+  let woosh = S.say('sfx', tr('FWOOOOSH'), { at: V(1.2, 3.5, 0), off: [0.26, 0], size: 0.12, tilt: -78 })
   // le plateau tombe sous elle ; le papier noircit, l'encre devient blanche
   let h = 0
   yield* over(4.2, k => {
@@ -330,7 +331,7 @@ export function* outro(S: Stage): Script {
   cam.cut(V(0, 0.4, 13), V(0, 0.6, -6), 40)
   cam.to(V(0, 0.4, 11), V(0.2, 0.8, -6), 40, 0.5)
   yield* wait(0.5)
-  b = S.say('say', 'Elle est où ?', { at: far.root, off: [0.2, -0.3] })
+  b = S.say('say', tr('Elle est où ?'), { at: far.root, off: [0.2, -0.3] })
   yield* wait(1.7)
   S.hush(b)
   cineSound.star()
@@ -342,7 +343,7 @@ export function* outro(S: Stage): Script {
   yield* over(1.5, k => shadow.outline(ease.io(k) * 0.9))
   yield* wait(0.2)
   ui({ lines: true })
-  b = S.say('dark', 'Enfin.', { at: V(1, -0.5, -22), off: [0.3, 0.12] })
+  b = S.say('dark', tr('Enfin.'), { at: V(1, -0.5, -22), off: [0.3, 0.12] })
   cineSound.growl()
   yield* wait(1.6)
   S.hush(b)

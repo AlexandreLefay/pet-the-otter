@@ -4,7 +4,9 @@ import { fmt } from '../game/format'
 import { useGame } from '../game/store'
 import { LogoMark } from './Boil'
 import { Bubbles } from './Bubbles'
+import { LangToggle } from './LangToggle'
 import { usePseudo } from './useTop'
+import { tr } from '../i18n'
 
 // ——— Ce qui s'écrit par-dessus les animations d'histoire : bandes noires, bulles, titre,
 // chapitre suivant, générique, et le bouton pour passer.
@@ -28,19 +30,20 @@ function CineOverlay({ kind }: { kind: CineKind }) {
     return () => { window.clearTimeout(id); window.removeEventListener('keydown', onKey) }
   }, [])
   return (
-    <div className={'cine' + (ui.dark ? ' cine--dark' : '')} role="dialog" aria-label={{ intro: 'Animation d’arrivée', boss: 'L’arrivée du Percepteur', revolution: 'La révolution des loutres', outro: 'Animation de fin' }[kind]}>
+    <div className={'cine' + (ui.dark ? ' cine--dark' : '')} role="dialog" aria-label={{ intro: tr('Animation d’arrivée'), boss: tr('L’arrivée du Percepteur'), revolution: tr('La révolution des loutres'), outro: tr('Animation de fin') }[kind]}>
       {ui.tone && <div className="cine__tone" />}
       {ui.lines && <div className="cine__lines"><i /></div>}
       <Bubbles list={ui.bubbles} />
       {ui.card === 'title' && (
         <div className="cine__title">
           <b><span>PET THE OTTER.</span></b>
-          <small>chapitre 1 · la flaque</small>
+          <small>{tr('chapitre 1 · la flaque')}</small>
         </div>
       )}
-      {ui.card === 'next' && <div className="cine__next"><b>chapitre 2</b><span>le ciel</span></div>}
+      {ui.card === 'next' && <div className="cine__next"><b>{tr('chapitre 2')}</b><span>{tr('le ciel')}</span></div>}
       {ui.card === 'credits' && <Credits />}
-      {ready && <button className="cine__skip" onClick={skip}>passer ›</button>}
+      {ready && kind === 'intro' && <div className="cine__lang"><LangToggle /></div>}
+      {ready && <button className="cine__skip" onClick={skip}>{tr('passer ›')}</button>}
     </div>
   )
 }
@@ -52,32 +55,32 @@ function Credits() {
   const n = (id: string) => s.owned[id] || 0
   const otters = 1 + n('bebe') + n('jumeau') + n('amie') + n('cousin') + n('grandmere') + n('sainte') + n('sucree') + 3 * n('voisins')
   const rows: [string, string][] = [
-    ['caresses', fmt(s.caresses)],
-    ['grandes marées', fmt(s.marees)],
-    ['loutres réunies', fmt(otters)],
-    ['galets ramassés', fmt(s.stats.allGalets)],
-    ['objets achetés', fmt(s.stats.buys)],
-    ['vague record à l’arène', fmt(s.stats.bestWave)],
+    [tr('caresses'), fmt(s.caresses)],
+    [tr('grandes marées'), fmt(s.marees)],
+    [tr('loutres réunies'), fmt(otters)],
+    [tr('galets ramassés'), fmt(s.stats.allGalets)],
+    [tr('objets achetés'), fmt(s.stats.buys)],
+    [tr('vague record à l’arène'), fmt(s.stats.bestWave)],
   ]
   const cast: [string, string][] = [
-    ['la loutre', 'elle-même'],
-    ['le rocher', 'dans son propre rôle'],
-    ['le Grand Percepteur', 'un héron de métier'],
-    ['la veste', 'retrouvée sur place'],
-    ['le public', 'les mêmes loutres, en plusieurs fois'],
-    ['l’étoile', '…'],
+    [tr('la loutre'), tr('elle-même')],
+    [tr('le rocher'), tr('dans son propre rôle')],
+    [tr('le Grand Percepteur'), tr('un héron de métier')],
+    [tr('la veste'), tr('retrouvée sur place')],
+    [tr('le public'), tr('les mêmes loutres, en plusieurs fois')],
+    [tr('l’étoile'), '…'],
   ]
   return (
     <div className="credits">
       <div className="credits__roll">
         <LogoMark size={84} />
-        <h2>{name || 'Toi'}</h2>
-        <p>a fini le chapitre 1</p>
+        <h2>{name || tr('Toi')}</h2>
+        <p>{tr('a fini le chapitre 1')}</p>
         <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-        <h3>avec</h3>
+        <h3>{tr('avec')}</h3>
         <dl className="credits__cast">{cast.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-        <p>Aucun galet n’a été blessé.<br />Quelques-uns ont été brûlés, mais ils étaient d’accord.</p>
-        <h2 className="credits__end">à suivre</h2>
+        <p>{tr('Aucun galet n’a été blessé.')}<br />{tr('Quelques-uns ont été brûlés, mais ils étaient d’accord.')}</p>
+        <h2 className="credits__end">{tr('à suivre')}</h2>
       </div>
     </div>
   )

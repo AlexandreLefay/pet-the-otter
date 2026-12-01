@@ -2,7 +2,7 @@
 
 Jeu web incrémental (clicker) : on caresse une loutre qui flotte sur le dos dans une flaque ;
 chaque caresse rapporte des **galets** (monnaie) qu'on dépense en améliorations. Ton absurde.
-Desktop d'abord, mobile ensuite. Textes du jeu en français.
+Desktop d'abord, mobile ensuite. Textes du jeu en français, et en anglais.
 
 ## Stack
 Vite + React + TypeScript · three.js (scène 3D) · Zustand (état) · sauvegarde localStorage par navigateur
@@ -24,6 +24,7 @@ Firebase : seulement `@firebase/app`, `auth` et `database` (pas le paquet `fireb
 - Tests : `tests/*.test.mjs` (`node --test`, modules chargés par Vite avec une fausse base, `load.mjs`) : contenu, économie, sauvegarde, combats, classement, règles Firebase. Le déploiement GitHub les joue, avec le lint, avant de publier
 - Chargement : three et React en morceaux à part (cache) ; `src/scene/show.ts` = combat, animations et portraits, chargés 2,5 s après l'affichage (ou à la demande : `battleBus.prepare`, `cine()` attend) ; `BattlePanel.tsx` et `AdminPanel.tsx` en `lazy`. `ErrorBoundary.tsx` si l'interface plante ; `vite:preloadError` (main.tsx) recharge un onglet ouvert avant une mise à jour
 - README public (captures dans `docs/images/`, **sans spoil** : pas de Percepteur, de sœur, de fusée ni de fin)
+- Langues (demande d'Alexandre, 01/12) : `src/i18n/` — le français reste dans le code, `tr('texte', …valeurs)` ; l'anglais dans `en.ts` (clé = texte français), chargé seulement en anglais (await en tête de module : `tr` marche partout, même au chargement). Langue du navigateur, ou bouton (`LangToggle`, `loutre-langue`), qui recharge la page. **Tout nouveau texte : `tr()` + sa ligne dans `en.ts`** (`tests/i18n.test.mjs` refuse un oubli). Nombres et dates : `locale`. Panel admin et menu de test : français seulement
 - `src/game/sound.ts` — sons synthétisés (Web Audio) : caresse, achat, succès, chapitre ; bouton muet (`loutre-muted`) et curseur de volume (`loutre-volume`, `sound.setVolume`)
 - `src/game/ambience.ts` — ambiance sonore discrète, synthétisée : clapotis, vent, couinements de loutre, mouette au loin, gouttes ; moteur du biplan (`ambience.engine`) ; uniquement en vol (démarrée et arrêtée par FlightHud) : en vue du dessus, seuls les sons du jeu (demande d'Alexandre) ; se tait avec le bouton muet
 - `src/game/store.ts` — état + boucle : caresse, achat, revenu passif (tick 100 ms), humeur (−7/s, ≥80 → ×2), succès, notifications, sauvegarde 2 s

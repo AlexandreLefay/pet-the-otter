@@ -6,6 +6,7 @@ import { useGame, perSecond, multiplier, moodLabel, bonuses, capacity } from '..
 import { GOAL } from '../game/prestige'
 import { fmt, fmtRate } from '../game/format'
 import { GaletIcon, LogoMark } from './Boil'
+import { tr } from '../i18n'
 
 export function Logo() {
   return (
@@ -13,7 +14,7 @@ export function Logo() {
       <LogoMark />
       <div className="logo__text">
         <div className="logo__title">PET THE OTTER.</div>
-        <div className="logo__sub">chapitre 1 · la flaque</div>
+        <div className="logo__sub">{tr('chapitre 1 · la flaque')}</div>
       </div>
     </div>
   )
@@ -29,7 +30,7 @@ export function Counter() {
         <GaletIcon />
         <div className="counter__value">{galets}</div>
       </div>
-      <div className="counter__rate">+ {fmtRate(rate)} galets / s</div>
+      <div className="counter__rate">+ {fmtRate(rate)} {tr('galets / s')}</div>
       <Reservoir />
     </div>
   )
@@ -42,12 +43,12 @@ function Reservoir() {
   const full = useGame(s => s.galets >= capacity(s) * 0.999)
   const fill = useGame(s => Math.round(Math.min(1, s.galets / capacity(s)) * 500) / 5)
   return (
-    <div className="reservoir" title="au-delà, les galets débordent ; les grandes marées agrandissent la flaque">
+    <div className="reservoir" title={tr('au-delà, les galets débordent ; les grandes marées agrandissent la flaque')}>
       <div className="reservoir__bar">
         <div className="reservoir__fill" style={{ width: `${fill}%` }} />
       </div>
       <div className="reservoir__label">
-        {full ? 'la flaque est pleine' : <><span className="reservoir__word">flaque </span>{galets} / {fmt(cap)}</>}<span className="reservoir__goal"> · objectif {fmt(GOAL)}</span>
+        {full ? tr('la flaque est pleine') : <><span className="reservoir__word">{tr('flaque')} </span>{galets} / {fmt(cap)}</>}<span className="reservoir__goal"> {tr('· objectif')} {fmt(GOAL)}</span>
       </div>
     </div>
   )
@@ -59,7 +60,7 @@ export function Mood() {
   return (
     <div className="mood">
       <div className="mood__row">
-        <div>humeur</div>
+        <div>{tr('humeur')}</div>
         <div>{moodLabel(humeur)} · ×{multiplier(humeur, moodBonus)}</div>
       </div>
       <div className="gauge">
@@ -74,7 +75,7 @@ export function Toast() {
   const dismiss = useGame(s => s.dismissToast)
   if (!toast) return null
   return (
-    <div className="toast" key={toast.id} onClick={dismiss} role="status" title="toucher pour fermer">
+    <div className="toast" key={toast.id} onClick={dismiss} role="status" title={tr('toucher pour fermer')}>
       <div className="toast__dot" />
       <div>{toast.text}</div>
     </div>
@@ -103,10 +104,10 @@ export function SoundToggle() {
   const shown = muted ? 0 : volume
   return (
     <div className="sound">
-      <button className="btn-s sound-toggle" title={muted ? 'remettre le son' : 'couper le son'} onClick={() => sound.setMuted(!muted)} aria-pressed={!muted}>
-        <SoundIcon muted={muted} />{muted ? 'son coupé' : `son ${Math.round(volume * 100)} %`}
+      <button className="btn-s sound-toggle" title={muted ? tr('remettre le son') : tr('couper le son')} onClick={() => sound.setMuted(!muted)} aria-pressed={!muted}>
+        <SoundIcon muted={muted} />{muted ? tr('son coupé') : tr('son {0} %', Math.round(volume * 100))}
       </button>
-      <input className="sound__range" type="range" min={0} max={100} step={5} value={Math.round(shown * 100)} aria-label="Volume"
+      <input className="sound__range" type="range" min={0} max={100} step={5} value={Math.round(shown * 100)} aria-label={tr('Volume')}
         style={{ '--v': `${shown * 100}%` } as React.CSSProperties}
         onChange={e => sound.setVolume(Number(e.target.value) / 100)} />
     </div>
@@ -119,9 +120,8 @@ export function OnlineCount() {
   useEffect(() => startPresence(setN), [])
   if (n === null) return null
   return (
-    <div className="online" title="joueurs connectés en ce moment">
+    <div className="online" title={tr('joueurs connectés en ce moment')}>
       <span className="online__dot" />
-      {n}<span className="online__word"> loutre{n > 1 ? 's' : ''}</span> en ligne
-    </div>
+      {n}<span className="online__word"> {tr('loutre')}{n > 1 ? 's' : ''}</span> {tr('en ligne')}</div>
   )
 }

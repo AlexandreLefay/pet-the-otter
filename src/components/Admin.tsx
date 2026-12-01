@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { watchNotice, type Notice } from '../game/admin'
 import { firebaseEnabled } from '../game/firebase'
+import { tr } from '../i18n'
 
 const AdminPanel = lazy(() => import('./AdminPanel'))
 
@@ -43,7 +44,7 @@ export function NoticeBar() {
   return (
     <div className="notice" role="status">
       <span>{notice.text}</span>
-      <button className="btn-s" onClick={close}>compris</button>
+      <button className="btn-s" onClick={close}>{tr('compris')}</button>
     </div>
   )
 }

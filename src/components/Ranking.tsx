@@ -4,16 +4,22 @@ import { cleanName, setPseudo } from '../game/leaderboard'
 import { importSave, useGame } from '../game/store'
 import { usePseudo, useRanking, useTop } from './useTop'
 import { sendScore } from './useLeaderboardSync'
+import { lang, tr } from '../i18n'
+import { LangToggle } from './LangToggle'
 
 // ——— Le classement à portée de regard : l'accueil qui demande un pseudo, et le mini-classement
 // posé sur la scène (une pastille sur téléphone).
 
 const ASKED = 'loutre-pseudo-plus-tard'
 const skipped = () => { try { return sessionStorage.getItem(ASKED) === '1' } catch { return false } }
-const ordinal = (n: number) => (n === 1 ? '1ʳᵉ' : `${n}ᵉ`)
+const ordinal = (n: number) => {
+  if (lang === 'fr') return n === 1 ? '1ʳᵉ' : `${n}ᵉ`
+  const end = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'
+  return n + end
+}
 
 /** Des pseudos au hasard (16 caractères au plus). */
-const IDEAS = ['Loutre masquée', 'Galet volant', 'Moustache', 'Plouf', 'Docteur Plouf', 'Sieste royale', 'Caillou Premier', 'Nage dorsale', 'Vice-loutre', 'Baron Galet', 'Madame Flaque', 'Patte humide', 'Loutre du matin', 'Amiral Bain', 'Oursin discret', 'Algue sauvage']
+const IDEAS = [tr('Loutre masquée'), tr('Galet volant'), tr('Moustache'), tr('Plouf'), tr('Docteur Plouf'), tr('Sieste royale'), tr('Caillou Premier'), tr('Nage dorsale'), tr('Vice-loutre'), tr('Baron Galet'), tr('Madame Flaque'), tr('Patte humide'), tr('Loutre du matin'), tr('Amiral Bain'), tr('Oursin discret'), tr('Algue sauvage')]
 
 /** À la première visite (et aux suivantes tant qu'il n'y en a pas) : choisir un pseudo. */
 export function Welcome() {
@@ -43,50 +49,49 @@ function WelcomeCard({ onLater }: { onLater: () => void }) {
   useEffect(() => { if (window.matchMedia('(pointer: fine)').matches) input.current?.focus() }, [])
   const go = () => {
     const clean = cleanName(draft)
-    if (!clean) { setError('2 à 16 caractères : lettres, chiffres, espaces, - _ \' .'); input.current?.focus(); return }
+    if (!clean) { setError(tr('2 à 16 caractères : lettres, chiffres, espaces, - _ \' .')); input.current?.focus(); return }
     setPseudo(clean)
     sendScore()
-    useGame.getState().notify(`Bienvenue, ${clean}. La loutre a noté ton nom sur un galet.`)
+    useGame.getState().notify(tr('Bienvenue, {0}. La loutre a noté ton nom sur un galet.', clean))
   }
   // déjà joué ailleurs : reprendre avec son code de sauvegarde
   const [resume, setResume] = useState(false)
   const [code, setCode] = useState('')
   const load = () => {
-    if (!importSave(code)) { setError('Ce code ne ressemble pas à une sauvegarde.'); return }
+    if (!importSave(code)) { setError(tr('Ce code ne ressemble pas à une sauvegarde.')); return }
     sendScore()
-    useGame.getState().notify('Partie retrouvée. La loutre fait comme si elle t’attendait.')
+    useGame.getState().notify(tr('Partie retrouvée. La loutre fait comme si elle t’attendait.'))
     onLater()
   }
   const best = list?.[0]
   if (resume) return (
-    <div className="welcome" role="dialog" aria-modal aria-label="Reprendre une partie">
+    <div className="welcome" role="dialog" aria-modal aria-label={tr('Reprendre une partie')}>
       <form className="welcome__card" onSubmit={e => { e.preventDefault(); load() }}>
-        <div className="welcome__title">Reprendre ma partie</div>
-        <p className="welcome__text">Colle le code de sauvegarde copié dans ton autre navigateur (menu « sauvegarde », « copier mon code »).</p>
-        <textarea className="save-menu__code backup__code" value={code} rows={4} placeholder="LOUTRE-…" spellCheck={false} aria-label="Code de sauvegarde" onChange={e => { setCode(e.target.value); setError('') }} />
+        <div className="welcome__title">{tr('Reprendre ma partie')}</div>
+        <p className="welcome__text">{tr('Colle le code de sauvegarde copié dans ton autre navigateur (menu «\u00a0sauvegarde\u00a0», «\u00a0copier mon code\u00a0»).')}</p>
+        <textarea className="save-menu__code backup__code" value={code} rows={4} placeholder="LOUTRE-…" spellCheck={false} aria-label={tr('Code de sauvegarde')} onChange={e => { setCode(e.target.value); setError('') }} />
         {error && <div className="welcome__error" role="alert">{error}</div>}
-        <button type="submit" className="quiz__btn welcome__go" disabled={!code.trim()}>retrouver ma flaque</button>
-        <button type="button" className="welcome__later" onClick={() => { setResume(false); setError('') }}>retour</button>
+        <button type="submit" className="quiz__btn welcome__go" disabled={!code.trim()}>{tr('retrouver ma flaque')}</button>
+        <button type="button" className="welcome__later" onClick={() => { setResume(false); setError('') }}>{tr('retour')}</button>
       </form>
     </div>
   )
   return (
-    <div className="welcome" role="dialog" aria-modal aria-label="Choisir un pseudo">
+    <div className="welcome" role="dialog" aria-modal aria-label={tr('Choisir un pseudo')}>
       <form className="welcome__card" onSubmit={e => { e.preventDefault(); go() }}>
-        <div className="welcome__title">Comment la loutre doit-elle t’appeler ?</div>
-        <p className="welcome__text">
-          Ton pseudo et tes galets apparaissent dans le classement, vu par tous les joueurs.
-          {best && <> En tête : <b>{best.name}</b>, {fmt(best.score)} galets.</>}
+        <LangToggle />
+        <div className="welcome__title">{tr('Comment la loutre doit-elle t’appeler ?')}</div>
+        <p className="welcome__text">{tr('Ton pseudo et tes galets apparaissent dans le classement, vu par tous les joueurs.')}{best && <> {tr('En tête :')} <b>{best.name}</b>, {fmt(best.score)} {tr('galets.')}</>}
         </p>
         <div className="welcome__row">
-          <input ref={input} className="lb__input" value={draft} maxLength={16} placeholder="ex. Loutre masquée" aria-label="Pseudo" autoComplete="off"
+          <input ref={input} className="lb__input" value={draft} maxLength={16} placeholder={tr('ex. Loutre masquée')} aria-label={tr('Pseudo')} autoComplete="off"
             onChange={e => { setDraft(e.target.value); setError('') }} />
-          <button type="button" className="btn-s" onClick={() => { setDraft(IDEAS[Math.floor(Math.random() * IDEAS.length)]); setError('') }}>au hasard</button>
+          <button type="button" className="btn-s" onClick={() => { setDraft(IDEAS[Math.floor(Math.random() * IDEAS.length)]); setError('') }}>{tr('au hasard')}</button>
         </div>
         {error && <div className="welcome__error" role="alert">{error}</div>}
-        <button type="submit" className="quiz__btn welcome__go" disabled={!draft.trim()}>entrer dans la flaque</button>
-        <button type="button" className="welcome__later" onClick={onLater}>jouer sans classement pour l’instant</button>
-        <button type="button" className="btn-s welcome__resume" onClick={() => { setResume(true); setError('') }}>j’ai déjà une partie : utiliser mon code</button>
+        <button type="submit" className="quiz__btn welcome__go" disabled={!draft.trim()}>{tr('entrer dans la flaque')}</button>
+        <button type="button" className="welcome__later" onClick={onLater}>{tr('jouer sans classement pour l’instant')}</button>
+        <button type="button" className="btn-s welcome__resume" onClick={() => { setResume(true); setError('') }}>{tr('j’ai déjà une partie : utiliser mon code')}</button>
       </form>
     </div>
   )
@@ -106,7 +111,7 @@ function useOvertake(me: { rank: number } | null, rows: { name: string; rank: nu
     const passed = rows?.find(r => r.rank === rank + 1)
     if (!passed) return
     told.current = Date.now()
-    useGame.getState().notify(`Tu passes ${ordinal(rank)} du classement, devant ${passed.name}.`)
+    useGame.getState().notify(tr('Tu passes {0} du classement, devant {1}.', ordinal(rank), passed.name))
   }, [rank, rows])
 }
 
@@ -118,7 +123,7 @@ export function MiniBoard({ onOpen, chip = false }: { onOpen: () => void; chip?:
   if (hidden || down || !rows) return null
   if (chip) {
     return (
-      <button className="rank-chip" onClick={name ? onOpen : askPseudo} aria-label={name ? 'classement' : 'choisir un pseudo'}>
+      <button className="rank-chip" onClick={name ? onOpen : askPseudo} aria-label={name ? tr('classement') : tr('choisir un pseudo')}>
         <Cup />{!name ? '?' : me ? ordinal(me.rank) : `${rows.length}ᵉ +`}
       </button>
     )
@@ -128,8 +133,8 @@ export function MiniBoard({ onOpen, chip = false }: { onOpen: () => void; chip?:
   const near = me && me.rank > 3 ? rows.filter(r => r.rank > 3 && Math.abs(r.rank - me.rank) <= 1) : []
   return (
     <div className="mini">
-      <button className="mini__open" onClick={onOpen} title="voir tout le classement">
-        <span className="mini__head"><Cup />Classement{me && <b>{ordinal(me.rank)}</b>}</span>
+      <button className="mini__open" onClick={onOpen} title={tr('voir tout le classement')}>
+        <span className="mini__head"><Cup />{tr('Classement')}{me && <b>{ordinal(me.rank)}</b>}</span>
         <ol className="mini__list">
           {head.map(r => <MiniRow key={r.id} {...r} />)}
           {near.length > 0 && near[0].rank > 4 && <li className="mini__gap" aria-hidden>···</li>}
@@ -137,7 +142,7 @@ export function MiniBoard({ onOpen, chip = false }: { onOpen: () => void; chip?:
           {name && !me && <li className="mini__row mini__row--me"><span>{rows.length}+</span><span className="mini__name">{name}</span></li>}
         </ol>
       </button>
-      {!name && <button className="mini__join" onClick={askPseudo}>choisir un pseudo</button>}
+      {!name && <button className="mini__join" onClick={askPseudo}>{tr('choisir un pseudo')}</button>}
     </div>
   )
 }

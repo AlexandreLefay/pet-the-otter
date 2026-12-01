@@ -3,6 +3,7 @@ import { pearlGain } from '../game/prestige'
 import { capacity, useGame } from '../game/store'
 import { finishStep, guideDone, isForced, onGuide, type Step } from './guideSteps'
 import { usePseudo } from './useTop'
+import { tr } from '../i18n'
 
 // ——— La prise en main, en jouant : quatre gestes, une phrase chacun, au moment où elle sert. Rien
 // ne bloque ; chaque bulle disparaît quand le geste est fait, ou quand on la touche.
@@ -14,10 +15,10 @@ const ANCHORS: Record<Exclude<Step, 'caresse'>, string> = {
   maree: '.dock__btn:nth-child(2), .tab:nth-child(5)',
 }
 const TEXT: Record<Step, string> = {
-  caresse: 'Caresse-la.',
-  achat: 'Tu peux t’offrir ça. Chaque achat rapporte plus de galets.',
-  humeur: 'Continue : au-dessus de 80 % de bonne humeur, tout compte double.',
-  maree: 'La flaque déborde. La grande marée l’agrandit : tout repart, mais elle garde des perles.',
+  caresse: tr('Caresse-la.'),
+  achat: tr('Tu peux t’offrir ça. Chaque achat rapporte plus de galets.'),
+  humeur: tr('Continue : au-dessus de 80 % de bonne humeur, tout compte double.'),
+  maree: tr('La flaque déborde. La grande marée l’agrandit : tout repart, mais elle garde des perles.'),
 }
 
 export function Guide() {
@@ -98,8 +99,8 @@ function Bubble({ step }: { step: Exclude<Step, 'caresse'> }) {
     return () => { window.clearInterval(id); last?.classList.remove('guided') }
   }, [step])
   return (
-    <button ref={ref} className={'bubble' + (at ? ` bubble--${at.side}` : ' bubble--off')} style={at ? { left: at.x, top: at.y } : undefined} onClick={() => finishStep(step)} title="toucher pour fermer">
-      {TEXT[step]}<small>compris</small>
+    <button ref={ref} className={'bubble' + (at ? ` bubble--${at.side}` : ' bubble--off')} style={at ? { left: at.x, top: at.y } : undefined} onClick={() => finishStep(step)} title={tr('toucher pour fermer')}>
+      {TEXT[step]}<small>{tr('compris')}</small>
     </button>
   )
 }

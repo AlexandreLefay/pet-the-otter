@@ -3,6 +3,7 @@ import { ambience } from '../game/ambience'
 import { useGame } from '../game/store'
 import type { FlightInput } from '../scene/flight'
 import { gameBus } from './casinoBus'
+import { tr } from '../i18n'
 
 // ——— Le tableau de bord du biplan : rappel des commandes, bouton pour atterrir, et des
 // boutons à maintenir sur écran tactile (le clavier est lu directement par la scène).
@@ -47,18 +48,18 @@ export function FlightHud() {
   return (
     <>
       <div className="fly__help">
-        <b>aux commandes du biplan</b>
-        <span>clic maintenu : le biplan suit la souris · ← → ↑ ↓ (ou ZQSD) · Maj accélérer · Échap atterrir</span>
+        <b>{tr('aux commandes du biplan')}</b>
+        <span>{tr('clic maintenu : le biplan suit la souris · ← → ↑ ↓ (ou ZQSD) · Maj accélérer · Échap atterrir')}</span>
       </div>
-      <button className="quiz__btn fly__land" onClick={land}>rendre les commandes</button>
-      <div className="fly__pad" aria-label="Commandes de vol">
-        <Hold k="up" label="▲" title="monter" />
+      <button className="quiz__btn fly__land" onClick={land}>{tr('rendre les commandes')}</button>
+      <div className="fly__pad" aria-label={tr('Commandes de vol')}>
+        <Hold k="up" label="▲" title={tr('monter')} />
         <div className="fly__row">
-          <Hold k="left" label="◀" title="tourner à gauche" />
-          <Hold k="boost" label="»" title="accélérer" />
-          <Hold k="right" label="▶" title="tourner à droite" />
+          <Hold k="left" label="◀" title={tr('tourner à gauche')} />
+          <Hold k="boost" label="»" title={tr('accélérer')} />
+          <Hold k="right" label="▶" title={tr('tourner à droite')} />
         </div>
-        <Hold k="down" label="▼" title="descendre" />
+        <Hold k="down" label="▼" title={tr('descendre')} />
       </div>
     </>
   )

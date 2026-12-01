@@ -4,6 +4,7 @@ import { useGame } from '../game/store'
 import { BLESSINGS, GOAL, SKILLS, SKILL_BRANCHES, TIDE_THRESHOLD, capacity, pearlGain } from '../game/prestige'
 import { fmt } from '../game/format'
 import { PlanDrawing } from './Plan'
+import { tr } from '../i18n'
 
 /** Une perle : rond blanc cerné d'encre, avec un reflet. */
 function PearlIcon({ size = 16 }: { size?: number }) {
@@ -44,51 +45,43 @@ export function TidePanel() {
         <div className="tide__pearls">
           <PearlIcon size={26} />
           <span className="tide__count">{perles}</span>
-          <span className="tide__unit">perle{perles > 1 ? 's' : ''}</span>
+          <span className="tide__unit">{tr('perle')}{perles > 1 ? 's' : ''}</span>
         </div>
         <div className="tide__sub">
-          {marees ? `${marees} marée${marees > 1 ? 's' : ''} passée${marees > 1 ? 's' : ''}` : 'aucune marée pour l’instant'} · chaque perle gardée : +1 % de production
-        </div>
+          {marees ? tr('{0} marée{1} passée{2}', marees, marees > 1 ? 's' : '', marees > 1 ? 's' : '') : tr('aucune marée pour l’instant')} {tr('· chaque perle gardée : +1 % de production')}</div>
       </section>
 
       <section className="tide__box">
-        <h3 className="shop__title">La grande marée</h3>
-        <p className="tide__text">
-          Tout recommence à zéro : galets, achats, loutres. Tu gardes tes perles, tes succès, l’histoire,
-          et tu choisis une bénédiction parmi trois. La flaque, elle, s’agrandit :
-          {' '}<b>{fmt(cap)}</b> → <b>{fmt(nextCap)}</b> galets. Il en faudra {fmt(GOAL)} pour finir le jeu.
-        </p>
+        <h3 className="shop__title">{tr('La grande marée')}</h3>
+        <p className="tide__text">{tr('Tout recommence à zéro : galets, achats, loutres. Tu gardes tes perles, tes succès, l’histoire, et tu choisis une bénédiction parmi trois. La flaque, elle, s’agrandit :')}{' '}<b>{fmt(cap)}</b> → <b>{fmt(nextCap)}</b> {tr('galets. Il en faudra')} {fmt(GOAL)} {tr('pour finir le jeu.')}</p>
         {gain >= 1 ? (
           confirm ? (
             <div className="tide__confirm">
-              <span>vraiment ?</span>
-              <button className="tide__btn" onClick={() => { tide(); setConfirm(false) }}>oui, la marée</button>
-              <button className="btn-s" onClick={() => setConfirm(false)}>non</button>
+              <span>{tr('vraiment ?')}</span>
+              <button className="tide__btn" onClick={() => { tide(); setConfirm(false) }}>{tr('oui, la marée')}</button>
+              <button className="btn-s" onClick={() => setConfirm(false)}>{tr('non')}</button>
             </div>
           ) : (
-            <button className="tide__btn" onClick={() => setConfirm(true)}>
-              déclencher la marée · +{gain} <PearlIcon size={14} />
+            <button className="tide__btn" onClick={() => setConfirm(true)}>{tr('déclencher la marée · +')}{gain} <PearlIcon size={14} />
             </button>
           )
         ) : (
-          <p className="tide__hint">
-            Il faut gagner {fmt(TIDE_THRESHOLD)} galets pendant une partie pour obtenir une perle
-            ({fmt(total)} / {fmt(TIDE_THRESHOLD)}).
+          <p className="tide__hint">{tr('Il faut gagner')} {fmt(TIDE_THRESHOLD)} {tr('galets pendant une partie pour obtenir une perle (')}{fmt(total)} / {fmt(TIDE_THRESHOLD)}).
           </p>
         )}
       </section>
 
       {marees > 0 && (
         <section className="shop__section">
-          <h3 className="shop__title">Le plan, par morceaux · {Math.min(3, marees)} / 3</h3>
+          <h3 className="shop__title">{tr('Le plan, par morceaux ·')} {Math.min(3, marees)} / 3</h3>
           <PlanDrawing parts={Math.min(3, marees)} />
-          <p className="tide__hint">{marees < 3 ? 'Elle dit que ce n’est rien.' : 'Elle dit que ce n’est toujours rien.'}</p>
+          <p className="tide__hint">{marees < 3 ? tr('Elle dit que ce n’est rien.') : tr('Elle dit que ce n’est toujours rien.')}</p>
         </section>
       )}
 
       {blessings.length > 0 && (
         <section className="shop__section">
-          <h3 className="shop__title">Bénédictions</h3>
+          <h3 className="shop__title">{tr('Bénédictions')}</h3>
           <ul className="tide__list">
             {Object.entries(counts).map(([id, k]) => (
               <li key={id}>
@@ -101,7 +94,7 @@ export function TidePanel() {
       )}
 
       <section className="shop__section">
-        <h3 className="shop__title">Arbre des perles</h3>
+        <h3 className="shop__title">{tr('Arbre des perles')}</h3>
         <div className="tree">
           {SKILL_BRANCHES.map(br => (
             <div key={br.id} className="tree__branch">
@@ -120,7 +113,7 @@ export function TidePanel() {
                     <span className="node__name">{k.name}</span>
                     <span className="node__desc">{k.desc}</span>
                     <span className="node__cost">
-                      {ownedSkill ? 'acquis' : (
+                      {ownedSkill ? tr('acquis') : (
                         <>
                           {k.cost} <PearlIcon size={11} />
                         </>
@@ -146,10 +139,10 @@ export function BlessingChooser() {
   const tiding = useGame(s => s.tiding)
   if (!pending || tiding) return null
   return (
-    <div className="chooser" role="dialog" aria-label="Choisir une bénédiction">
-      {marees <= 3 && <div className="chooser__plan"><PlanDrawing parts={marees} /><span>Et un morceau du plan. Elle l’a rangé très vite.</span></div>}
-      <div className="chooser__title">La survivante a trouvé quelque chose dans la vase.</div>
-      <div className="chooser__sub">C’est une bénédiction. Choisis-en une : elle te suivra pour toutes les marées à venir.</div>
+    <div className="chooser" role="dialog" aria-label={tr('Choisir une bénédiction')}>
+      {marees <= 3 && <div className="chooser__plan"><PlanDrawing parts={marees} /><span>{tr('Et un morceau du plan. Elle l’a rangé très vite.')}</span></div>}
+      <div className="chooser__title">{tr('La survivante a trouvé quelque chose dans la vase.')}</div>
+      <div className="chooser__sub">{tr('C’est une bénédiction. Choisis-en une : elle te suivra pour toutes les marées à venir.')}</div>
       <div className="chooser__cards">
         {pending.map(id => {
           const b = BLESSINGS.find(x => x.id === id)!
@@ -175,19 +168,17 @@ export function Ending() {
   const close = useGame(s => s.closeEnding)
   if (!ending) return null
   return (
-    <div className="chooser" role="dialog" aria-label="Fin">
+    <div className="chooser" role="dialog" aria-label={tr('Fin')}>
       <Fireworks />
-      <div className="chooser__title">Fin.</div>
-      <div className="chooser__sub">
-        La fusée est revenue le lendemain. Elle avait oublié ses lunettes. Elle repartira, promis ; en attendant, elle flotte.
-      </div>
+      <div className="chooser__title">{tr('Fin.')}</div>
+      <div className="chooser__sub">{tr('La fusée est revenue le lendemain. Elle avait oublié ses lunettes. Elle repartira, promis ; en attendant, elle flotte.')}</div>
       <div className="ending__stats">
-        <div><b>{marees}</b>marée{marees > 1 ? 's' : ''}</div>
-        <div><b>{fmt(caresses)}</b>caresses</div>
-        <div><b>{unlocked}</b>succès</div>
+        <div><b>{marees}</b>{tr('marée')}{marees > 1 ? 's' : ''}</div>
+        <div><b>{fmt(caresses)}</b>{tr('caresses')}</div>
+        <div><b>{unlocked}</b>{tr('succès')}</div>
       </div>
-      <div className="ending__next">chapitre 2 · le ciel <span>à venir</span></div>
-      <button className="tide__btn" style={{ marginTop: 18 }} onClick={close}>continuer à flotter</button>
+      <div className="ending__next">{tr('chapitre 2 · le ciel')} <span>{tr('à venir')}</span></div>
+      <button className="tide__btn" style={{ marginTop: 18 }} onClick={close}>{tr('continuer à flotter')}</button>
     </div>
   )
 }

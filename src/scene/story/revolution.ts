@@ -10,6 +10,7 @@ import { painted } from '../textures'
 import { CineCam, reading, type SayOptions, type Stage } from './cinema'
 import { strips } from './pages'
 import { PAPER } from './sets'
+import { tr } from '../../i18n'
 
 // ——— Après le combat final (une blague demandée par Alexandre) : le Percepteur est à terre, la loutre
 // monte sur une barricade et scande « J'ai deux passions : la baignade, la révolution ! », la foule et
@@ -35,7 +36,7 @@ const boardTexture = (lines: string[]) => painted(320, 200, x => {
   x.font = `700 ${lines.length > 2 ? 38 : lines.length > 1 ? 50 : 80}px "Space Mono", monospace`
   lines.forEach((l, i) => x.fillText(l, 160, 104 + (i - (lines.length - 1) / 2) * 54, 284))
 }, true)
-const SIGNS = [['BAIGNADE', 'RÉVOLUTION'], ['NON AUX', 'LUNDIS'], ['JE CROYAIS', 'QUE C’ÉTAIT', 'LA CANTINE'], ['2 SIESTES', 'MINIMUM'], ['OUI']]
+const SIGNS = [[tr('BAIGNADE'), tr('RÉVOLUTION')], [tr('NON AUX'), tr('LUNDIS')], [tr('JE CROYAIS'), tr('QUE C’ÉTAIT'), tr('LA CANTINE')], [tr('2 SIESTES'), tr('MINIMUM')], [tr('OUI')]]
 
 export function* revolution(S: Stage): Script {
   const { kit, otters, scene, cam, ui } = S
@@ -235,10 +236,10 @@ export function* revolution(S: Stage): Script {
     cam.shake(0.3)
     S.fx.dust(V(0, 0, 1.8), 14)
     S.fx.spray('paper', V(0, 0.6, 1.8), 26, { speed: 2.6, up: 4, gravity: 3, life: 2.2, size: 0.42 })
-    const plof = S.say('sfx', 'PLOF', { at: V(0.2, 0.9, 1.8), off: [0.1, -0.2], size: 0.19, tilt: -8 })
+    const plof = S.say('sfx', tr('PLOF'), { at: V(0.2, 0.9, 1.8), off: [0.1, -0.2], size: 0.19, tilt: -8 })
     yield* wait(1.2)
     S.hush(plof)
-    const fallen = S.say('box', 'Le Grand Percepteur est tombé. Le silence est total.', { corner: 'tl' })
+    const fallen = S.say('box', tr('Le Grand Percepteur est tombé. Le silence est total.'), { corner: 'tl' })
     yield* wait(2.1)
     S.hush(fallen)
 
@@ -246,7 +247,7 @@ export function* revolution(S: Stage): Script {
     me.actor.root.visible = true
     cam.cut(V(0.7, 1.9, 4.6), V(0.32, 2.35, -0.6), 32)
     cam.to(V(0.6, 2.2, 3.6), V(0.32, 2.75, -0.6), 32, 0.9)
-    yield* line('say', 'Hum hum.', { at: me.mouth, off: [-0.36, -0.12] }, 0.35)
+    yield* line('say', tr('Hum hum.'), { at: me.mouth, off: [-0.36, -0.12] }, 0.35)
 
     // ——— seule, beaucoup trop près : « J'ai deux passions ! »
     me.actor.pose('sing', 6)
@@ -254,7 +255,7 @@ export function* revolution(S: Stage): Script {
     cam.to(V(S.narrow ? 0.4 : 0.1, 2.75, 2.7), V(S.narrow ? 0.34 : -0.5, S.narrow ? 3.1 : 2.8, -0.5), 33, 1.6)
     S.paper(0xe4e1da)
     chant.say('call', false, false)
-    let cry = S.say('shout', 'J’ai deux passions !', { at: me.mouth, off: S.narrow ? [0, -0.5] : [-0.8, -0.12] })
+    let cry = S.say('shout', tr('J’ai deux passions !'), { at: me.mouth, off: S.narrow ? [0, -0.5] : [-0.8, -0.12] })
     S.fx.spray('drop', V(0.2, 3.0, -0.2), 8, { speed: 1.3, up: 1.7, gravity: 3, life: 1, size: 0.2, air: true })
     yield* wait(chantTime('call') + 0.5)
     S.hush(cry)
@@ -278,7 +279,7 @@ export function* revolution(S: Stage): Script {
       crew.forEach(o => o.actor.root.position.copy(o.home))
     }
     frames()
-    const said = ['Deux ?', 'Elle a préparé.', 'Je note.']
+    const said = [tr('Deux ?'), tr('Elle a préparé.'), tr('Je note.')]
     for (let i = 0; i < 3; i++) {
       S.show(i)
       cineSound.clunk(i)
@@ -294,7 +295,7 @@ export function* revolution(S: Stage): Script {
     cam.cut(V(1.6, 2.6, 2.6), V(S.narrow ? 0.34 : -0.4, S.narrow ? 3.0 : 2.8, -0.5), 34)
     cam.to(V(1.5, 2.6, 2.2), V(S.narrow ? 0.34 : -0.4, S.narrow ? 3.0 : 2.8, -0.5), 34, 1)
     chant.say('swim', false, false)
-    cry = S.say('shout', 'La baignade !', { at: me.mouth, off: S.narrow ? [0, -0.46] : [-0.78, -0.1] })
+    cry = S.say('shout', tr('La baignade !'), { at: me.mouth, off: S.narrow ? [0, -0.46] : [-0.78, -0.1] })
     S.fx.spray('drop', V(0.3, 2.8, 0.2), 26, { speed: 2.4, up: 3, gravity: 4, life: 1.2, size: 0.24, air: true })
     yield* wait(chantTime('swim') + 0.25)
     S.hush(cry)
@@ -313,8 +314,8 @@ export function* revolution(S: Stage): Script {
     cam.shake(0.25)
     chant.flourish()
     chant.say('revo', false, true)
-    cry = S.say('shout', 'La révolution !', { at: me.mouth, off: S.narrow ? [0, -0.42] : [-0.72, -0.1] })
-    S.say('sfx', 'POUËT', { at: V(3.4, 2.1, 1), off: S.narrow ? [-0.08, 0.5] : [0.06, -0.12], size: 0.13, tilt: 8 })
+    cry = S.say('shout', tr('La révolution !'), { at: me.mouth, off: S.narrow ? [0, -0.42] : [-0.72, -0.1] })
+    S.say('sfx', tr('POUËT'), { at: V(3.4, 2.1, 1), off: S.narrow ? [-0.08, 0.5] : [0.06, -0.12], size: 0.13, tilt: 8 })
     S.fx.spray('paper', V(0, 5, 0), 40, { speed: 4, up: 1, gravity: 1.2, life: 3.4, size: 0.4, spread: 4, air: true })
     yield* wait(chantTime('revo'))
     S.hush()
@@ -322,19 +323,19 @@ export function* revolution(S: Stage): Script {
 
     // ——— elle lance, la foule répond
     chant.say('call', false, true)
-    cry = S.say('shout', 'J’ai deux passions !', { at: me.mouth, off: S.narrow ? [0, -0.42] : [-0.72, -0.1] })
+    cry = S.say('shout', tr('J’ai deux passions !'), { at: me.mouth, off: S.narrow ? [0, -0.42] : [-0.72, -0.1] })
     yield* wait(chantTime('call'))
     S.hush(cry)
     sing = 0
     const people = V(-2.2, 1.6, 0.6)
     chant.say('swim', true, true)
-    cry = S.say('sfx', 'LA BAIGNADE !', { at: people, off: S.narrow ? [0.28, 0.4] : [0.2, -0.42], size: S.narrow ? 0.11 : 0.12, tilt: -6 })
+    cry = S.say('sfx', tr('LA BAIGNADE !'), { at: people, off: S.narrow ? [0.28, 0.4] : [0.2, -0.42], size: S.narrow ? 0.11 : 0.12, tilt: -6 })
     cam.shake(0.08)
     S.fx.spray('drop', V(0, 2, 2), 20, { speed: 3, up: 3, gravity: 4, life: 1.2, size: 0.26, spread: 3, air: true })
     yield* wait(chantTime('swim'))
     S.hush(cry)
     chant.say('revo', true, true)
-    cry = S.say('sfx', 'LA RÉVOLUTION !', { at: people, off: S.narrow ? [0.28, 0.4] : [0.24, -0.42], size: S.narrow ? 0.1 : 0.13, tilt: 5 })
+    cry = S.say('sfx', tr('LA RÉVOLUTION !'), { at: people, off: S.narrow ? [0.28, 0.4] : [0.24, -0.42], size: S.narrow ? 0.1 : 0.13, tilt: 5 })
     cam.shake(0.14)
     ui({ lines: true })
     yield* wait(chantTime('revo'))
@@ -344,7 +345,7 @@ export function* revolution(S: Stage): Script {
     sing = 1
     cam.cut(V(1.9, 0.8, 5.2), V(S.narrow ? 0.3 : -1.0, 3.0, -0.6), 42)
     cam.to(V(1.0, 0.8, 5.5), V(S.narrow ? 0.4 : -1.0, 3.1, -0.6), 42, 0.5)
-    for (const [part, text] of [['call', 'J’ai deux passions !'], ['swim', 'La baignade !'], ['revo', 'La révolution !']] as const) {
+    for (const [part, text] of [['call', tr('J’ai deux passions !')], ['swim', tr('La baignade !')], ['revo', tr('La révolution !')]] as const) {
       chant.say(part, part !== 'call', true)
       cry = S.say('shout', text, { at: me.mouth, off: S.narrow ? [0, 0.46] : [-0.78, 0.02] })
       S.fx.spray(part === 'swim' ? 'drop' : 'star', V(0.4, 3.0, 0.2), 10, { speed: 1.8, up: 1.8, gravity: 1.4, life: 1.4, size: 0.28, air: true })
@@ -358,7 +359,7 @@ export function* revolution(S: Stage): Script {
     drum.visible = tuba.visible = horn.visible = false
     crew.forEach(o => o.actor.pose('victory', 12))
     frames()
-    const loves = ['Les chapeaux, la révolution !', 'Le tricot, la révolution !', 'La sieste, la révolution !']
+    const loves = [tr('Les chapeaux, la révolution !'), tr('Le tricot, la révolution !'), tr('La sieste, la révolution !')]
     for (let i = 0; i < 3; i++) {
       S.show(i)
       cineSound.slam()
@@ -384,7 +385,7 @@ export function* revolution(S: Stage): Script {
     cam.cut(V(0.3, 0.9, 6.6), V(0.1, 1.3, 1.2), 34)
     cam.to(V(0.2, 0.9, 6.1), V(0.05, 1.3, 1.2), 34, 0.6)
     yield* over(0.6, k => { heron.root.rotation.z = Math.PI / 2 - ease.io(k) * 0.42 })
-    yield* line('say', 'Vous avez une autorisation de manifester ?', { at: beak, off: S.narrow ? [0.1, -0.42] : [-0.3, -0.26] }, 0.3)
+    yield* line('say', tr('Vous avez une autorisation de manifester ?'), { at: beak, off: S.narrow ? [0.1, -0.42] : [-0.3, -0.26] }, 0.3)
     cam.cut(V(0.2, 1.4, 10.0), V(0, 2.2, 0), 36)
     cam.to(V(0.2, 1.4, 9.8), V(0, 2.2, 0), 36, 0.5)
     const mute = S.say('sfx', '…', { at: V(0, 3.6, 0), off: [0, -0.1], size: 0.2, tilt: 0 })
@@ -403,7 +404,7 @@ export function* revolution(S: Stage): Script {
     cineSound.slam()
     cam.shake(0.3)
     S.fx.burst(V(-0.9, 1.4, 2.4), 1.6)
-    const bonk = S.say('sfx', 'BONK', { at: V(-0.8, 1.4, 2.0), off: [0.06, -0.22], size: 0.2, tilt: 9 })
+    const bonk = S.say('sfx', tr('BONK'), { at: V(-0.8, 1.4, 2.0), off: [0.06, -0.22], size: 0.2, tilt: 9 })
     yield* over(0.28, k => {
       heron.root.rotation.z = Math.PI / 2 - 0.42 * (1 - ease.in(k))
       drum.position.set(-0.85 - k * 0.9, 1.35 * (1 - k) + 0.25 * k, 1.95 + k * 0.9)
@@ -425,7 +426,7 @@ export function* revolution(S: Stage): Script {
     cam.to(V(0.2, 0.9, 9.2), V(S.narrow ? 0 : -0.9, 2.5, 0), 38, 0.8)
     ui({ lines: true })
     S.fx.spray('paper', V(0, 5, 0), 50, { speed: 4.5, up: 1, gravity: 1.2, life: 3.4, size: 0.42, spread: 4, air: true })
-    for (const [part, text] of [['swim', 'La baignade !'], ['revo', 'La révolution !']] as const) {
+    for (const [part, text] of [['swim', tr('La baignade !')], ['revo', tr('La révolution !')]] as const) {
       chant.say(part, true, true)
       cam.shake(0.14)
       cry = S.say('shout', text, { at: me.mouth, off: S.narrow ? [0, -0.4] : [-0.7, -0.1] })

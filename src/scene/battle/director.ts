@@ -8,6 +8,7 @@ import type { Fighter, Tools } from './stage'
 import { imprintTexture, makeStamp } from './heron'
 import { isBoss } from './stage'
 import { makeArchotter, makeCup, makeGiantHat, makeLeviathan, makeWave, makeYarnBall } from './summons'
+import { locale, tr } from '../../i18n'
 
 // ——— Le metteur en scène. Chaque coup est un petit script : il attend, déplace, frappe, coupe
 // la caméra… Un script est un générateur : chaque `yield` rend la main jusqu'à l'image suivante
@@ -33,8 +34,8 @@ const centre = (list: Fighter[]) => list.reduce((p, f) => p.add(f.pos), V(0, 0, 
 
 /** Les dégâts de l'action en cours, cible par cible : le total s'affiche après le dernier coup. */
 const tally = new Map<string, { sum: number; done: number; of: number }>()
-const num = (n: number) => n.toLocaleString('fr-FR')
-const SMASH = ['VLAN', 'PAF', 'BAM', 'TCHAC', 'BOUM']
+const num = (n: number) => n.toLocaleString(locale)
+const SMASH = [tr('VLAN'), tr('PAF'), tr('BAM'), tr('TCHAC'), tr('BOUM')]
 
 /** Le coup porte : éclat, chiffre, recul, secousse, arrêt sur image. */
 function strike(T: Tools, h: Hit, o: { size?: number; delay?: number; quiet?: boolean } = {}) {
@@ -61,10 +62,10 @@ function strike(T: Tools, h: Hit, o: { size?: number; delay?: number; quiet?: bo
   if (run) {
     run.sum += h.amount
     battleSound.combo(run.done++)
-    if (run.done === run.of) T.fx.label(top.clone().add(V(0, -1.15, 0.3)), `${run.of} COUPS · ${num(run.sum)}`, { size: 0.95 + heft * 0.2, light: true, delay: 0.22, drift: 0, life: 1.6 })
+    if (run.done === run.of) T.fx.label(top.clone().add(V(0, -1.15, 0.3)), tr('{0} COUPS · {1}', run.of, num(run.sum)), { size: 0.95 + heft * 0.2, light: true, delay: 0.22, drift: 0, life: 1.6 })
   }
   if (h.crit) {
-    T.fx.label(top.clone().setY(top.y - 0.62), 'CRITIQUE !', { size: 0.8, delay: 0.06, drift: 0 })
+    T.fx.label(top.clone().setY(top.y - 0.62), tr('CRITIQUE !'), { size: 0.8, delay: 0.06, drift: 0 })
     battleSound.crit()
   }
   if (heavy) {
@@ -80,7 +81,7 @@ function strike(T: Tools, h: Hit, o: { size?: number; delay?: number; quiet?: bo
     battleSound.smash(heft)
     if (last && heft > 0.75 && !h.broke) T.screen({ type: 'invert' })
   }
-  if (h.weak) T.fx.label(top.clone().setY(top.y + 0.55), 'FAIBLESSE', { size: 0.62, light: true, delay: 0.08, drift: 0 })
+  if (h.weak) T.fx.label(top.clone().setY(top.y + 0.55), tr('FAIBLESSE'), { size: 0.62, light: true, delay: 0.08, drift: 0 })
   if (h.stole) T.fx.spray('pebble', at, 5, { speed: 1.6, up: 3, life: 0.9, size: 0.24 })
   if (!o.quiet) {
     T.camera.shake((h.broke ? 0.26 : h.weak ? 0.15 : 0.09) + heft * 0.22 + (h.crit ? 0.05 : 0))
@@ -94,7 +95,7 @@ function strike(T: Tools, h: Hit, o: { size?: number; delay?: number; quiet?: bo
     T.field.cheer(1)
     T.fx.ring(feet(f), 2.6, 0.6)
     T.fx.spray('star', at, 10, { speed: 3.4, up: 3.4, life: 0.9, size: 0.3 })
-    T.fx.label(top.clone().setY(top.y + 0.95), 'SONNÉ !', { size: 1.35, delay: 0.16, drift: 0, life: 1.4 })
+    T.fx.label(top.clone().setY(top.y + 0.95), tr('SONNÉ !'), { size: 1.35, delay: 0.16, drift: 0, life: 1.4 })
     battleSound.shatter()
   }
   if (h.ko) {
@@ -103,7 +104,7 @@ function strike(T: Tools, h: Hit, o: { size?: number; delay?: number; quiet?: bo
     if (f.side === 'enemy') {
       T.fx.spray(f.unit.model === 'mouette' || f.unit.model === 'goeland' ? 'feather' : 'star', at, 14, { speed: 2.6, up: 3.5, gravity: 3, life: 1.2, size: 0.28 })
       battleSound.poof()
-    } else T.fx.label(top.clone().setY(top.y - 0.2), 'K.-O.', { size: 0.9, delay: 0.35, light: true, drift: 0 })
+    } else T.fx.label(top.clone().setY(top.y - 0.2), tr('K.-O.'), { size: 0.9, delay: 0.35, light: true, drift: 0 })
   }
 }
 /** Les combattants touchés reprennent leurs esprits à ce moment (ms de scène). */
@@ -549,7 +550,7 @@ const MOVES: Record<string, Move> = {
     yield* lob(T, letter, chest(f).setY(2.6), chest(t), 0.36, 0.9, 22)
     T.fx.slash(chest(t).add(V(0, 0.1, 0.5)), 1.8, 0.7, true)
     yield* volley(T, ev.hits, 0.1, on, { size: 1.2 })
-    T.fx.label(V(t.pos.x, t.actor.height + 0.7, t.pos.z + 0.3), 'EN DEMEURE', { size: 0.75, light: true, drift: 0 })
+    T.fx.label(V(t.pos.x, t.actor.height + 0.7, t.pos.z + 0.3), tr('EN DEMEURE'), { size: 0.75, light: true, drift: 0 })
     blessed(T, ev, on)
     yield* wait(0.6)
   },
@@ -723,7 +724,7 @@ const MOVES: Record<string, Move> = {
 }
 
 /** Les effets posés : flèches et mentions. */
-const EFFECT: Record<string, [string, Bit]> = { force: ['FORCE', 'up'], garde: ['PROTÉGÉ', 'plus'], faiblesse: ['AFFAIBLI', 'down'], cible: ['À MOI !', 'star'] }
+const EFFECT: Record<string, [string, Bit]> = { force: [tr('FORCE'), 'up'], garde: [tr('PROTÉGÉ'), 'plus'], faiblesse: [tr('AFFAIBLI'), 'down'], cible: [tr('À MOI !'), 'star'] }
 function blessed(T: Tools, ev: BattleEvent, on: Callbacks) {
   on.impact()
   const rank = new Map<string, number>()
@@ -936,7 +937,7 @@ function* healsAfter(T: Tools, _f: Fighter, ev: BattleEvent): Script {
     if (!t) return
     t.unit = { ...t.unit, hp: Math.max(1, t.unit.hp) }
     T.fx.heal(feet(t))
-    if (h.amount) T.fx.label(V(t.pos.x, t.actor.height + 0.1, t.pos.z + 0.3), h.revived ? 'DEBOUT !' : `+${h.amount}`, { light: true, delay: i * 0.08, drift: 0 })
+    if (h.amount) T.fx.label(V(t.pos.x, t.actor.height + 0.1, t.pos.z + 0.3), h.revived ? tr('DEBOUT !') : `+${h.amount}`, { light: true, delay: i * 0.08, drift: 0 })
     if (h.revived) T.fx.beam(t.pos, 1.2, 0.9)
   })
   yield* wait(0.8)
@@ -1024,7 +1025,7 @@ export const direct = {
           T.camera.shake(0.05)
           yield* wait(0.13)
         }
-        T.fx.label(V(f.pos.x + 0.4, f.actor.hitY + 0.2, f.pos.z + 1), 'IL PREND SON ÉLAN', { size: 0.7, light: true, drift: 0 })
+        T.fx.label(V(f.pos.x + 0.4, f.actor.hitY + 0.2, f.pos.z + 1), tr('IL PREND SON ÉLAN'), { size: 0.7, light: true, drift: 0 })
         f.unit = { ...f.unit, charging: true }
         yield* wait(0.5)
       } else if (ev.kind === 'phase') {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { battleBus, type ScreenFx } from '../game/battleBus'
 import { battleSound } from '../game/battleSound'
+import { tr } from '../i18n'
 import { words } from './words'
 
 // ——— Ce qui se passe « sur l'écran » pendant un combat : bannière d'appel façon manga, noms des
@@ -55,7 +56,7 @@ export function BattleScreen({ banner, cut, face, speed, onCut }: {
             <div className="cut__text">
               <span className="cut__who">{cut.who}</span>
               <span className="cut__title">{words(cut.title).map(w => <span key={w.at}>{[...w.text].map((c, i) => <i key={i} style={{ animationDelay: `calc(var(--d) * ${0.16 + (w.at + i) * 0.011})` }}>{c}</i>)}</span>)}</span>
-              <span className="cut__quote">« {cut.quote} »</span>
+              <span className="cut__quote">{tr('« {0} »', cut.quote)}</span>
             </div>
           </div>
           <div className="cut__slam" />

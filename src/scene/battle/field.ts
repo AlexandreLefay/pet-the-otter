@@ -9,7 +9,7 @@ import { painted } from '../textures'
 // étendards, un portique de bois flotté et un grand soleil. Tout se fond dans le papier au
 // loin. `mood` fait tomber la nuit (les appels) : le papier devient encre.
 
-export const SAND_R = 6.6
+const SAND_R = 6.6
 const PAPER = new THREE.Color(0xf4f1ea)
 const NIGHT = new THREE.Color(0x2a2926)
 
@@ -60,7 +60,6 @@ const cloudTexture = () => painted(256, 96, x => {
   x.stroke()
 })
 
-export type Field = ReturnType<typeof createField>
 
 export function createField(kit: Kit, otters: Otters, scene: THREE.Scene) {
   const { add, black, tone } = kit

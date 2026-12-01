@@ -57,7 +57,7 @@ export function Guide() {
   useEffect(() => { if (step === 'caresse' && caresses >= start + 3) finishStep('caresse') }, [step, caresses, start])
   useEffect(() => { if (step === 'achat' && bought && !isForced()) finishStep('achat') }, [step, bought])
   useEffect(() => { if (step === 'humeur' && mood >= 80) finishStep('humeur') }, [step, mood])
-  useEffect(() => { if (step === 'maree') { const off = useGame.subscribe(s => { if (s.tiding) finishStep('maree') }); return off } }, [step])
+  useEffect(() => (step === 'maree' ? useGame.subscribe(s => { if (s.tiding) finishStep('maree') }) : undefined), [step])
   if (!step || !closedWelcome) return null
   return step === 'caresse' ? <PetGesture left={start + 3 - caresses} /> : <Bubble key={step} step={step} />
 }

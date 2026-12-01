@@ -61,6 +61,7 @@ export function SceneView() {
     window.addEventListener('loutre-passer', onSkip)
     // les jeux du casino animent la scène (roulette, dés)
     battleBus.stage = s.battle
+    battleBus.prepare = s.prepare
     battleBus.face = s.portrait
     gameBus.spin = n => s.spinRoulette(n)
     gameBus.roll = (a, b) => s.rollDice(a, b)
@@ -80,7 +81,7 @@ export function SceneView() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('resize', onResize)
       window.removeEventListener('loutre-passer', onSkip)
-      battleBus.stage = battleBus.face = null
+      battleBus.stage = battleBus.prepare = battleBus.face = null
       gameBus.spin = gameBus.roll = gameBus.fly = undefined
       unsub()
       s.dispose()

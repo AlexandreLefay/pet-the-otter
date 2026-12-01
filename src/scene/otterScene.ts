@@ -18,10 +18,9 @@ import * as THREE from 'three'
 import type { TableCard, Venue } from '../game/casino'
 import { buildAmbience } from './ambience'
 import { bake, batch } from './bake'
-import { createPortraits } from './battle/portrait'
-import { createStage, type Stage } from './battle/stage'
+import type { Stage } from './battle/stage'
 import type { CineKind } from '../game/cineBus'
-import { createCinema, type Cinema } from './story/cinema'
+import type { Cinema } from './story/cinema'
 import { createFlight, type FlightInput } from './flight'
 import { createBand } from './band'
 import { CameraRig } from './camera'
@@ -41,6 +40,17 @@ import { createRipples } from './ripples'
 import { disposeCardTextures } from './textures'
 import { createTide } from './tide'
 import { createWater } from './water'
+
+type Show = typeof import('./show')
+let show: Show | null = null
+let loading: Promise<Show> | null = null
+/** Charge la scène de combat, les animations d'histoire et les portraits (une seule fois). */
+const loadShow = () => (loading ??= import('./show').then(m => (show = m), (err: unknown) => {
+  loading = null
+  throw err
+}))
+/** Une fois le jeu affiché, on prend de l'avance (ms). */
+const PRELOAD_MS = 2500
 
 export { OTTER_HOVER_ATTR, PLACE_HOVER_ATTR } from './input'
 
@@ -114,7 +124,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const band = createBand()
   const reflection = createReflection(scene)
   const sky = createSun(scene)
-  let portraits: ReturnType<typeof createPortraits> | null = null
+  let portraits: ReturnType<Show['createPortraits']> | null = null
 
   /** Oriente une tête : face à nous, légèrement inclinée vers le ciel et vers l'avant. */
   const gq = new THREE.Quaternion(), gUp = new THREE.Vector3(), gFwd = new THREE.Vector3(), gp = new THREE.Vector3()
@@ -186,11 +196,12 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     synced = true
   }
 
-  // ——— la scène de combat : son propre monde, construit au premier combat
+  // ——— la scène de combat : son propre monde, construit au premier combat (`prepare` avant)
   let stage: Stage | null = null
   const battle = () => {
     if (!stage) {
-      stage = createStage(kit, otters, renderer, el)
+      if (!show) return null
+      stage = show.createStage(kit, otters, renderer, el)
       quality.watch(size => stage?.setShadows(size))
     }
     return stage
@@ -198,6 +209,21 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
 
   // ——— les animations d'histoire
   let cinema: Cinema | null = null
+  /** l'animation demandée, tant que son code arrive */
+  let pending: { kind: CineKind; done: () => void } | null = null
+  let disposed = false
+  const startCine = () => {
+    if (!pending || !show || disposed) return
+    const { kind, done } = pending
+    pending = null
+    cinema ??= show.createCinema(kit, otters, renderer, el)
+    cinema.play(kind, done)
+  }
+  const dropCine = () => {
+    const p = pending
+    pending = null
+    return p
+  }
 
   // ——— le pointeur
   const unbind = bindPointer(el, renderer.domElement, rig, {
@@ -237,6 +263,11 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     if (lowPower) renderer.shadowMap.needsUpdate = frames++ % 3 === 0
     last = t
     clock = t
+    // une animation va commencer : on ne montre pas le plateau entre les deux
+    if (pending) {
+      raf = requestAnimationFrame(loop)
+      return
+    }
     // pendant une animation d'histoire, ou un combat, on ne dessine qu'elle
     if (cinema?.active) {
       cinema.frame(dt)
@@ -281,6 +312,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     raf = requestAnimationFrame(loop)
   }
   raf = requestAnimationFrame(loop)
+  const preload = setTimeout(() => { loadShow().catch(() => { /* réseau : on réessaiera au besoin */ }) }, PRELOAD_MS)
   // trait qui tremble : on re-tire l'épaisseur du contour toutes les 140 ms
   const boil = setInterval(() => { if (!document.hidden) kit.boil() }, 140)
 
@@ -315,15 +347,25 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     setTide: (on: boolean) => (on ? tide.start() : tide.stop()),
     /** Joue une animation d'histoire, ou la passe (null). */
     cine(kind: CineKind | null, onDone?: () => void) {
-      if (!kind) { cinema?.stop(); return }
-      cinema ??= createCinema(kit, otters, renderer, el)
-      cinema.play(kind, () => onDone?.())
+      if (!kind) {
+        pending = null
+        cinema?.stop()
+        return
+      }
+      pending = { kind, done: () => onDone?.() }
+      // sans réseau, pas d'animation : le jeu continue
+      loadShow().then(startCine, () => dropCine()?.done())
     },
-    skipCine: () => cinema?.skip(),
+    skipCine: () => { const p = dropCine(); if (p) p.done(); else cinema?.skip() },
     /** Grand portrait d'une loutre de l'équipe. */
-    portrait: (model: string) => (portraits ??= createPortraits(kit, otters, renderer))(model, 'hero', true),
+    portrait: async (model: string) => {
+      const { createPortraits } = await loadShow()
+      return disposed ? '' : (portraits ??= createPortraits(kit, otters, renderer))(model, 'hero', true)
+    },
+    /** Charge de quoi se battre : à attendre avant `battle`. */
+    prepare: loadShow,
     /** La scène de combat (construite au premier combat). */
-    battle: () => battle().api,
+    battle: () => battle()?.api ?? null,
     /** Place prise par l'interface, à droite et en bas (pixels). */
     inset: (right: number, bottom: number, now = false) => rig.inset(right, bottom, now),
     /** Fait tourner la vue d'un quart de tour (dir = 1 ou -1). */
@@ -331,7 +373,10 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     /** Commandes du biplan (boutons tactiles) ; le clavier est lu directement. */
     setFlightInput: (input: Partial<FlightInput>) => { Object.assign(flight.input, input) },
     dispose() {
+      disposed = true
+      pending = null
       cancelAnimationFrame(raf)
+      clearTimeout(preload)
       clearInterval(boil)
       ripples.dispose()
       ro.disconnect()

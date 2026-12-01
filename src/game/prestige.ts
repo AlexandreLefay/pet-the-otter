@@ -109,7 +109,6 @@ export function bonuses(s: PrestigeState) {
     crit: has(k, 'eclat') ? 0.1 : 0,
   }
 }
-export type Bonuses = ReturnType<typeof bonuses>
 
 /** Contenance de la flaque : au-delà, les galets débordent et sont perdus. */
 export function capacity(s: Pick<PrestigeState, 'marees' | 'blessings' | 'skills'>) {

@@ -134,7 +134,6 @@ const textTex = (text: string, size: number, light: boolean) => {
 }
 
 interface Effect { obj: THREE.Object3D; age: number; life: number; tick: (k: number, age: number, dt: number) => void; end?: () => void }
-export type Fx = ReturnType<typeof createFx>
 
 export function createFx(kit: Kit, scene: THREE.Scene) {
   const live: Effect[] = []

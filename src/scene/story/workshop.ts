@@ -48,7 +48,7 @@ const sheet = (x: Ctx, w: number, h: number) => {
 }
 
 /** Le devis. */
-export const BILL: [string, string][] = [
+const BILL: [string, string][] = [
   ['planches', '40'],
   ['colle (beaucoup)', '120'],
   ['gros bouton rouge', '9 000'],

@@ -33,13 +33,7 @@ let ids = 0
 /** le combat est toujours là (on n'est pas sorti pendant une animation) */
 const playing = () => !!useGame.getState().battle
 
-export function BattlePanel() {
-  const battle = useGame(s => s.battle)
-  if (!battle) return null
-  return <BattleView key={battle.mode} mode={battle.mode} />
-}
-
-function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
+export function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   const finale = mode === 'finale'
   const [wave, setWave] = useState(1)
   // dans l'arène, seules les loutres recrutées se battent ; pour le combat final, toutes accourent
@@ -109,14 +103,14 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   }, [b, finale])
   useEffect(() => () => {
     document.documentElement.classList.remove(IN_BATTLE)
-    battleBus.stage?.().close()
+    battleBus.stage?.()?.close()
   }, [])
-  useEffect(() => { battleBus.stage?.().setSpeed(fast ? 1.7 : 1) }, [fast, shown])
+  useEffect(() => { battleBus.stage?.()?.setSpeed(fast ? 1.7 : 1) }, [fast, shown])
 
   const finish = () => {
     const s = useGame.getState()
     const won = b.phase === 'won'
-    battleBus.stage?.().finish(won)
+    battleBus.stage?.()?.finish(won)
     if (won) {
       if (finale) { setResult('Le Grand Percepteur referme son dossier, sans sa veste. Le milliard reste dans la flaque. Les loutres ont gagné !'); return }
       const reward = Math.round(Math.max(200, perSecond(s) * 15 * (1 + wave * 0.25)))
@@ -159,7 +153,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
     const done = () => {
       if (!playing()) return
       refresh(b)
-      battleBus.stage?.().sync(toStage(b))
+      battleBus.stage?.()?.sync(toStage(b))
       setBanner(null)
       setCut(null)
       setCine(false)
@@ -175,7 +169,6 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
   // le tour des ennemis se joue tout seul
   const foeTurn = useRef(() => {})
   // (l'affectation seule : rien n'est joué pendant cet effet)
-  // oxlint-disable-next-line eslint-plugin-react-hooks/exhaustive-deps
   useEffect(() => { foeTurn.current = () => { if (b.phase === 'enemy') play(b.enemyAct()) } })
   useEffect(() => {
     if (busy || result) return
@@ -229,16 +222,17 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
 
   // la scène suit : qui joue, qui on peut viser, qui est visé
   const handlers = useRef({ pick, setHover })
+  // (on range les fonctions du moment : aucun état ne change ici)
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { handlers.current = { pick, setHover } })
   const turnKey = heroTurn ? u.key : null
-  useEffect(() => { if (shown) battleBus.stage?.().turn(turnKey) }, [turnKey, shown])
+  useEffect(() => { if (shown) battleBus.stage?.()?.turn(turnKey) }, [turnKey, shown])
   const aimKeys = targets.join()
   useEffect(() => {
     if (!shown) return
-    battleBus.stage?.().aim(aimKeys ? aimKeys.split(',') : null, k => handlers.current.pick(k), k => { if (k) battleSound.hover(); handlers.current.setHover(k) })
+    battleBus.stage?.()?.aim(aimKeys ? aimKeys.split(',') : null, k => handlers.current.pick(k), k => { if (k) battleSound.hover(); handlers.current.setHover(k) })
   }, [aimKeys, shown])
-  useEffect(() => { battleBus.stage?.().point(pointed) }, [pointed])
+  useEffect(() => { battleBus.stage?.()?.point(pointed) }, [pointed])
 
   // le menu de test
   useEffect(() => {
@@ -247,7 +241,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
       else if (what === 'heal') b.heroes.forEach(h => Object.assign(h, { hp: h.maxHp, sp: h.maxSp }))
       else b.enemies.forEach(e => { if (e.hp > 0) e.hp = Math.max(1, Math.round(e.maxHp * (e.enemy?.phases?.[e.phase]?.at ?? 0)) + 10) })
       setView(snapshot(b))
-      if (!busy) battleBus.stage?.().sync(toStage(b))
+      if (!busy) battleBus.stage?.()?.sync(toStage(b))
     }
     return () => { battleBus.cheat = null }
   }, [b, busy])
@@ -259,7 +253,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
       const phone = window.matchMedia(PHONE).matches
       const tops = [...(root.current?.querySelectorAll<HTMLElement>('.bt-menu, .bt-party') ?? [])].map(el => el.getBoundingClientRect().top)
       const heads = [...(root.current?.querySelectorAll<HTMLElement>('.bt-order, .bt-boss') ?? [])].map(el => el.getBoundingClientRect().bottom)
-      battleBus.stage?.().cover(...(phone && tops.length && !cine ? [Math.max(0, window.innerHeight - Math.min(...tops)), Math.max(0, ...heads)] as const : [0, 0] as const))
+      battleBus.stage?.()?.cover(...(phone && tops.length && !cine ? [Math.max(0, window.innerHeight - Math.min(...tops)), Math.max(0, ...heads)] as const : [0, 0] as const))
     }
     fit()
     window.addEventListener('resize', fit)
@@ -353,7 +347,7 @@ function BattleView({ mode }: { mode: 'arena' | 'finale' }) {
 
         {/* ——— l'étiquette de chaque ennemi, à ses pieds */}
         {enemies.map(x => (
-          <div key={x.key} className="bt-anchor" ref={el => { battleBus.stage?.().anchor(x.key, el) }}>
+          <div key={x.key} className="bt-anchor" ref={el => { battleBus.stage?.()?.anchor(x.key, el) }}>
             {x.hp > 0 && (
               <button className={'bt-plate' + (pointed === x.key ? ' bt-plate--hot' : '') + (x.broken ? ' bt-plate--broken' : '') + (x.enemy?.boss ? ' bt-plate--boss' : '')} disabled={!targets.includes(x.key)}
                 onClick={() => pick(x.key)} onPointerEnter={() => targets.includes(x.key) && setHover(x.key)} onPointerLeave={() => setHover(null)}>

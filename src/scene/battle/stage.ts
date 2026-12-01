@@ -135,7 +135,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
     fighters.delete(f.key)
   }
   const sync = (units: StageUnit[]) => {
-    for (const f of [...fighters.values()]) {
+    for (const f of fighters.values()) {
       const u = units.find(x => x.key === f.key)
       if (!u || u.model !== f.unit.model) remove(f)
     }
@@ -240,7 +240,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       field.storm(storm)
       field.mood(0)
       // les ennemis de la vague précédente laissent la place (mêmes clés, autres modèles)
-      for (const f of [...fighters.values()]) if (f.side === 'enemy') remove(f)
+      for (const f of fighters.values()) if (f.side === 'enemy') remove(f)
       sync(units)
       renderer.compile(scene, camera.cam)
       run(direct.intro(tools, onReady))
@@ -252,7 +252,7 @@ export function createStage(kit: Kit, otters: Otters, renderer: THREE.WebGLRende
       fx.clear()
       setHover(null)
       anchors.clear()
-      for (const f of [...fighters.values()]) remove(f)
+      for (const f of fighters.values()) remove(f)
     },
     sync,
     play(ev: BattleEvent, on) {

@@ -322,11 +322,11 @@ export function makeStudy(kit: Kit, set: THREE.Object3D) {
     night(on: boolean) { night.visible = on; day.visible = !on },
     /** les feuilles s'envolent, de 0 à 1 (0 ou 1 : rangées) */
     storm(k: number) {
-      pages.forEach(p => {
-        p.m.visible = k > 0 && k < 1
+      pages.forEach(leaf => {
+        leaf.m.visible = k > 0 && k < 1
         const t = k * 2
-        p.m.position.set(0.1 + Math.cos(p.a) * p.v * t, 1.3 + p.u * t - 1.35 * t * t, 0.7 + Math.sin(p.a) * p.v * t * 0.8)
-        p.m.rotation.set(p.s + t * 3, p.a + t * 2, t * 4)
+        leaf.m.position.set(0.1 + Math.cos(leaf.a) * leaf.v * t, 1.3 + leaf.u * t - 1.35 * t * t, 0.7 + Math.sin(leaf.a) * leaf.v * t * 0.8)
+        leaf.m.rotation.set(leaf.s + t * 3, leaf.a + t * 2, t * 4)
       })
     },
     tick(t: number) {

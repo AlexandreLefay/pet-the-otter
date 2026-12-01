@@ -34,7 +34,7 @@ export function adoptKey(key: unknown) {
 let uid: Promise<string> | null = null
 /** Le compte anonyme de ce navigateur. */
 export const signIn = () => (uid ??= (async () => {
-  const [{ database }, lib] = await Promise.all([getFirebase(), import('firebase/auth')])
+  const [{ database }, lib] = await Promise.all([getFirebase(), import('@firebase/auth')])
   const auth = lib.initializeAuth(database.app, { persistence: [lib.indexedDBLocalPersistence, lib.browserLocalPersistence, lib.inMemoryPersistence] })
   await auth.authStateReady()
   return (auth.currentUser ?? (await lib.signInAnonymously(auth)).user).uid

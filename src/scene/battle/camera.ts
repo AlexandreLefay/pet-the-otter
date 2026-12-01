@@ -3,7 +3,7 @@ import * as THREE from 'three'
 // ——— La caméra de combat, en perspective : elle glisse d'un plan à l'autre (ou coupe net),
 // penche, tremble à l'impact, et respire doucement entre les coups.
 
-export interface Shot { pos: THREE.Vector3; look: THREE.Vector3; fov: number; roll: number }
+interface Shot { pos: THREE.Vector3; look: THREE.Vector3; fov: number; roll: number }
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const smooth = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k) }

@@ -9,6 +9,8 @@ import { usePseudo } from './useTop'
 // ——— Ce qui s'écrit par-dessus les animations d'histoire : bandes noires, bulles, titre,
 // chapitre suivant, générique, et le bouton pour passer.
 
+const skip = () => window.dispatchEvent(new Event('loutre-passer'))
+
 export function Cinema() {
   const kind = useGame(s => s.cine)
   if (!kind) return null
@@ -17,7 +19,6 @@ export function Cinema() {
 
 function CineOverlay({ kind }: { kind: CineKind }) {
   const ui = useSyncExternalStore(cineUi.subscribe, cineUi.get)
-  const skip = () => window.dispatchEvent(new Event('loutre-passer'))
   // le bouton n'arrive qu'après un instant : on ne passe pas par accident
   const [ready, setReady] = useState(false)
   useEffect(() => {

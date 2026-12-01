@@ -89,7 +89,6 @@ button { font: inherit; color: inherit; }
 
 /* à droite, rien qu'une pile de boîtes posées sur la scène ; on la voit entre elles */
 .panel { position: absolute; right: 24px; top: 104px; bottom: 24px; width: calc(var(--side) - 24px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow); scrollbar-width: thin; }
-.panel__empty { color: var(--graphite); text-wrap: pretty; }
 
 /* ——— Boutique : des cartes flottantes, rangées par sections */
 .panel--shop { right: 8px; top: 138px; bottom: 0; width: calc(var(--side) + 4px); gap: 18px; padding: 14px 10px 76px 12px; background: none; border: 0; box-shadow: none; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; -webkit-mask-image: linear-gradient(transparent, #000 14px calc(100% - 70px), transparent calc(100% - 8px)); mask-image: linear-gradient(transparent, #000 14px calc(100% - 70px), transparent calc(100% - 8px)); }
@@ -233,6 +232,11 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .chooser__cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 14px; }
 .chooser__card { width: 190px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; }
 
+/* ——— Quand tout casse */
+.crash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: var(--paper); }
+.crash b { font-family: var(--font-display); font-size: 26px; }
+.crash p { margin: 0; color: var(--graphite); }
+
 /* ——— La boîte à idées */
 .idea { display: flex; flex-direction: column; gap: 10px; }
 .idea p { margin: 0; }
@@ -309,7 +313,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 /* ——— Casino : choix du jeu, roulette, chō-han (mêmes panneaux que le blackjack) */
 /* ——— aux commandes du biplan : la scène prend tout l'écran, l'interface s'efface */
 .game--flying .scene { inset: 0; }
-.game--flying .buyamt, .game--flying .cue, .game--flying .dock, .game--flying .sheet, .game--flying .quick, .game--flying .panel, .game--flying .tabs, .game--flying .mood, .game--flying .extras, .game--flying .rotate, .game--flying .hint, .game--flying .menu-btn, .game--flying .online { display: none; }
+.game--flying .buyamt, .game--flying .cue, .game--flying .dock, .game--flying .sheet, .game--flying .quick, .game--flying .panel, .game--flying .tabs, .game--flying .mood, .game--flying .extras, .game--flying .rotate, .game--flying .hint, .game--flying .online { display: none; }
 .game--flying .counter { left: 50%; }
 /* en vol, les messages passent en haut, sous le compteur : ils ne chevauchent plus le rappel des commandes */
 .game--flying .toast { left: 50%; top: 112px; bottom: auto; max-width: min(640px, calc(100vw - 32px)); }
@@ -370,7 +374,6 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .casino__game:disabled { box-shadow: none; opacity: 0.45; cursor: default; }
 .casino__game b { font-family: var(--font-display); font-size: 13px; }
 .casino__game span { font-size: 11px; color: var(--graphite); line-height: 1.35; }
-.rl__grid { display: flex; flex-wrap: wrap; gap: 6px; }
 .rl__num { width: 42px; padding: 4px 0; text-align: center; font-family: var(--font-display); font-size: 12px; background: var(--paper); border: 2px solid var(--ink); }
 .rl__result { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
 .rl__ball { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; border: 2px solid var(--ink); }
@@ -471,7 +474,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .game { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .probe { width: 0; height: var(--sheet); }
   .scene { filter: none; }
-  .logo, .menu-btn { display: none; }
+  .logo { display: none; }
 
   /* en haut */
   .counter { left: calc(50% + 22px); top: calc(8px + var(--safe-t)); gap: 1px; }

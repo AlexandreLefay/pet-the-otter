@@ -22,12 +22,17 @@ function Banner({ id, back }: { id: string; back: boolean }) {
   const hero = HEROES.find(h => h.id === id)!
   const recruit = RECRUITS[id]
   // le portrait est dessiné avec le vrai modèle, une fois
-  const [face] = useState(() => battleBus.face?.(hero.look))
+  const [face, setFace] = useState('')
+  useEffect(() => {
+    let live = true
+    battleBus.face?.(hero.look).then(src => { if (live) setFace(src) }, () => { /* sans portrait */ })
+    return () => { live = false }
+  }, [hero.look])
   const close = () => useGame.getState().dismissJoined()
   useEffect(() => {
     battleSound.slam()
-    const id = window.setTimeout(() => useGame.getState().dismissJoined(), LAST_MS)
-    return () => window.clearTimeout(id)
+    const timer = window.setTimeout(() => useGame.getState().dismissJoined(), LAST_MS)
+    return () => window.clearTimeout(timer)
   }, [])
   return (
     <button className="recruit" onClick={close} aria-label={`${hero.name} ${back ? 'est de retour' : 'a rejoint l’équipe'}. ${back ? recruit.back : recruit.quote}`}>

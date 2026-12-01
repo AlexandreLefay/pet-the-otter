@@ -166,10 +166,10 @@ export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRend
         pages.set(panels, el.clientWidth, el.clientHeight)
       },
       show(i) { pages.show(i) },
-      say(kind, text, o = {}) {
+      say(voice, text, o = {}) {
         const id = ++ids
         if (o.at) voices.push({ id, at: o.at, panel: o.panel ?? -1 })
-        cineUi.set({ bubbles: [...cineUi.get().bubbles, { id, kind, text, off: o.off ?? [0, 0], size: o.size ?? 0.1, tilt: o.tilt ?? -8, corner: o.corner ?? 'tl' }] })
+        cineUi.set({ bubbles: [...cineUi.get().bubbles, { id, kind: voice, text, off: o.off ?? [0, 0], size: o.size ?? 0.1, tilt: o.tilt ?? -8, corner: o.corner ?? 'tl' }] })
         return id
       },
       hush(id) {

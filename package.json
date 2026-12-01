@@ -1,17 +1,30 @@
 {
   "name": "pet-the-otter",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Pet the otter : un jeu incrémental absurde où l’on caresse une loutre. https://pettheotter.com",
+  "homepage": "https://pettheotter.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AlexandreLefay/pet-the-otter.git"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "build:single": "tsc -b && vite build --mode single",
     "preview": "vite preview",
-    "build:single": "tsc -b && vite build --mode single"
+    "lint": "oxlint --deny-warnings",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run lint && tsc -b && npm test"
   },
   "dependencies": {
-    "firebase": "^13.4.0",
+    "@firebase/app": "^0.16.7",
+    "@firebase/auth": "^1.13.11",
+    "@firebase/database": "^1.1.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0",

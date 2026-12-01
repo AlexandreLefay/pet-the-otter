@@ -13,13 +13,14 @@ import { GOAL, SKILLS, bonuses, capacity, drawBlessings, pearlGain, startingStat
 import type { TableCard, Venue } from './casino'
 
 const SAVE_KEY = 'loutre-save-v2'
+const BROKEN_KEY = 'loutre-save-illisible'
 
 export interface Toast {
   id: number
   text: string
 }
 
-export interface Gain {
+interface Gain {
   id: number
   x: number
   y: number
@@ -211,7 +212,10 @@ function sanitize(raw: unknown): SavedState {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const owned: Record<string, number> = {}
   if (o.owned && typeof o.owned === 'object') {
-    for (const [k, v] of Object.entries(o.owned as Record<string, unknown>)) if (num(v) > 0) owned[k] = Math.floor(num(v))
+    for (const [k, v] of Object.entries(o.owned as Record<string, unknown>)) {
+      const max = UPGRADES.find(u => u.id === k)?.max ?? Infinity
+      if (num(v) >= 1) owned[k] = Math.min(max, Math.floor(num(v)))
+    }
   }
   // la table de blackjack s'installe désormais dans le casino : offert aux anciennes parties qui l'ont
   if (owned.blackjack && !owned.casino) owned.casino = 1
@@ -244,10 +248,13 @@ function snapshot(s: SavedState) {
   return { v: SAVE_VERSION, at: Date.now(), galets, totalGalets, caresses, owned, unlocked, chapters, perles, marees, blessings, skills, pending, finished, stats, facts }
 }
 function load(): SavedState {
+  let raw: string | null = null
   try {
-    const raw = localStorage.getItem(SAVE_KEY)
+    raw = localStorage.getItem(SAVE_KEY)
     return raw ? sanitize(JSON.parse(raw)) : { ...EMPTY }
   } catch {
+    // illisible : on en garde une copie avant que la nouvelle partie ne l'écrase
+    try { if (raw) localStorage.setItem(BROKEN_KEY, raw) } catch { /* stockage indisponible */ }
     return { ...EMPTY }
   }
 }
@@ -275,12 +282,14 @@ export function importSave(code: string) {
   try {
     const b64 = code.trim().replace(/^LOUTRE-/, '')
     const json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)))
-    const raw = JSON.parse(json)
+    const raw: unknown = JSON.parse(json)
+    // ce qui n'est pas une sauvegarde ne doit rien remplacer
+    if (!raw || typeof raw !== 'object' || !('owned' in raw) || !raw.owned || typeof raw.owned !== 'object') return false
     const data = sanitize(raw)
     cancelTide()
     useGame.setState({ ...data, humeur: 0, gains: [], toast: null, ending: false, tiding: false })
     save(useGame.getState())
-    adopt(raw.who)
+    adopt('who' in raw ? raw.who : null)
     // ce joueur a déjà vu l'arrivée
     markIntro()
     if (useGame.getState().cine === 'intro') useGame.setState({ cine: null })

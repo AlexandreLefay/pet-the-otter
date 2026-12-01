@@ -126,7 +126,7 @@ export function watchTop(n: number, onData: (list: Entry[]) => void, onError: ()
   getFirebase().then(({ db, database }) => {
     if (cancelled) return
     const q = db.query(db.ref(database, 'leaderboard'), db.orderByChild('score'), db.limitToLast(n))
-    const read = (snap: import('firebase/database').DataSnapshot) => {
+    const read = (snap: import('@firebase/database').DataSnapshot) => {
       if (cancelled) return
       const list: Entry[] = []
       snap.forEach(c => { list.push({ id: c.key!, ...(c.val() as Omit<Entry, 'id'>) }) })

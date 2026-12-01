@@ -16,21 +16,21 @@ const CONFIG = {
 export const firebaseEnabled = () => !!CONFIG.apiKey && !!CONFIG.databaseURL
 
 type Loaded = {
-  db: typeof import('firebase/database')
-  database: import('firebase/database').Database
+  db: typeof import('@firebase/database')
+  database: import('@firebase/database').Database
 }
 let loading: Promise<Loaded> | null = null
 
 /** Une deuxième application, à part, pour l'administrateur : sa connexion ne remplace pas celle du joueur. */
 export async function openFirebase(name: string): Promise<Loaded> {
-  const [{ initializeApp }, db] = await Promise.all([import('firebase/app'), import('firebase/database')])
+  const [{ initializeApp }, db] = await Promise.all([import('@firebase/app'), import('@firebase/database')])
   return { db, database: db.getDatabase(initializeApp(CONFIG, name)) }
 }
 
 /** L'application Firebase, chargée une seule fois. */
 export function getFirebase(): Promise<Loaded> {
   return (loading ??= (async () => {
-    const [{ initializeApp }, db] = await Promise.all([import('firebase/app'), import('firebase/database')])
+    const [{ initializeApp }, db] = await Promise.all([import('@firebase/app'), import('@firebase/database')])
     const app = initializeApp(CONFIG)
     return { db, database: db.getDatabase(app) }
   })())

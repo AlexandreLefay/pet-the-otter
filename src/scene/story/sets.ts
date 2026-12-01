@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { buildAmbience } from '../ambience'
 import { bake, batch } from '../bake'
-import { INK, seeded, type Kit } from '../kit'
+import { seeded, type Kit } from '../kit'
 import { MOM_LOOK, type Look, type OtterRig, type Otters } from '../otter'
 import { buildPlateau } from '../plateau'
 import { createWater } from '../water'
@@ -165,7 +165,6 @@ export function makeRocket(kit: Kit, otters: Otters) {
     set(k: number) { parts.forEach(p => place(p, k)); pilot.visible = k >= 1 },
   }
 }
-export type Rocket = ReturnType<typeof makeRocket>
 
 /** Celle d'en haut : une tête immense et noire, cornue, dont on ne voit que les yeux. */
 export function makeShadow() {
@@ -232,5 +231,3 @@ export function makePebbles(kit: Kit, n: number, radius: number) {
   bake(kit, g)
   return g
 }
-
-export const inkLine = () => new THREE.MeshBasicMaterial({ color: INK })

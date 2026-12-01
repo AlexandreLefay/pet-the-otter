@@ -26,7 +26,7 @@ export function backupDue() {
 }
 /** On vient de le proposer. */
 export const backupAsked = () => write({ at: Math.max(1, played()) })
-export const backupCopied = () => write({ at: Math.max(1, played()), copied: Date.now() })
+const backupCopied = () => write({ at: Math.max(1, played()), copied: Date.now() })
 /** « ne plus me le rappeler » */
 export const backupOff = () => write({ off: true })
 /** Date de la dernière copie (0 : jamais). */

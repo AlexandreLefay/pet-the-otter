@@ -47,13 +47,14 @@ export interface StageApi {
 }
 
 export const battleBus: {
-  /** la scène (construite au premier combat) */
-  stage: (() => StageApi) | null
+  /** la scène (construite au premier combat ; null tant que `prepare` n'a pas fini) */
+  stage: (() => StageApi | null) | null
+  prepare: (() => Promise<unknown>) | null
   screen: ((fx: ScreenFx) => void) | null
   /** rideau d'encre : couvre l'écran, appelle `then`, puis se retire */
   wipe: ((then: () => void) => void) | null
   /** triche du menu de test, pendant un combat */
   cheat: ((what: 'fever' | 'heal' | 'weaken') => void) | null
   /** grand portrait d'une loutre de l'équipe (bannière « a rejoint l'équipe ») */
-  face: ((model: string) => string) | null
-} = { stage: null, screen: null, wipe: null, cheat: null, face: null }
+  face: ((model: string) => Promise<string>) | null
+} = { stage: null, prepare: null, screen: null, wipe: null, cheat: null, face: null }

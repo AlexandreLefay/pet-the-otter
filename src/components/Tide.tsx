@@ -35,7 +35,8 @@ export function TidePanel() {
   const nextCap = capacity({ marees: marees + 1, blessings, skills })
 
   // bénédictions regroupées : « Doigts de fée ×2 »
-  const counts = blessings.reduce<Record<string, number>>((m, id) => ({ ...m, [id]: (m[id] || 0) + 1 }), {})
+  const counts: Record<string, number> = {}
+  blessings.forEach(id => { counts[id] = (counts[id] || 0) + 1 })
 
   return (
     <div className="panel panel--tide">

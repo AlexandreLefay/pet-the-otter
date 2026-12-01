@@ -1,4 +1,4 @@
-import type { Auth } from 'firebase/auth'
+import type { Auth } from '@firebase/auth'
 import { getFirebase, openFirebase } from './firebase'
 import type { Entry } from './leaderboard'
 
@@ -10,7 +10,7 @@ import type { Entry } from './leaderboard'
 // /admins/{uid} (database.rules.json) : afficher le panel sans s'être connecté ne donnerait rien.
 // La connexion s'oublie quand l'onglet se ferme. Mise en place : docs/admin.md.
 
-export const ADMIN_EMAIL = 'admin@pettheotter.com'
+const ADMIN_EMAIL = 'admin@pettheotter.com'
 
 export interface Player extends Entry { /** dernier envoi (ms) */ t: number }
 export interface Banned { id: string; name: string; t: number }
@@ -28,9 +28,9 @@ const fakes = (): Player[] => ['Loutre masquée', 'Moustache', 'Le rocher', 'Gal
 let base: ReturnType<typeof openFirebase> | null = null
 const getAdminBase = () => (base ??= openFirebase('admin').catch(err => { base = null; throw err }))
 
-let authing: Promise<{ lib: typeof import('firebase/auth'); auth: Auth }> | null = null
+let authing: Promise<{ lib: typeof import('@firebase/auth'); auth: Auth }> | null = null
 const getAuth = () => (authing ??= (async () => {
-  const [{ database }, lib] = await Promise.all([getAdminBase(), import('firebase/auth')])
+  const [{ database }, lib] = await Promise.all([getAdminBase(), import('@firebase/auth')])
   return { lib, auth: lib.initializeAuth(database.app, { persistence: lib.browserSessionPersistence }) }
 })().catch(err => { authing = null; throw err }))
 
@@ -100,7 +100,7 @@ export async function changePassword(old: string, next: string): Promise<LoginEr
 }
 
 /** Écoute un chemin de la base ; renvoie de quoi arrêter. */
-function listen(path: string, onData: (snap: import('firebase/database').DataSnapshot) => void, onError: () => void, top = 0, open = getAdminBase, by = 'score') {
+function listen(path: string, onData: (snap: import('@firebase/database').DataSnapshot) => void, onError: () => void, top = 0, open = getAdminBase, by = 'score') {
   let off = () => {}, cancelled = false
   open().then(({ db, database }) => {
     if (cancelled) return

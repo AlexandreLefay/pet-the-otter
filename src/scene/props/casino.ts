@@ -10,7 +10,7 @@ import type { PropCtx, PropDef } from './types'
 // directement sur le plateau. Chaque croupier est une loutre assise qui nous regarde.
 
 /** Emplacement d'une table : dans le casino s'il existe, sinon sur le plateau. */
-export const anchorFor = ({ places, scene }: PropCtx, k: string): THREE.Object3D =>
+const anchorFor = ({ places, scene }: PropCtx, k: string): THREE.Object3D =>
   (places.casino?.userData.anchors as Record<string, THREE.Object3D> | undefined)?.[k] ?? scene
 
 const wp = new THREE.Vector3(), wq = new THREE.Vector3()

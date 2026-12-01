@@ -190,6 +190,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* ——— Petit bouton : options du jeu, « sortir », « fermer »… */
 .btn-s { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 10px; font-family: var(--font-text); font-size: 12px; line-height: 1; white-space: nowrap; letter-spacing: 0; color: var(--ink); background: #fff; border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; transition: transform 90ms ease-out, box-shadow 90ms ease-out, background-color 90ms, color 90ms; }
+a.btn-s { text-decoration: none; }
 .btn-s svg { flex: none; }
 @media (hover: hover) { .btn-s:hover:not(:disabled) { background: var(--ink); color: var(--paper); } }
 .btn-s:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }

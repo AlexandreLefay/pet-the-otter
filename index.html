@@ -11,14 +11,19 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="Pet the otter" />
     <meta name="theme-color" content="#faf9f6" />
-    <meta name="description" content="Une loutre. Une flaque. Un milliard de galets." />
+    <meta name="description" content="Caresse une loutre, gagne des galets, agrandis sa flaque : un jeu incrémental (clicker) gratuit et absurde, sans compte, sur ordinateur et téléphone. Also in English." />
     <!-- aperçu quand on partage le lien (adresse complète obligatoire) -->
     <link rel="canonical" href="https://pettheotter.com/" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:locale:alternate" content="en_GB" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Pet the otter" />
-    <meta property="og:description" content="Une loutre. Une flaque. Un milliard de galets." />
+    <meta property="og:description" content="Une loutre. Une flaque. Un milliard de galets. Un jeu incrémental gratuit, dans le navigateur." />
+    <meta property="og:url" content="https://pettheotter.com/" />
+    <meta property="og:site_name" content="Pet the otter" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Pet the otter : une loutre blanche sur fond d’encre" />
     <meta property="og:image" content="https://pettheotter.com/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -26,7 +31,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" /></noscript>
-    <title>Pet the otter</title>
+    <title>Pet the otter, jeu incrémental gratuit avec une loutre</title>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Pet the otter", "url": "https://pettheotter.com/", "inLanguage": ["fr", "en"], "description": "Jeu incrémental (clicker) gratuit dans le navigateur : on caresse une loutre, on gagne des galets, on agrandit sa flaque.", "image": ["https://pettheotter.com/og.png", "https://pettheotter.com/captures/flaque.jpg"], "genre": ["Incremental game", "Clicker game", "Idle game"], "applicationCategory": "GameApplication", "gamePlatform": ["Web browser", "Mobile browser"], "operatingSystem": "Any", "playMode": "SinglePlayer", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
     <style>
       /* écran de chargement : affiché avant même que le JavaScript n'arrive (cf. src/boot.ts) */
       .boot { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #faf9f6; color: #1b1a18; font-family: 'IBM Plex Mono', monospace; transition: opacity 450ms ease; }
@@ -60,7 +66,15 @@
         })()
       </script>
     </div>
-    <div id="root"></div>
+    <!-- lu par les moteurs, et par qui n'a pas JavaScript ; le jeu prend la place -->
+    <div id="root">
+      <main>
+        <h1>Pet the otter</h1>
+        <p>Un jeu incrémental gratuit : on caresse une loutre, on gagne des galets, on agrandit sa flaque. <a href="/a-propos/">À propos du jeu</a></p>
+        <p lang="en">A free incremental clicker game: pet an otter, earn pebbles, grow the puddle. <a href="/about/">About the game</a></p>
+      </main>
+    </div>
+    <noscript><style>.boot { display: none }</style></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

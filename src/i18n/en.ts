@@ -1117,4 +1117,5 @@ export const EN: Record<string, string> = {
   // — ponctuation, et le reste
   '« {0} »': '“{0}”',
   '2 SIESTES': '2 NAPS',
+  'à propos': 'about',
 }

@@ -1,7 +1,7 @@
 {
   "name": "Pet the otter",
   "short_name": "Pet the otter",
-  "description": "Une loutre. Une flaque. Un milliard de galets.",
+  "description": "Un jeu incrémental gratuit : caresse une loutre, gagne des galets, agrandis sa flaque.",
   "lang": "fr",
   "id": "./",
   "start_url": "./",
@@ -9,10 +9,25 @@
   "display": "standalone",
   "background_color": "#faf9f6",
   "theme_color": "#faf9f6",
-  "categories": ["games"],
+  "categories": [
+    "games"
+  ],
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

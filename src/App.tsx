@@ -29,7 +29,7 @@ import { useLeaderboardSync } from './components/useLeaderboardSync'
 import { Suggestions } from './components/Suggestions'
 import { LangToggle } from './components/LangToggle'
 import { SaveMenu } from './components/SaveMenu'
-import { tr } from './i18n'
+import { lang, tr } from './i18n'
 
 export default function App() {
   const [tab, setTab] = useState<DockTab>('boutique')
@@ -56,7 +56,7 @@ export default function App() {
         <button className="btn-s" onClick={() => setConfirming(true)}><RestartIcon />{tr('recommencer')}</button>
       )}
       <SoundToggle />
-      <div className="extras__row"><SaveMenu /><LangToggle /></div>
+      <div className="extras__row"><SaveMenu /><LangToggle /><a className="btn-s" href={lang === 'fr' ? 'a-propos/' : 'about/'} target="_blank" rel="noopener">{tr('à propos')}</a></div>
     </>
   )
 

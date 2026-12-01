@@ -11,7 +11,7 @@
   <a href="https://github.com/AlexandreLefay/pet-the-otter/actions/workflows/deploy.yml"><img src="https://github.com/AlexandreLefay/pet-the-otter/actions/workflows/deploy.yml/badge.svg" alt="État du déploiement" /></a>
 </p>
 
-[![La flaque, ses loutres, la boutique](docs/images/flaque.jpg)](https://pettheotter.com)
+[![La flaque, ses loutres, la boutique](public/captures/flaque.jpg)](https://pettheotter.com)
 
 Un jeu incrémental absurde, dessiné à l'encre sur papier. On caresse une loutre qui flotte sur le dos ;
 chaque caresse rapporte des galets ; les galets achètent un rocher (il ne fait rien, mais il le fait bien),
@@ -28,24 +28,24 @@ Gratuit, sans compte, sans publicité, dans le navigateur, sur ordinateur et sur
 Des combats au tour par tour en plein écran : faiblesses à découvrir, garde à briser, élan à garder pour le
 bon moment, et des appels démesurés.
 
-![Un combat dans l’arène](docs/images/combat.jpg)
+![Un combat dans l’arène](public/captures/combat.jpg)
 
 | | |
 | --- | --- |
-| ![La bannière d’un appel](docs/images/appel.jpg) | ![Un appel frappe tous les ennemis](docs/images/vague.jpg) |
+| ![La bannière d’un appel](public/captures/appel.jpg) | ![Un appel frappe tous les ennemis](public/captures/vague.jpg) |
 
 ### Perdre des galets avec élégance, ou prendre l'air
 
 | | |
 | --- | --- |
-| ![La roulette du casino](docs/images/casino.jpg) | ![Aux commandes du biplan](docs/images/biplan.jpg) |
+| ![La roulette du casino](public/captures/casino.jpg) | ![Aux commandes du biplan](public/captures/biplan.jpg) |
 
 Un casino japonais (blackjack, roulette, chō-han), un biplan qu'on pilote vraiment, un carnet de vrais faits
 sur les loutres, un classement en ligne, et des grandes marées qui emportent tout pour mieux recommencer.
 
 ### Dans la poche aussi
 
-![Le jeu sur téléphone : la flaque, la boutique, un combat](docs/images/mobile.jpg)
+![Le jeu sur téléphone : la flaque, la boutique, un combat](public/captures/mobile.jpg)
 
 ## Où en est l'histoire
 

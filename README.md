@@ -1,25 +1,89 @@
-# Pet the otter
+<p align="center"><img src="public/logo.svg" width="120" alt="Le logo : une loutre blanche qui sort de l’eau" /></p>
 
-Jeu incrémental : on caresse une loutre qui flotte dans une flaque.
+<h1 align="center">Pet the otter</h1>
 
-Stack : Vite + React + TypeScript · three.js (scène) · Zustand (état) · sauvegarde localStorage.
+<p align="center">
+  Une loutre. Une flaque. Un milliard de galets.<br />
+  <b><a href="https://pettheotter.com">▸ Jouer : pettheotter.com</a></b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/AlexandreLefay/pet-the-otter/actions/workflows/deploy.yml"><img src="https://github.com/AlexandreLefay/pet-the-otter/actions/workflows/deploy.yml/badge.svg" alt="État du déploiement" /></a>
+</p>
+
+[![La flaque, ses loutres, la boutique](docs/images/flaque.jpg)](https://pettheotter.com)
+
+Un jeu incrémental absurde, dessiné à l'encre sur papier. On caresse une loutre qui flotte sur le dos ;
+chaque caresse rapporte des galets ; les galets achètent un rocher (il ne fait rien, mais il le fait bien),
+une famille, un casino, un biplan, et de quoi comprendre ce que cette loutre prépare en cachette.
+
+Gratuit, sans compte, sans publicité, dans le navigateur, sur ordinateur et sur téléphone.
+
+## Ce qu'on y fait
+
+### Se battre, à coups de manga
+
+Des combats au tour par tour en plein écran : faiblesses à découvrir, garde à briser, élan à garder pour le
+bon moment, et des appels démesurés.
+
+![Un combat dans l’arène](docs/images/combat.jpg)
+
+| | |
+| --- | --- |
+| ![La bannière d’un appel](docs/images/appel.jpg) | ![Un appel frappe tous les ennemis](docs/images/vague.jpg) |
+
+### Perdre des galets avec élégance, ou prendre l'air
+
+| | |
+| --- | --- |
+| ![La roulette du casino](docs/images/casino.jpg) | ![Aux commandes du biplan](docs/images/biplan.jpg) |
+
+Un casino japonais (blackjack, roulette, chō-han), un biplan qu'on pilote vraiment, un carnet de vrais faits
+sur les loutres, un classement en ligne, et des grandes marées qui emportent tout pour mieux recommencer.
+
+### Dans la poche aussi
+
+![Le jeu sur téléphone : la flaque, la boutique, un combat](docs/images/mobile.jpg)
+
+## Où en est l'histoire
+
+- **Chapitre 1, « La flaque »** : terminé, jouable du début à la fin (environ trois heures).
+- **Chapitre 2** : en cours de création.
+
+Une idée, un bug ? L'onglet **Suggestions** du jeu est fait pour ça.
+
+## Développer
+
+Il faut Node 22.12 ou plus récent.
 
 ```bash
 npm install
 npm run dev            # http://localhost:5173
-npm run build          # build classique dans dist/
-npm run build:single   # un seul fichier HTML autonome dans dist/
+npm run check          # lint, types et tests
+npm run build          # dans dist/
+npm run build:single   # un seul fichier HTML autonome
 ```
 
-## En ligne
+| Outil | Pour quoi |
+| --- | --- |
+| [React](https://react.dev) + [TypeScript](https://www.typescriptlang.org) | l'interface |
+| [three.js](https://threejs.org) | la scène, les combats et les animations |
+| [Zustand](https://zustand.docs.pmnd.rs) | l'état du jeu |
+| [Firebase](https://firebase.google.com) | classement, joueurs en ligne, suggestions |
+| [Vite](https://vite.dev), [oxlint](https://oxc.rs) | construction et vérification |
 
-https://pettheotter.com/ — redéployé automatiquement à chaque push sur `main`
-(workflow `.github/workflows/deploy.yml`).
+Aucun fichier de son ni de modèle 3D : tout est synthétisé et modelé dans le code.
 
-## Où est quoi
+### Où est quoi
 
-- `src/game/data.ts` — contenu : améliorations, succès, phrases absurdes (c'est ici qu'on équilibre)
-- `src/game/store.ts` — état + boucle de jeu (caresse, achat, revenu passif, humeur, succès, sauvegarde)
-- `src/scene/otterScene.ts` — scène three.js (loutre, flaque, ondes, clic / glisser)
-- `src/components/` — interface (compteur, humeur, onglets, boutique, succès, notification, gains)
-- `src/index.css` — design tokens + styles
+| Dossier | Contenu |
+| --- | --- |
+| `src/game/` | les règles, sans affichage : économie, marées, combats, textes, sauvegarde, classement, sons |
+| `src/scene/` | la 3D : le plateau, les loutres, les achats (`props/`), les combats (`battle/`), l'histoire (`story/`) |
+| `src/components/` | l'interface React |
+| `tests/` | les tests (contenu, économie, sauvegarde, combats, classement, règles de la base) |
+| `docs/` | la mise en place de Firebase : [trame](docs/admin.md), [classement](docs/classement.md), [joueurs en ligne](docs/joueurs-en-ligne.md) |
+
+Le plan détaillé, les choix et la direction artistique sont dans [CLAUDE.md](CLAUDE.md) (attention, il raconte l'histoire).
+
+Chaque push sur `main` passe le lint et les tests, puis met le jeu en ligne sur [pettheotter.com](https://pettheotter.com).

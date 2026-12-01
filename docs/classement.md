@@ -1,45 +1,23 @@
-# Classement en ligne : mise en place (gratuit)
+# Le classement en ligne
 
-Le classement utilise la même base Firebase que le compteur « loutres en ligne »
-(projet `pet-the-otter`, offre gratuite Spark). Pas de compte ni de connexion : chaque
-navigateur tire un identifiant au hasard, gardé dans son localStorage, et y range sa ligne.
+Il vit dans la base Firebase du projet `pet-the-otter` (la même que le compteur de joueurs). La mise en
+place se fait une fois, en suivant [la trame](admin.md).
 
-Il reste deux réglages à faire une fois dans la console Firebase. Tant qu'ils ne sont pas
-faits, l'onglet Classement affiche « Le classement n'est pas disponible pour le moment » et le
-reste du jeu marche.
+## Comment ça marche
 
-## 1. Publier les nouvelles règles
+- Pas de compte à créer : le navigateur tire un identifiant (`loutre-id`) et se connecte anonymement.
+- Une ligne par joueur, `/leaderboard/{id}` : pseudo, galets gagnés sur toute la partie, grandes marées,
+  partie finie, temps de jeu. Elle part toutes les 20 secondes si elle a changé et qu'un pseudo est choisi.
+- Chaque ligne a une clé secrète (`/keys`) et des comptes inscrits (`/owners`) : personne d'autre ne peut
+  l'écrire. La clé voyage dans le code de sauvegarde, pour garder sa ligne sur un autre appareil.
+- Les règles (`database.rules.json`) refusent les valeurs impossibles. Elles sont testées par
+  `tests/rules.test.mjs` ; après chaque changement, il faut les **republier** dans la console (étape 4).
 
-Console Firebase → projet `pet-the-otter` → **Realtime Database** → onglet **Règles** →
-remplace tout par le contenu de `database.rules.json` (à la racine du dépôt) → **Publier**.
-Elles gardent le compteur de présence et ajoutent :
+## Modérer
 
-- `leaderboard/{id}` : lisible par tous ; chaque ligne est vérifiée (pseudo de 2 à 16
-  caractères, nombres raisonnables) ; on ne peut supprimer que la ligne d'un joueur banni ;
-- `banned/{id}` : les joueurs retirés, qui ne peuvent plus revenir. On ne peut y inscrire
-  quelqu'un qu'avec le code admin ;
-- `adminKey` : le code admin. Personne ne peut le lire ni le modifier depuis le jeu.
+Dans le panel admin (https://pettheotter.com/?admin) : effacer une ligne (elle revient si le joueur
+rejoue), retirer un joueur (il ne revient plus, et son onglet Classement le lui dit), réintégrer.
 
-Le temps de jeu (`play`, en secondes) est arrivé le 30/11 : pour l'afficher, il faut republier
-ces règles une fois. Tant que ce n'est pas fait, le jeu envoie la ligne sans lui, et le classement
-marche comme avant.
-
-## 2. Choisir le code admin
-
-Realtime Database → onglet **Données** → `+` à côté de la racine :
-clé `adminKey`, valeur : un code de ton choix (texte, par exemple une phrase un peu longue).
-
-Ensuite : ouvre le jeu avec `?debug`, section « classement · admin », tape ce code une fois
-(il reste mémorisé dans ton navigateur) et clique « retirer » à côté d'un joueur.
-
-Plus confortable et plus sûr : le panel admin, avec un vrai mot de passe (voir `admin.md`).
-
-## Bon à savoir
-
-- Le menu de test est public, mais sans le code la base refuse de retirer qui que ce soit.
-- Une fois `admin.md` suivi, chaque ligne est liée à son joueur : personne ne peut modifier celle
-  d'un autre.
-- Les parties où l'on a utilisé le menu de test apparaissent aussi au classement : si
-  quelqu'un en abuse, on le retire.
-- Le score est le nombre de galets gagnés sur toute la partie (marées comprises). Il est
-  envoyé toutes les 30 secondes, seulement si le joueur a choisi un pseudo.
+Les parties jouées avec le menu de test apparaissent aussi : c'est voulu, on retire en cas d'abus.
+L'ancien code (`adminKey`, section « classement · admin » du menu de test) marche tant que cette clé
+existe dans la base.

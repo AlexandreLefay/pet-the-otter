@@ -8,7 +8,8 @@ Desktop d'abord, mobile ensuite. Textes du jeu en français.
 Vite + React + TypeScript · three.js (scène 3D) · Zustand (état) · sauvegarde localStorage par navigateur
 (clé `loutre-save-v2`, format versionné `v: 3`, relue par `sanitize()` ; toutes les 2 s, après chaque achat, et quand
 l'onglet est caché ou fermé ; export / import par code `LOUTRE-…` dans le menu « sauvegarde » et à l'accueil ; le code emporte aussi le pseudo et l'identifiant (`adopt`) ; rappel « garde une copie » : `src/game/backup.ts` + `components/Backup.tsx`, après 20 min de jeu puis toutes les 90 min, `loutre-copie`).
-`npm run dev` · `npm run build` · `npm run build:single` (un seul HTML autonome dans dist/).
+`npm run dev` · `npm run check` (lint strict, types, tests : à lancer avant chaque commit) · `npm run build` · `npm run build:single` (un seul HTML autonome dans dist/).
+Firebase : seulement `@firebase/app`, `auth` et `database` (pas le paquet `firebase`, qui traîne Firestore et ses failles).
 
 ## Où est quoi
 - `src/game/data.ts` — contenu : améliorations (4 catégories, `max` pour les achats uniques), succès, histoire (`STORY_PARTS` : chapitre 1 « La flaque », quatre parties, 35 pages débloquées dans l'ordre ; `STORY` = toutes les pages ; garder les identifiants, ils sont dans les sauvegardes), phrases absurdes, paliers d'humeur
@@ -20,6 +21,9 @@ l'onglet est caché ou fermé ; export / import par code `LOUTRE-…` dans le me
 - Panel admin (`?admin`, ou menu de test) : `src/game/admin.ts`, `components/Admin.tsx` (porte + annonce aux joueurs), `AdminPanel.tsx` (chargé à la demande) ; mot de passe vérifié par Firebase Authentication (compte `admin@pettheotter.com`, inscrit dans `/admins/{uid}`), droits dans `database.rules.json`, mise en place par Alexandre : `docs/admin.md`. En dev, `window.__adminDemo = true` et mot de passe « demo » montrent le panel avec de faux joueurs
 - Lignes du classement protégées (demande d'Alexandre, 01/12) : `src/game/identity.ts` — connexion anonyme Firebase, clé secrète `loutre-cle` (dans le code de sauvegarde) réclamée dans `/keys` et `/owners` ; repli sur l'ancien envoi tant que la console n'est pas réglée (`docs/admin.md`) ; l'admin a sa propre application Firebase (`openFirebase`)
 - Boîte à idées (onglet Suggestions, demande d'Alexandre) : `src/game/suggest.ts` + `components/Suggestions.tsx` → `/suggestions`, lisible par l'admin seul (onglet du panel) ; un message par minute (`/lastSuggestion`, règles)
+- Tests : `tests/*.test.mjs` (`node --test`, modules chargés par Vite avec une fausse base, `load.mjs`) : contenu, économie, sauvegarde, combats, classement, règles Firebase. Le déploiement GitHub les joue, avec le lint, avant de publier
+- Chargement : three et React en morceaux à part (cache) ; `src/scene/show.ts` = combat, animations et portraits, chargés 2,5 s après l'affichage (ou à la demande : `battleBus.prepare`, `cine()` attend) ; `BattlePanel.tsx` et `AdminPanel.tsx` en `lazy`. `ErrorBoundary.tsx` si l'interface plante ; `vite:preloadError` (main.tsx) recharge un onglet ouvert avant une mise à jour
+- README public (captures dans `docs/images/`, **sans spoil** : pas de Percepteur, de sœur, de fusée ni de fin)
 - `src/game/sound.ts` — sons synthétisés (Web Audio) : caresse, achat, succès, chapitre ; bouton muet (`loutre-muted`) et curseur de volume (`loutre-volume`, `sound.setVolume`)
 - `src/game/ambience.ts` — ambiance sonore discrète, synthétisée : clapotis, vent, couinements de loutre, mouette au loin, gouttes ; moteur du biplan (`ambience.engine`) ; uniquement en vol (démarrée et arrêtée par FlightHud) : en vue du dessus, seuls les sons du jeu (demande d'Alexandre) ; se tait avec le bouton muet
 - `src/game/store.ts` — état + boucle : caresse, achat, revenu passif (tick 100 ms), humeur (−7/s, ≥80 → ×2), succès, notifications, sauvegarde 2 s
@@ -66,7 +70,7 @@ Le filtre « boil » ne s'applique pas au texte, sauf aux gains flottants au cli
 
 ## État actuel
 Fait : scène 3D complète, boucle de jeu, 4 onglets (Boutique, Succès, Histoire, Marée — visible dès la première perle possible),
-33 améliorations (`max` pour les uniques, `requires` pour le deuxième bébé, `minMarees` pour celles réservées aux marées), 14 succès, 35 pages d'histoire, prestige, écran de chargement (index.html + src/boot.ts), notifications absurdes, sons,
+41 améliorations (`max` pour les uniques, `requires` pour le deuxième bébé, `minMarees` pour celles réservées aux marées), 16 succès, 35 pages d'histoire, prestige, écran de chargement (index.html + src/boot.ts), notifications absurdes, sons,
 confirmation « recommencer » intégrée, mobile de base, curseur main dessinée (moufle avec le gant),
 logo (choisi par Alexandre le 30/11 : en négatif, la loutre blanche qui sort de l'eau sur un carré d'encre, sans couleur ; `src/assets/logo-mark.svg` = le dessin, repris par `LogoMark`, l'écran de chargement et `public/logo.svg` ; `favicon.svg` simplifié ; icônes d'écran d'accueil `apple-touch-icon.png`, `icon-*.png` et `manifest.webmanifest` ; `og.png` pour les partages).
 Chaque achat est visible dans la scène : nœud papillon et lunettes sur la loutre, plume qui la chatouille,

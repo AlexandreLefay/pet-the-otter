@@ -5,7 +5,7 @@ import { SceneView } from './components/SceneView'
 import { HandCursor } from './components/HandCursor'
 import { RestartIcon } from './components/Icons'
 import { Counter, Gains, Logo, Mood, OnlineCount, SoundToggle, Toast } from './components/Hud'
-import { Achievements, Notebook, Shop, Stats, Story, Tabs } from './components/Panels'
+import { Achievements, Notebook, Shop, Stats, Tabs } from './components/Panels'
 import { Dock, type DockTab } from './components/Dock'
 import { useMobile } from './components/useMobile'
 import { Quiz } from './components/Quiz'
@@ -29,11 +29,15 @@ import { useLeaderboardSync } from './components/useLeaderboardSync'
 import { Suggestions } from './components/Suggestions'
 import { LangToggle } from './components/LangToggle'
 import { Bell } from './components/Bell'
+import { Frise } from './components/Frise'
 import { SaveMenu } from './components/SaveMenu'
 import { lang, tr } from './i18n'
 
 export default function App() {
   const [tab, setTab] = useState<DockTab>('boutique')
+  // l'onglet Histoire ouvre directement la frise, par-dessus le jeu
+  const [frise, setFrise] = useState(false)
+  const pick = (t: DockTab) => (t === 'histoire' ? setFrise(true) : setTab(t))
   // aux commandes du biplan : la scène prend tout l'écran
   const flying = useGame(s => s.venue === 'avion')
   const cine = useGame(s => !!s.cine)
@@ -44,7 +48,7 @@ export default function App() {
   const [confirming, setConfirming] = useState(false)
   const mobile = useMobile()
 
-  const panel = tab === 'succes' ? <Achievements /> : tab === 'histoire' ? <Story /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'classement' ? <Leaderboard /> : tab === 'suggestions' ? <Suggestions /> : tab === 'carnet' ? <Notebook /> : <Shop />
+  const panel = tab === 'succes' ? <Achievements /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'classement' ? <Leaderboard /> : tab === 'suggestions' ? <Suggestions /> : tab === 'carnet' ? <Notebook /> : <Shop />
   const extras = (
     <>
       {confirming ? (
@@ -72,17 +76,18 @@ export default function App() {
       <Mood />
       {mobile ? (
         <>
-          <Dock tab={tab} onTab={setTab} panel={panel} extras={extras} />
+          <Dock tab={tab} onTab={pick} panel={panel} extras={extras} />
           <MiniBoard chip onOpen={() => { setTab('classement'); useGame.setState({ sheet: true }) }} />
         </>
       ) : (
         <>
-          <Tabs active={tab === 'plus' ? 'boutique' : tab} onChange={setTab} />
+          <Tabs active={frise ? 'histoire' : tab === 'plus' ? 'boutique' : tab} onChange={pick} />
           {panel}
           <div className="extras">{extras}</div>
           {tab !== 'classement' && <MiniBoard onOpen={() => setTab('classement')} />}
         </>
       )}
+      {frise && <Frise onClose={() => setFrise(false)} />}
       <Quiz />
       <Blackjack />
       <CasinoPanel />

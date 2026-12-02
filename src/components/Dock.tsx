@@ -66,6 +66,8 @@ export function Dock({ tab, onTab, panel, extras }: { tab: DockTab; onTab: (t: D
 
   if (hidden) return null
   const go = (t: DockTab) => {
+    // l'histoire s'ouvre en frise, pas dans le tiroir
+    if (t === 'histoire') { setOpen(false); return onTab(t) }
     if (open && tab === t) return setOpen(false)
     onTab(t)
     setOpen(true)

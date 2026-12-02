@@ -20,7 +20,6 @@ export const EN: Record<string, string> = {
   // — components/Frise.tsx
   'La frise de l’histoire': 'The story tapestry',
   'fais défiler pour dérouler le fil': 'scroll to unroll the thread',
-  '▸ dérouler la frise': '▸ unroll the tapestry',
   // — components/Backup.tsx
   'Copié. Colle-le dans une note ou un mail.': 'Copied. Paste it into a note or an email.',
   'Copie automatique refusée : le code est sélectionné, copie-le à la main.': 'Automatic copy was refused: the code is selected, copy it by hand.',
@@ -263,14 +262,11 @@ export const EN: Record<string, string> = {
   '{0}{1} galets': '{0}{1} pebbles',
   'Chapitre 1': 'Chapter 1',
   'La flaque': 'The puddle',
-  'pages lues': 'pages read',
   'pages': 'pages',
   '▸ revoir l’arrivée': '▸ replay the opening',
   '▸ revoir le Percepteur': '▸ replay the Tax Collector',
   '▸ revoir la révolution': '▸ replay the revolution',
   '▸ revoir la fin': '▸ replay the ending',
-  'encore {0} page{1} à découvrir': '{0} more page{1} to discover',
-  'pas encore écrit': 'not written yet',
   'Chapitre 2': 'Chapter 2',
   'Le ciel': 'The sky',
   'à venir': 'coming soon',

@@ -71,6 +71,9 @@ const Walker = () => (
 export function Frise({ onClose }: { onClose: () => void }) {
   const chapters = useGame(s => s.chapters)
   const finished = useGame(s => s.finished)
+  const playCine = useGame(s => s.playCine)
+  // revoir une scène : on referme la frise, la cinématique prend tout l'écran
+  const play = (k: Parameters<typeof playCine>[0]) => { onClose(); playCine(k) }
   const track = useRef<HTMLDivElement>(null)
   const here = useRef<HTMLDivElement>(null)
 
@@ -116,7 +119,13 @@ export function Frise({ onClose }: { onClose: () => void }) {
       <header className="frise__head">
         <span className="story__no">{tr('Chapitre 1')}</span>
         <h2 className="frise__title">{tr('La flaque')}</h2>
-        <span className="frise__hint">{tr('fais défiler pour dérouler le fil')}</span>
+        <span className="frise__hint">{chapters.filter(id => order.has(id)).length} / {pages.length} {tr('pages')} · {tr('fais défiler pour dérouler le fil')}</span>
+        <div className="replay frise__replay">
+          <button className="btn-s" onClick={() => play('intro')}>{tr('▸ revoir l’arrivée')}</button>
+          {chapters.includes('goelands') && <button className="btn-s" onClick={() => play('boss')}>{tr('▸ revoir le Percepteur')}</button>}
+          {finished && <button className="btn-s" onClick={() => play('revolution')}>{tr('▸ revoir la révolution')}</button>}
+          {finished && <button className="btn-s" onClick={() => play('outro')}>{tr('▸ revoir la fin')}</button>}
+        </div>
         <button className="btn-s frise__close" onClick={onClose}>{tr('fermer')}</button>
       </header>
       <div className="frise__track" ref={track}>

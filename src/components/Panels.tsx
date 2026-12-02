@@ -3,9 +3,10 @@ import { useShallow } from 'zustand/react/shallow'
 import { useGame, BUY_AMOUNTS, bulk, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES, type Category } from '../game/data'
 import { duration, fmt } from '../game/format'
-import { SKILLS, TIDE_THRESHOLD } from '../game/prestige'
+import { SKILLS } from '../game/prestige'
 import { FACTS } from '../game/facts'
 import { locale, tr } from '../i18n'
+import { BarsIcon, BookIcon, CloseIcon, CrownIcon, IdeaIcon, PencilIcon, StarIcon } from './Icons'
 
 export type TabId = 'boutique' | 'succes' | 'histoire' | 'carnet' | 'maree' | 'stats' | 'classement' | 'suggestions'
 
@@ -16,26 +17,38 @@ const SECTIONS: { id: Category; name: string }[] = [
   { id: 'famille', name: tr('Famille') },
 ]
 
-const TABS: { id: TabId; name: string }[] = [
-  { id: 'boutique', name: tr('Boutique') },
-  { id: 'succes', name: tr('Succès') },
-  { id: 'histoire', name: tr('Histoire') },
-  { id: 'carnet', name: tr('Carnet') },
-  { id: 'maree', name: tr('Marée') },
-  { id: 'stats', name: tr('Stats') },
-  { id: 'classement', name: tr('Classement') },
-  { id: 'suggestions', name: tr('Suggestions') },
+// Sur ordinateur, la boutique et la marée restent à l'écran : le menu ne garde que les autres, chacun ouvre un volet.
+const TABS: { id: TabId; name: string; icon: () => React.ReactElement }[] = [
+  { id: 'succes', name: tr('Succès'), icon: StarIcon },
+  { id: 'histoire', name: tr('Histoire'), icon: BookIcon },
+  { id: 'carnet', name: tr('Carnet'), icon: PencilIcon },
+  { id: 'stats', name: tr('Stats'), icon: BarsIcon },
+  { id: 'classement', name: tr('Classement'), icon: CrownIcon },
+  { id: 'suggestions', name: tr('Suggestions'), icon: IdeaIcon },
 ]
 
+/** Ordinateur : le volet d'un menu, ouvert à côté du menu de gauche, par-dessus la scène. */
+export function MenuDrawer({ tab, onClose, children }: { tab: TabId; onClose: () => void; children: React.ReactNode }) {
+  const name = TABS.find(t => t.id === tab)?.name
+  return (
+    <aside className="drawer" aria-label={name}>
+      <header className="drawer__head">
+        <span className="drawer__title">{name}</span>
+        <button className="btn-s drawer__close" onClick={onClose} aria-label={tr('fermer')}><CloseIcon /></button>
+      </header>
+      {children}
+    </aside>
+  )
+}
+
+/** Le menu de gauche (ordinateur) : un clic ouvre le volet du menu, un second le referme. */
 export function Tabs({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
   const unlocked = useGame(s => s.unlocked.length)
-  // l'onglet Marée n'apparaît qu'une fois la première perle à portée
-  const tideOpen = useGame(s => s.marees > 0 || s.perles > 0 || s.totalGalets >= TIDE_THRESHOLD)
   return (
     <nav className="tabs">
-      {TABS.filter(t => t.id !== 'maree' || tideOpen).map(t => (
-        <button key={t.id} className={'tab' + (t.id === active ? ' tab--active' : '')} onClick={() => onChange(t.id)}>
-          <span className="tab__dot" />
+      {TABS.map(t => (
+        <button key={t.id} className={'tab' + (t.id === active ? ' tab--active' : '')} aria-pressed={t.id === active} onClick={() => onChange(t.id === active ? 'boutique' : t.id)}>
+          <span className="tab__icon"><t.icon /></span>
           <span>{t.id === 'succes' ? tr('Succès {0}/{1}', unlocked, ACHIEVEMENTS.length) : t.name}</span>
         </button>
       ))}

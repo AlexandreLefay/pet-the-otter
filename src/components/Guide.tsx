@@ -5,21 +5,36 @@ import { finishStep, guideDone, isForced, onGuide, type Step } from './guideStep
 import { usePseudo } from './useTop'
 import { tr } from '../i18n'
 
-// ——— La prise en main, en jouant : quatre gestes, une phrase chacun, au moment où elle sert. Rien
-// ne bloque ; chaque bulle disparaît quand le geste est fait, ou quand on la touche.
+// ——— La prise en main, en jouant : quatre gestes, puis une bulle pour chaque partie de l'écran (quantités,
+// menus, marée, perles, classement, rotation), chacune une seule fois, au moment où elle sert. Rien ne bloque ;
+// chaque bulle disparaît quand le geste est fait, ou quand on la touche.
 
 /** Où la bulle se pose : le premier élément visible de la liste. */
 const ANCHORS: Record<Exclude<Step, 'caresse'>, string> = {
   achat: '.quick__item:not(:disabled), .sheet--open .card:not(:disabled), .panel--shop .card:not(:disabled)',
   humeur: '.mood',
-  maree: '.dock__btn:nth-child(2), .tab:nth-child(5)',
+  maree: '.dock__btn:nth-child(2), .tidebox .tide__btn',
+  quantite: '.buyamt',
+  menus: '.tabs',
+  flaque: '.tidebox__toggle, .dock__btn:nth-child(2)',
+  perles: '.tidebox__toggle, .dock__btn:nth-child(2)',
+  classement: '.mini, .rank-chip',
+  tourner: '.rotate',
 }
 const TEXT: Record<Step, string> = {
   caresse: tr('Caresse-la.'),
   achat: tr('Tu peux t’offrir ça. Chaque achat rapporte plus de galets.'),
   humeur: tr('Continue : au-dessus de 80 % de bonne humeur, tout compte double.'),
   maree: tr('La flaque déborde. La grande marée l’agrandit : tout repart, mais elle garde des perles.'),
+  quantite: tr('Achète par 10, par 100 ou au maximum d’un coup : choisis ici.'),
+  menus: tr('Tes succès, l’histoire, les faits sur les loutres, tes stats et le classement sont ici.'),
+  flaque: tr('La grande marée arrive quand la flaque est pleine. « détails » explique tout.'),
+  perles: tr('Tes perles se dépensent dans l’arbre des perles, dans « détails ».'),
+  classement: tr('Ta place au classement. Clique pour voir les autres loutres.'),
+  tourner: tr('Tu peux tourner le plateau pour tout voir.'),
 }
+/** l'élément visé est-il à l'écran ? (sinon la bulle attend son tour) */
+const visible = (step: Exclude<Step, 'caresse'>) => [...document.querySelectorAll<HTMLElement>(ANCHORS[step])].some(e => e.getBoundingClientRect().width > 0 && e.offsetParent !== null)
 
 export function Guide() {
   const done = useSyncExternalStore(onGuide, guideDone)
@@ -39,10 +54,16 @@ export function Guide() {
   const rich = useGame(s => s.galets >= 15)
   const mood = useGame(s => Math.floor(s.humeur / 5) * 5)
   const full = useGame(s => (s.marees === 0 || isForced()) && s.galets >= capacity(s) * 0.98 && pearlGain(s.totalGalets, s.blessings, s.skills) >= 1)
+  const tideShown = useGame(s => s.marees > 0 || s.perles > 0 || pearlGain(s.totalGalets, s.blessings, s.skills) >= 1)
+  const pearls = useGame(s => s.marees > 0 && s.perles > 0 && s.skills.length === 0)
+  const total = useGame(s => s.totalGalets)
+  const caressed = useGame(s => s.caresses)
   const [closedWelcome, setClosedWelcome] = useState(false)
+  // les bulles suivantes visent des éléments qui apparaissent en cours de route : on regarde de temps en temps
+  const [, tick] = useState(0)
   useEffect(() => {
     // on attend que l'accueil soit refermé
-    const id = window.setInterval(() => setClosedWelcome(!document.querySelector('.welcome')), 400)
+    const id = window.setInterval(() => { setClosedWelcome(!document.querySelector('.welcome')); tick(t => (t + 1) % 1e6) }, 1000)
     return () => window.clearInterval(id)
   }, [])
 
@@ -53,12 +74,33 @@ export function Guide() {
     else if (fresh && can('achat') && (rich || bought)) step = 'achat'
     else if (fresh && can('humeur') && !can('achat') && mood >= 30) step = 'humeur'
     else if (can('maree') && full) step = 'maree'
+    else if (!can('humeur') || !fresh) {
+      // une bulle par partie de l'écran, dans l'ordre où l'on en a besoin
+      const next: [Exclude<Step, 'caresse'>, boolean][] = [
+        ['perles', pearls],
+        ['flaque', tideShown && !full],
+        ['quantite', total >= 3000],
+        ['menus', total >= 8000],
+        ['classement', !!name && total >= 20000],
+        ['tourner', caressed >= 600],
+      ]
+      step = next.find(([s, ok]) => ok && can(s) && visible(s))?.[0] ?? null
+    }
   }
   // un geste fait est un geste compris
   useEffect(() => { if (step === 'caresse' && caresses >= start + 3) finishStep('caresse') }, [step, caresses, start])
   useEffect(() => { if (step === 'achat' && bought && !isForced()) finishStep('achat') }, [step, bought])
   useEffect(() => { if (step === 'humeur' && mood >= 80) finishStep('humeur') }, [step, mood])
   useEffect(() => (step === 'maree' ? useGame.subscribe(s => { if (s.tiding) finishStep('maree') }) : undefined), [step])
+  // ouvrir ce que la bulle montre vaut un « compris »
+  useEffect(() => {
+    if (!step || step === 'caresse' || step === 'achat' || step === 'humeur' || step === 'maree') return
+    const s = step
+    const el = document.querySelector(ANCHORS[s])
+    const close = () => finishStep(s)
+    el?.addEventListener('click', close, true)
+    return () => el?.removeEventListener('click', close, true)
+  })
   if (!step || !closedWelcome) return null
   return step === 'caresse' ? <PetGesture left={start + 3 - caresses} /> : <Bubble key={step} step={step} />
 }

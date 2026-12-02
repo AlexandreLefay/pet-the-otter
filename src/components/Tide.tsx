@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sound } from '../game/sound'
 import { useGame } from '../game/store'
 import { BLESSINGS, GOAL, SKILLS, SKILL_BRANCHES, TIDE_THRESHOLD, capacity, pearlGain } from '../game/prestige'
@@ -20,17 +20,89 @@ function PearlIcon({ size = 16 }: { size?: number }) {
 
 const blessingName = (id: string) => BLESSINGS.find(b => b.id === id)?.name ?? id
 
-/** Onglet « Marée » : déclencher la marée, voir ses bénédictions, dépenser ses perles. */
-export function TidePanel() {
-  const perles = useGame(s => s.perles)
-  const marees = useGame(s => s.marees)
+/** La marée est-elle à portée ? (avant la première perle possible, on n'en parle pas) */
+const useTideOpen = () => useGame(s => s.marees > 0 || s.perles > 0 || s.totalGalets >= TIDE_THRESHOLD)
+
+/** Le bouton de la marée, avec sa confirmation ; avant la première perle, ce qu'il reste à gagner. */
+function TideAction({ short = false }: { short?: boolean }) {
   const total = useGame(s => s.totalGalets)
   const blessings = useGame(s => s.blessings)
   const skills = useGame(s => s.skills)
   const tide = useGame(s => s.tide)
-  const buySkill = useGame(s => s.buySkill)
   const [confirm, setConfirm] = useState(false)
   const gain = pearlGain(total, blessings, skills)
+  if (gain < 1 && short) return <span className="tide__hint">{tr('1re perle :')} {fmt(total)} / {fmt(TIDE_THRESHOLD)}</span>
+  if (gain < 1) return <p className="tide__hint">{tr('Il faut gagner')} {fmt(TIDE_THRESHOLD)} {tr('galets pendant une partie pour obtenir une perle (')}{fmt(total)} / {fmt(TIDE_THRESHOLD)}).</p>
+  return confirm ? (
+    <div className="tide__confirm">
+      <span>{tr('vraiment ?')}</span>
+      <button className="tide__btn" onClick={() => { tide(); setConfirm(false) }}>{tr('oui, la marée')}</button>
+      <button className="btn-s" onClick={() => setConfirm(false)}>{tr('non')}</button>
+    </div>
+  ) : (
+    <button className="tide__btn" onClick={() => setConfirm(true)}>{short ? tr('déclencher · +') : tr('déclencher la marée · +')}{gain} <PearlIcon size={14} /></button>
+  )
+}
+
+/**
+ * Ordinateur : la marée en tiroir au pied de la boutique. Replié, il montre les perles, la flaque qui se remplit et
+ * le bouton ; déplié, il monte par-dessus la boutique avec toutes les explications, les bénédictions et l'arbre.
+ */
+export function TideDrawer() {
+  const [open, setOpen] = useState(false)
+  // Échap replie le tiroir
+  useEffect(() => {
+    if (!open) return
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [open])
+  const shown = useTideOpen()
+  const perles = useGame(s => s.perles)
+  const galets = useGame(s => s.galets)
+  const cap = useGame(s => capacity(s))
+  // la boutique s'arrête juste au-dessus du tiroir replié (sa hauteur varie avec la langue et la largeur)
+  const box = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = box.current, game = el?.closest<HTMLElement>('.game')
+    if (!el || !game || open) return
+    const ro = new ResizeObserver(() => game.style.setProperty('--tide-h', `${el.offsetHeight}px`))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [open, shown])
+  if (!shown) return null
+  const full = Math.min(1, galets / cap)
+  return (
+    <aside ref={box} className={'tidebox' + (open ? ' tidebox--open' : '')} aria-label={tr('La grande marée')}>
+      <div className="tidebox__head">
+        <span className="tidebox__label">{tr('La grande marée')}</span>
+        <span className="tidebox__pearls"><PearlIcon size={15} /><b>{perles}</b></span>
+        {/* un vrai bouton, avec ce qu'il fait écrit dessus */}
+        <button className="btn-s tidebox__toggle" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+          {open ? tr('replier') : tr('détails')} <span aria-hidden>{open ? '▾' : '▴'}</span>
+        </button>
+      </div>
+      {open && <div className="tidebox__body"><TidePanel embedded /></div>}
+      <div className="tidebox__foot">
+        <div className="tidebox__gauge" title={tr('la flaque')}><i style={{ width: `${full * 100}%` }} /></div>
+        <div className="tidebox__row">
+          <span className="tidebox__fill">{fmt(galets)} / {fmt(cap)}</span>
+          <TideAction short />
+        </div>
+        {!open && <p className="tidebox__why">{tr('Tout repart de zéro, mais tu gardes tes perles : chacune donne +1 % pour toujours.')}</p>}
+      </div>
+    </aside>
+  )
+}
+
+/** Onglet « Marée » : déclencher la marée, voir ses bénédictions, dépenser ses perles. `embedded` : dans le tiroir,
+ *  qui montre déjà les perles et le bouton. */
+export function TidePanel({ embedded = false }: { embedded?: boolean }) {
+  const perles = useGame(s => s.perles)
+  const marees = useGame(s => s.marees)
+  const blessings = useGame(s => s.blessings)
+  const skills = useGame(s => s.skills)
+  const buySkill = useGame(s => s.buySkill)
   const cap = useGame(s => capacity(s))
   // contenance de la flaque après la prochaine marée
   const nextCap = capacity({ marees: marees + 1, blessings, skills })
@@ -41,7 +113,7 @@ export function TidePanel() {
 
   return (
     <div className="panel panel--tide">
-      <section className="tide__head">
+      {!embedded && <section className="tide__head">
         <div className="tide__pearls">
           <PearlIcon size={26} />
           <span className="tide__count">{perles}</span>
@@ -49,26 +121,13 @@ export function TidePanel() {
         </div>
         <div className="tide__sub">
           {marees ? tr('{0} marée{1} passée{2}', marees, marees > 1 ? 's' : '', marees > 1 ? 's' : '') : tr('aucune marée pour l’instant')} {tr('· chaque perle gardée : +1 % de production')}</div>
-      </section>
+      </section>}
+      {embedded && <p className="tide__sub">{marees ? tr('{0} marée{1} passée{2}', marees, marees > 1 ? 's' : '', marees > 1 ? 's' : '') : tr('aucune marée pour l’instant')} {tr('· chaque perle gardée : +1 % de production')}</p>}
 
       <section className="tide__box">
         <h3 className="shop__title">{tr('La grande marée')}</h3>
         <p className="tide__text">{tr('Tout recommence à zéro : galets, achats, loutres. Tu gardes tes perles, tes succès, l’histoire, et tu choisis une bénédiction parmi trois. La flaque, elle, s’agrandit :')}{' '}<b>{fmt(cap)}</b> → <b>{fmt(nextCap)}</b> {tr('galets. Il en faudra')} {fmt(GOAL)} {tr('pour finir le jeu.')}</p>
-        {gain >= 1 ? (
-          confirm ? (
-            <div className="tide__confirm">
-              <span>{tr('vraiment ?')}</span>
-              <button className="tide__btn" onClick={() => { tide(); setConfirm(false) }}>{tr('oui, la marée')}</button>
-              <button className="btn-s" onClick={() => setConfirm(false)}>{tr('non')}</button>
-            </div>
-          ) : (
-            <button className="tide__btn" onClick={() => setConfirm(true)}>{tr('déclencher la marée · +')}{gain} <PearlIcon size={14} />
-            </button>
-          )
-        ) : (
-          <p className="tide__hint">{tr('Il faut gagner')} {fmt(TIDE_THRESHOLD)} {tr('galets pendant une partie pour obtenir une perle (')}{fmt(total)} / {fmt(TIDE_THRESHOLD)}).
-          </p>
-        )}
+        {!embedded && <TideAction />}
       </section>
 
       {marees > 0 && (

@@ -119,6 +119,8 @@ function useOvertake(me: { rank: number } | null, rows: { name: string; rank: nu
 export function MiniBoard({ onOpen, chip = false }: { onOpen: () => void; chip?: boolean }) {
   const { rows, me, down, name } = useRanking()
   const hidden = useGame(s => s.venue !== 'none' || s.tiding || s.ending || !!s.pending)
+  // replié au départ : juste le titre et la place du joueur ; un clic déroule la liste
+  const [unrolled, setUnrolled] = useState(false)
   useOvertake(me, rows)
   if (hidden || down || !rows) return null
   if (chip) {
@@ -132,16 +134,25 @@ export function MiniBoard({ onOpen, chip = false }: { onOpen: () => void; chip?:
   const head = rows.slice(0, 3)
   const near = me && me.rank > 3 ? rows.filter(r => r.rank > 3 && Math.abs(r.rank - me.rank) <= 1) : []
   return (
-    <div className="mini">
-      <button className="mini__open" onClick={onOpen} title={tr('voir tout le classement')}>
-        <span className="mini__head"><Cup />{tr('Classement')}{me && <b>{ordinal(me.rank)}</b>}</span>
+    <div className={'mini' + (unrolled ? ' mini--open' : '')}>
+      <button className="mini__toggle" onClick={() => setUnrolled(u => !u)} aria-expanded={unrolled}>
+        <span className="mini__head"><Cup />{tr('Classement')}{me && <b>{ordinal(me.rank)}</b>}<i className="mini__chev" aria-hidden>{unrolled ? '▾' : '▴'}</i></span>
+        {/* replié : seulement sa propre ligne (place, pseudo, galets) */}
+        {!unrolled && (me || name) && (
+          <ol className="mini__list mini__list--me">
+            {me ? <MiniRow {...me} /> : <li className="mini__row mini__row--me"><span>{rows.length}+</span><span className="mini__name">{name}</span></li>}
+          </ol>
+        )}
+      </button>
+      {unrolled && <button className="mini__open" onClick={onOpen} title={tr('voir tout le classement')}>
         <ol className="mini__list">
           {head.map(r => <MiniRow key={r.id} {...r} />)}
           {near.length > 0 && near[0].rank > 4 && <li className="mini__gap" aria-hidden>···</li>}
           {near.map(r => <MiniRow key={r.id} {...r} />)}
           {name && !me && <li className="mini__row mini__row--me"><span>{rows.length}+</span><span className="mini__name">{name}</span></li>}
         </ol>
-      </button>
+        <span className="mini__all">{tr('voir tout le classement')} →</span>
+      </button>}
       {!name && <button className="mini__join" onClick={askPseudo}>{tr('choisir un pseudo')}</button>}
     </div>
   )

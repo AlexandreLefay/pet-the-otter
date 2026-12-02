@@ -1,7 +1,7 @@
 // ——— Où en est la prise en main (dans ce navigateur) : les gestes déjà montrés.
 
 const KEY = 'loutre-guide'
-export type Step = 'caresse' | 'achat' | 'humeur' | 'maree'
+export type Step = 'caresse' | 'achat' | 'humeur' | 'maree' | 'quantite' | 'menus' | 'flaque' | 'perles' | 'classement' | 'tourner'
 const subs = new Set<() => void>()
 const read = (): Step[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] } }
 let done = read()

@@ -108,6 +108,50 @@ button { font: inherit; color: inherit; }
 .tab--active .tab__dot { background: var(--ink); }
 
 /* à droite, rien qu'une pile de boîtes posées sur la scène ; on la voit entre elles */
+/* ——— Ordinateur : le volet d'un menu, à côté du menu de gauche, par-dessus la scène */
+.game:has(.drawer) .toast { z-index: 8; }
+.drawer { position: absolute; z-index: 6; left: 232px; top: 112px; bottom: 24px; width: min(400px, calc(100vw - var(--side) - 280px)); display: flex; flex-direction: column; background: var(--paper); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); animation: drawer-in 180ms ease-out; }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(-12px); } }
+.drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 4px 16px; }
+.drawer__title { padding: 3px 9px; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--paper); background: var(--ink); }
+.drawer__close { padding: 4px 6px; }
+.drawer .panel { position: static; flex: 1; min-height: 0; width: auto; padding: 10px 16px 18px; border: 0; box-shadow: none; background: none; }
+.tab__icon { display: inline-flex; width: 16px; justify-content: center; }
+/* chaque menu dans sa boîte d'encre au trait qui tremble (le filtre boil est sur le fond, jamais sur le texte) */
+.tabs { left: 40px; gap: 9px; }
+.tab { position: relative; isolation: isolate; min-width: 178px; margin-left: 0; padding: 7px 14px 7px 11px; color: var(--ink); }
+.tab::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #fff; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); filter: var(--boil); transition: box-shadow 90ms ease-out; }
+.tab--active { color: var(--paper); }
+.tab--active::before { background: var(--ink); box-shadow: 3px 3px 0 var(--pencil); }
+@media (hover: hover) { .tab:hover { transform: translate(-1px, -1px); } .tab:hover::before { box-shadow: 4px 4px 0 var(--ink); } .tab--active:hover::before { box-shadow: 4px 4px 0 var(--pencil); } }
+
+/* ——— Ordinateur : la marée en tiroir au pied de la boutique */
+.tidebox { position: absolute; z-index: 4; right: 24px; bottom: 20px; width: calc(var(--side) - 24px); display: flex; flex-direction: column; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); }
+.tidebox--open { top: 138px; z-index: 7; }
+.tidebox__head { display: flex; align-items: center; gap: 10px; padding: 9px 12px 0; }
+.tidebox__pearls { margin-right: auto; }
+.tidebox__toggle { padding: 3px 9px; gap: 6px; }
+.tidebox__label { padding: 3px 9px; font-family: var(--font-display); font-weight: 700; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--paper); background: var(--ink); }
+.tidebox__pearls { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 15px; }
+.tidebox__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); scrollbar-width: thin; }
+.tidebox__body .panel { position: static; width: auto; padding: 14px 12px; border: 0; box-shadow: none; background: none; overflow: visible; }
+.tidebox__body .tide__box { box-shadow: none; }
+.tidebox__foot { display: flex; flex-direction: column; gap: 9px; padding: 9px 12px 12px; }
+.tidebox__gauge { position: relative; height: 12px; border: 2px solid var(--ink); background: #fff; }
+.tidebox__gauge i { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(-45deg, var(--ink) 0 3px, #fff 3px 6px); transition: width 300ms; }
+.tidebox__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tidebox__fill { font-family: var(--font-display); font-size: 12px; color: var(--graphite); white-space: nowrap; }
+.tidebox__row .tide__hint { font-size: 11px; text-align: right; }
+.tidebox__row .tide__btn { padding: 7px 10px; font-size: 12px; white-space: nowrap; }
+.tidebox__row .tide__confirm { gap: 6px; }
+/* la boutique s'arrête au-dessus du tiroir */
+.tidebox__why { margin: 0; font-size: 11px; line-height: 1.4; color: var(--graphite); text-wrap: pretty; }
+/* fenêtre basse : la boutique a besoin de la place */
+@media (max-height: 700px) { .tidebox__why { display: none; } }
+.game:has(.tidebox) .panel--shop { bottom: calc(var(--tide-h, 150px) + 26px); }
+.game:has(.tidebox) .cue { bottom: calc(var(--tide-h, 150px) + 34px); }
+.game--flying .tidebox, .game--flying .drawer { display: none; }
+
 .panel { position: absolute; right: 24px; top: 104px; bottom: 24px; width: calc(var(--side) - 24px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--paper); border: 2px solid var(--ink); box-shadow: var(--shadow); scrollbar-width: thin; }
 
 /* ——— Boutique : des cartes flottantes, rangées par sections */
@@ -433,7 +477,7 @@ a.btn-s { text-decoration: none; }
 .extras { position: absolute; left: 40px; bottom: 32px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
 /* écran d'ordinateur portable, peu haut : le menu monte sous la cloche et se resserre, les options tiennent sur deux lignes */
 @media (min-width: 821px) and (max-height: 800px) {
-  .tabs { top: 172px; transform: none; gap: 2px; }
+  .tabs { top: 172px; transform: none; gap: 8px; }
   .tab { padding-top: 6px; padding-bottom: 6px; }
   .extras { flex-direction: row; flex-wrap: wrap; align-items: center; max-width: 480px; }
   .extras__row { flex-basis: 100%; }
@@ -441,7 +485,7 @@ a.btn-s { text-decoration: none; }
   .extras > :first-child { order: 2; }
 }
 @media (min-width: 821px) and (max-height: 640px) {
-  .tabs { top: 166px; gap: 0; }
+  .tabs { top: 166px; gap: 6px; }
   .tab { padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
 }
 /* le volume : un trait d'encre, rempli jusqu'au curseur, et un galet carré pour le tenir */
@@ -464,9 +508,16 @@ a.btn-s { text-decoration: none; }
 
 /* ——— Le mini-classement, dans le coin libre de la scène */
 .mini { position: absolute; z-index: 3; right: calc(var(--side) + 28px); bottom: 32px; width: 212px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); }
-.mini__open { display: block; width: 100%; padding: 0; background: none; border: 0; text-align: left; cursor: pointer; }
-.mini__head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-family: var(--font-display); font-weight: 700; font-size: 12.5px; border-bottom: 2px solid var(--ink); }
-.mini__head b { margin-left: auto; padding: 0 7px; color: var(--paper); background: var(--ink); }
+.mini__open, .mini__toggle { display: block; width: 100%; padding: 0; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.mini__head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-family: var(--font-display); font-weight: 700; font-size: 12.5px; }
+.mini--open .mini__head, .mini:has(.mini__list--me) .mini__head { border-bottom: 2px solid var(--ink); }
+.mini__list--me { padding: 0; }
+.mini__list--me .mini__row { padding: 5px 10px; }
+.mini__head b { margin-left: auto; }
+.mini__chev { font-style: normal; font-size: 11px; }
+.mini__head:not(:has(b)) .mini__chev { margin-left: auto; }
+.mini__all { display: block; padding: 4px 10px 7px; font-size: 11px; color: var(--graphite); text-decoration: underline; text-underline-offset: 3px; }
+.mini__head b { padding: 0 7px; color: var(--paper); background: var(--ink); }
 .mini__list { list-style: none; margin: 0; padding: 4px 0; }
 .mini__row { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; align-items: baseline; padding: 3px 10px; font-size: 12px; }
 .mini__row > :first-child { font-family: var(--font-display); font-weight: 700; color: var(--graphite); }
@@ -476,10 +527,10 @@ a.btn-s { text-decoration: none; }
 .mini__row--me > :first-child, .mini__row--me .mini__score { color: var(--paper); }
 .mini__gap { padding-left: 11px; font-size: 10px; line-height: 10px; color: var(--graphite); }
 .mini__join { display: block; width: 100%; padding: 7px 10px; font-family: var(--font-display); font-weight: 700; font-size: 12px; color: var(--paper); background: var(--ink); border: 0; cursor: pointer; }
-@media (hover: hover) { .mini:has(.mini__open:hover) .mini__head { background: #efece5; } .mini__join:hover { background: #fff; color: var(--ink); } }
+@media (hover: hover) { .mini__toggle:hover .mini__head, .mini__open:hover .mini__all { background: #efece5; } .mini__join:hover { background: #fff; color: var(--ink); } }
 /* peu de place en bas : la notification se serre entre les options et le classement */
 @media (min-width: 821px) { .game:has(.mini) .toast { max-width: max(260px, min(640px, calc(100vw - var(--side) - 610px))); } .game:has(.mini) .bj { z-index: 25; } }
-@media (min-width: 821px) and (max-width: 1080px) { .mini__list { display: none; } .mini { width: 170px; } .mini__head { border-bottom: 0; } }
+@media (min-width: 821px) and (max-width: 1080px) { .mini { width: 180px; } }
 .rank-chip { display: none; }
 
 /* ——— L'accueil : choisir un pseudo */

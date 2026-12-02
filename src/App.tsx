@@ -5,7 +5,7 @@ import { SceneView } from './components/SceneView'
 import { HandCursor } from './components/HandCursor'
 import { RestartIcon, DiscordIcon } from './components/Icons'
 import { Counter, Gains, Logo, Mood, OnlineCount, SoundToggle, Toast } from './components/Hud'
-import { Achievements, Notebook, Shop, Stats, Tabs } from './components/Panels'
+import { Achievements, MenuDrawer, Notebook, Shop, Stats, Tabs } from './components/Panels'
 import { Dock, type DockTab } from './components/Dock'
 import { useMobile } from './components/useMobile'
 import { Quiz } from './components/Quiz'
@@ -20,7 +20,7 @@ import { Guide } from './components/Guide'
 import { RecruitBanner } from './components/Recruits'
 import { FlightHud } from './components/FlightHud'
 import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
-import { BlessingChooser, Ending, TidePanel } from './components/Tide'
+import { BlessingChooser, Ending, TideDrawer, TidePanel } from './components/Tide'
 import { TideStory } from './components/TideStory'
 import { DebugMenu } from './components/DebugMenu'
 import { Leaderboard } from './components/Leaderboard'
@@ -47,6 +47,13 @@ export default function App() {
   // confirmation intégrée (pas de confirm() natif : bloqué dans certains cadres)
   const [confirming, setConfirming] = useState(false)
   const mobile = useMobile()
+  // ordinateur : Échap referme le volet ouvert à gauche (la boutique, elle, reste)
+  useEffect(() => {
+    if (mobile || tab === 'boutique') return
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !frise) setTab('boutique') }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [mobile, tab, frise])
 
   const panel = tab === 'succes' ? <Achievements /> : tab === 'maree' ? <TidePanel /> : tab === 'stats' ? <Stats /> : tab === 'classement' ? <Leaderboard /> : tab === 'suggestions' ? <Suggestions /> : tab === 'carnet' ? <Notebook /> : <Shop />
   const extras = (
@@ -82,7 +89,12 @@ export default function App() {
       ) : (
         <>
           <Tabs active={frise ? 'histoire' : tab === 'plus' ? 'boutique' : tab} onChange={pick} />
-          {panel}
+          {/* la boutique et la marée restent à l'écran ; les autres menus s'ouvrent en volet, à côté du menu */}
+          <Shop />
+          <TideDrawer />
+          {tab !== 'boutique' && tab !== 'plus' && tab !== 'maree' && (
+            <MenuDrawer tab={tab} onClose={() => setTab('boutique')}>{panel}</MenuDrawer>
+          )}
           <div className="extras">{extras}</div>
           {tab !== 'classement' && <MiniBoard onOpen={() => setTab('classement')} />}
         </>

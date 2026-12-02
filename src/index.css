@@ -630,15 +630,26 @@ a.btn-s { text-decoration: none; }
 .frise__string { position: absolute; left: 50%; width: 0; border-left: 2px solid var(--ink); }
 .frise__page--up .frise__string { top: calc(50% - 46px); height: 46px; }
 .frise__page--down .frise__string { top: 50%; height: 46px; }
-.frise__card { position: absolute; left: 50%; width: 236px; transform: translateX(-50%) rotate(var(--tilt, -0.6deg)); padding: 12px 14px 14px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); }
+.frise__card { position: absolute; left: 50%; width: 206px; transform: translateX(-50%) rotate(var(--tilt, -0.6deg)); padding: 8px 8px 10px; background: #fff; border: 2px solid var(--ink); box-shadow: var(--shadow); }
 .frise__page--up .frise__card { bottom: calc(50% + 46px); }
 .frise__page--down .frise__card { top: calc(50% + 46px); --tilt: 0.7deg; }
 .frise__page:nth-child(4n) .frise__card { --tilt: 1deg; }
 .frise__card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 6px; }
-.frise__glyph { width: 40px; height: 40px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .frise__no { font-family: var(--font-display); font-size: 11px; color: var(--graphite); }
-.frise__card h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 700; font-size: 14px; }
-.frise__card p { margin: 0; font-size: 12px; line-height: 1.5; color: #45423d; text-wrap: pretty; }
+.frise__card h3 { margin: 7px 2px 2px; font-family: var(--font-display); font-weight: 700; font-size: 13.5px; }
+.frise__open { display: block; width: 100%; padding: 0; text-align: left; background: none; border: 0; cursor: pointer; }
+.frise__pic { position: relative; display: block; border: 2px solid var(--ink); }
+.frise__pic img { display: block; width: 100%; height: auto; }
+.frise__pic .frise__no { position: absolute; right: 0; top: 0; padding: 1px 6px; background: var(--ink); color: var(--paper); }
+@media (hover: hover) { .frise__open:hover .frise__pic { box-shadow: 3px 3px 0 var(--ink); } }
+.frise__zoom { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 20px; background: color-mix(in srgb, var(--paper) 82%, transparent); animation: fade-in 200ms ease-out; }
+.frise__sheet { display: flex; gap: 22px; width: min(860px, 100%); max-height: 100%; overflow-y: auto; padding: 18px; background: #fff; border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+.frise__sheet img { flex: none; width: min(420px, 50%); height: auto; align-self: flex-start; border: 2px solid var(--ink); }
+.frise__sheet-text { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.frise__sheet h3 { margin: 0; font-family: var(--font-display); font-size: 22px; }
+.frise__sheet p { margin: 0; font-size: 14px; line-height: 1.6; color: #45423d; text-wrap: pretty; }
+@media (max-width: 640px) { .frise__sheet { flex-direction: column; } .frise__sheet img { width: 100%; } }
+.frise__card p { margin: 0 2px; font-size: 11.5px; line-height: 1.45; color: #45423d; text-wrap: pretty; }
 .frise__page--veiled .frise__knot { background: var(--paper); }
 .frise__page--veiled .frise__string { border-left-style: dashed; border-color: var(--graphite); }
 .frise__page--veiled .frise__card { width: 110px; padding: 0; border-style: dashed; border-color: var(--graphite); box-shadow: none; background: var(--paper); }
@@ -660,5 +671,5 @@ a.btn-s { text-decoration: none; }
   .frise__title { font-size: 20px; }
   .frise__hint { display: none; }
   .frise__rail { --h: min(560px, calc(100vh - 80px)); padding-left: 10px; }
-  .frise__card { width: 210px; }
+  .frise__card { width: 184px; }
 }

@@ -59,6 +59,10 @@ button { font: inherit; color: inherit; }
 .bell__meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--graphite); font-size: 11px; }
 .bell__tag { padding: 1px 5px; border: 1.5px solid var(--graphite); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
 .bell__tag--team { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.bell__tools { display: flex; gap: 6px; }
+.bell__del { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; color: var(--graphite); background: none; border: 0; cursor: pointer; }
+@media (hover: hover) { .bell__del:hover { color: var(--ink); } }
+.bell__empty { margin: 4px 0; color: var(--graphite); }
 .bell__text { line-height: 1.45; color: var(--ink); text-wrap: pretty; }
 :is(.in-battle, .game--cine, .game--flying) :is(.bell, .bell__panel) { display: none; }
 .online__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); animation: online-pulse 2s ease-in-out infinite; }

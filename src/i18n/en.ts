@@ -13,6 +13,10 @@ export const EN: Record<string, string> = {
   'Nouveautés': 'News',
   'message': 'message',
   'mise à jour': 'update',
+  'tout effacer': 'clear all',
+  'effacer': 'delete',
+  'effacer ce message': 'delete this message',
+  'Rien pour l’instant. La loutre te préviendra.': 'Nothing yet. The otter will let you know.',
   // — components/Backup.tsx
   'Copié. Colle-le dans une note ou un mail.': 'Copied. Paste it into a note or an email.',
   'Copie automatique refusée : le code est sélectionné, copie-le à la main.': 'Automatic copy was refused: the code is selected, copy it by hand.',

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useGame } from '../game/store'
-import { STORY_PARTS } from '../game/data'
+import { LORE, STORY_PARTS } from '../game/data'
 import { tr } from '../i18n'
 
 // ——— La frise de l'histoire : une longue tapisserie à l'encre qu'on déroule de gauche à droite.
@@ -78,7 +78,9 @@ export function Frise({ onClose }: { onClose: () => void }) {
   const here = useRef<HTMLDivElement>(null)
 
   // la dernière page lue, dans l'ordre du récit
-  const pages = STORY_PARTS.flatMap(p => p.pages)
+  // seulement l'essentiel du récit : les autres pages restent dans les notifications
+  const parts = STORY_PARTS.map(p => ({ ...p, pages: p.pages.filter(c => LORE.includes(c.id)) }))
+  const pages = parts.flatMap(p => p.pages)
   const order = new Map(pages.map((c, i) => [c.id, i]))
   const lastRead = [...pages].reverse().find(c => chapters.includes(c.id))?.id
 
@@ -133,7 +135,7 @@ export function Frise({ onClose }: { onClose: () => void }) {
           <div className="frise__start" aria-hidden>
             <svg viewBox="0 0 60 120"><path d="M50 60 C30 60 20 40 30 25 C38 14 52 22 46 32 M50 60 C30 60 20 80 30 95 C38 106 52 98 46 88" /></svg>
           </div>
-          {STORY_PARTS.map((part, pi) => {
+          {parts.map((part, pi) => {
             const opened = part.pages.some(c => chapters.includes(c.id))
             return (
               <section key={part.title} className={'frise__part' + (opened ? '' : ' frise__part--locked')}>

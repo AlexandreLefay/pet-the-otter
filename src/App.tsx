@@ -3,7 +3,7 @@ import { startGameLoops, useGame } from './game/store'
 import { BoilFilters } from './components/Boil'
 import { SceneView } from './components/SceneView'
 import { HandCursor } from './components/HandCursor'
-import { RestartIcon } from './components/Icons'
+import { RestartIcon, DiscordIcon } from './components/Icons'
 import { Counter, Gains, Logo, Mood, OnlineCount, SoundToggle, Toast } from './components/Hud'
 import { Achievements, Notebook, Shop, Stats, Tabs } from './components/Panels'
 import { Dock, type DockTab } from './components/Dock'
@@ -61,7 +61,7 @@ export default function App() {
         <button className="btn-s" onClick={() => setConfirming(true)}><RestartIcon />{tr('recommencer')}</button>
       )}
       <SoundToggle />
-      <div className="extras__row"><SaveMenu /><LangToggle /><a className="btn-s" href={lang === 'fr' ? 'a-propos/' : 'about/'} target="_blank" rel="noopener">{tr('à propos')}</a></div>
+      <div className="extras__row"><SaveMenu /><LangToggle /><a className="btn-s" href={lang === 'fr' ? 'a-propos/' : 'about/'} target="_blank" rel="noopener">{tr('à propos')}</a><a className="btn-s" href="https://discord.com/users/266975855161507840" target="_blank" rel="noopener" title={tr('Le créateur du jeu sur Discord')}><DiscordIcon />{tr('Discord')}</a></div>
     </>
   )
 

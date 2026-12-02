@@ -4,7 +4,10 @@
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.65 'IBM Plex Mono', monospace; }
 a { color: inherit; text-underline-offset: 4px; }
 .top, main { width: min(860px, 100%); margin: 0 auto; padding: 24px 20px; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.top { display: flex; align-items: center; gap: 20px; }
+.top .brand { margin-right: auto; }
+.discord { display: inline-flex; align-items: center; gap: 7px; }
+.contact { margin-top: 32px; color: var(--graphite); }
 .brand { display: flex; align-items: center; gap: 12px; font-family: 'Space Mono', monospace; font-weight: 700; text-decoration: none; }
 h1, h2, h3 { font-family: 'Space Mono', monospace; line-height: 1.2; text-wrap: balance; }
 h1 { margin: 12px 0 16px; font-size: clamp(28px, 5vw, 44px); letter-spacing: -0.02em; }

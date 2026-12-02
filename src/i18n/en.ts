@@ -1137,4 +1137,6 @@ export const EN: Record<string, string> = {
   '« {0} »': '“{0}”',
   '2 SIESTES': '2 NAPS',
   'à propos': 'about',
+  'Le créateur du jeu sur Discord': 'The game’s creator on Discord',
+  'Discord': 'Discord',
 }

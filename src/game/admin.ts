@@ -13,6 +13,8 @@ import type { Entry } from './leaderboard'
 const ADMIN_EMAIL = 'admin@pettheotter.com'
 
 export interface Player extends Entry { /** dernier envoi (ms) */ t: number }
+/** Un onglet ouvert sur le jeu en ce moment. */
+export interface Online { name: string; t: number }
 export interface Banned { id: string; name: string; t: number }
 export interface Idea { id: string; text: string; name: string; t: number }
 export interface Notice { text: string; t: number }
@@ -118,9 +120,20 @@ export function watchPlayers(onData: (list: Player[]) => void, onError: () => vo
     onData(list.sort((a, b) => b.score - a.score))
   }, onError, 500)
 }
-export function watchOnline(onData: (n: number) => void) {
-  if (demo()) { onData(7); return () => {} }
-  return listen('presence', snap => onData(snap.size), () => {})
+/** Les onglets ouverts en ce moment, avec le pseudo de ceux qui en ont un. */
+export function watchOnline(onData: (list: Online[]) => void) {
+  if (demo()) {
+    onData([{ name: 'Moustache', t: Date.now() - 4e5 }, { name: 'Loutre masquée', t: Date.now() - 6e4 }, { name: '', t: Date.now() - 2e5 }, { name: '', t: Date.now() - 9e5 }])
+    return () => {}
+  }
+  return listen('presence', snap => {
+    const list: Online[] = []
+    snap.forEach(c => {
+      const v = c.val() as { n?: unknown; t?: unknown }
+      list.push({ name: typeof v?.n === 'string' ? v.n : '', t: typeof v?.t === 'number' ? v.t : 0 })
+    })
+    onData(list.sort((a, b) => a.t - b.t))
+  }, () => {})
 }
 export function watchBanned(onData: (list: Banned[]) => void, onError: () => void) {
   if (demo()) { onData([{ id: 'x', name: 'Goéland', t: Date.now() - 9e7 }]); return () => {} }

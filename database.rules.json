@@ -10,6 +10,9 @@
         },
         "$other": {
           ".validate": false
+        },
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16"
         }
       }
     },

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { adminLogin, adminLogout, removeIdea, watchIdeas, type Idea, adminSession, ban, changePassword, eraseLine, refused, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
+import { adminLogin, adminLogout, removeIdea, watchIdeas, type Idea, adminSession, ban, changePassword, eraseLine, refused, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type Online, type LoginError, type Notice, type Player } from '../game/admin'
 import { duration, fmt } from '../game/format'
 import { lockState } from '../game/identity'
 import { myId } from '../game/leaderboard'
@@ -29,7 +29,10 @@ const LOCKS = {
 const READ = 'loutre-admin-lu'
 const lastRead = () => { try { return Number(localStorage.getItem(READ)) || 0 } catch { return 0 } }
 const markRead = () => { const t = Date.now(); try { localStorage.setItem(READ, String(t)) } catch { /* navigation privée */ } return t }
+const HOUR = 36e5
 const DAY = 864e5
+/** une durée courte : « 3 min », « 1 h 20 » */
+const since = (ms: number) => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` }
 const when = (t: number) => {
   if (!t) return '—'
   const m = (Date.now() - t) / 6e4
@@ -111,7 +114,7 @@ function Login({ onIn }: { onIn: () => void }) {
 function Desk() {
   const [tab, setTab] = useState<Tab>('apercu')
   const [players, setPlayers] = useState<Player[] | null>(null)
-  const [online, setOnline] = useState<number | null>(null)
+  const [online, setOnline] = useState<Online[] | null>(null)
   const [ideas, setIdeas] = useState<Idea[] | 'denied' | null>(null)
   // celles arrivées depuis la dernière lecture
   const [readAt, setReadAt] = useState(lastRead)
@@ -150,12 +153,19 @@ const twinsOf = (list: Player[]) => {
   return m
 }
 
-function Overview({ players, online }: { players: Player[] | null; online: number | null }) {
-  const [now] = useState(() => Date.now())
+function Overview({ players, online }: { players: Player[] | null; online: Online[] | null }) {
+  // l'heure avance : « il y a 5 min » et la dernière heure restent justes
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
   if (!players) return <p className="admin__note">on compte les loutres…</p>
   const twins = twinsOf(players)
+  const hour = players.filter(p => now - p.t < HOUR)
   const tiles: [string, string][] = [
-    ['en ligne', online === null ? '—' : `${online}`],
+    ['en ligne', online === null ? '—' : `${online.length}`],
+    ['joueurs dans l’heure', fmt(hour.length)],
     ['joueurs classés', fmt(players.length) + (players.length >= 500 ? '+' : '')],
     ['actifs en 24 h', fmt(players.filter(p => now - p.t < DAY).length)],
     ['actifs en 7 jours', fmt(players.filter(p => now - p.t < 7 * DAY).length)],
@@ -166,8 +176,26 @@ function Overview({ players, online }: { players: Player[] | null; online: numbe
   return (
     <>
       <div className="admin__tiles">{tiles.map(([k, v]) => <div key={k} className="admin__tile"><b>{v}</b><span>{k}</span></div>)}</div>
+      <section className="admin__now-list">
+        <h3>Connectés en ce moment</h3>
+        {online === null ? <p className="admin__note">un instant…</p> : !online.length ? <p className="admin__note">Personne.</p> : (
+          <ul className="admin__chips">
+            {online.filter(o => o.name).map((o, i) => <li key={o.name + i}><b>{o.name}</b> <small>{o.t ? `depuis ${since(now - o.t)}` : ''}</small></li>)}
+            {online.some(o => !o.name) && <li className="admin__anon">{online.filter(o => !o.name).length} sans pseudo</li>}
+          </ul>
+        )}
+      </section>
+      <section className="admin__now-list">
+        <h3>Joueurs de la dernière heure</h3>
+        {!hour.length ? <p className="admin__note">Personne avec un pseudo.</p> : (
+          <ul className="admin__chips">
+            {hour.sort((a, b) => b.t - a.t).map(p => <li key={p.id}><b>{p.name}</b> <small>{when(p.t)} · {fmt(p.score)} galets</small></li>)}
+          </ul>
+        )}
+        <p className="admin__note">Seuls ceux qui ont choisi un pseudo envoient leur partie (toutes les 20 secondes).</p>
+      </section>
       <p className="admin__note">{LOCKS[lockState()]}</p>
-      {online !== null && online >= 80 && <p className="admin__error">L’offre gratuite s’arrête à 100 connexions en même temps : pense à passer à l’offre Blaze.</p>}
+      {online !== null && online.length >= 80 && <p className="admin__error">L’offre gratuite s’arrête à 100 connexions en même temps : pense à passer à l’offre Blaze.</p>}
     </>
   )
 }

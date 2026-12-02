@@ -35,6 +35,11 @@
 .admin__tab--on .admin__new { background: var(--paper); color: var(--ink); }
 .admin__fresh { margin-right: 6px; padding: 0 5px; background: var(--ink); color: var(--paper); font-weight: 500; }
 .admin__idea { white-space: pre-wrap; line-height: 1.45; }
+.admin__now-list h3 { margin: 6px 0 8px; font-family: var(--font-display); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+.admin__chips { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.admin__chips li { padding: 4px 9px; border: 2px solid var(--ink); background: #fff; }
+.admin__chips small { color: var(--graphite); }
+.admin__chips .admin__anon { border-style: dashed; color: var(--graphite); }
 .admin__form { display: flex; flex-direction: column; gap: 10px; }
 .admin__text { font-size: 14px; word-break: normal; }
 .admin__now { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 2px dashed var(--ink); }

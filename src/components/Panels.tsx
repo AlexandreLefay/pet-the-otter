@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGame, BUY_AMOUNTS, bulk, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
-import { ACHIEVEMENTS, STORY, STORY_PARTS, UPGRADES, type Category } from '../game/data'
+import { ACHIEVEMENTS, STORY, UPGRADES, type Category } from '../game/data'
 import { duration, fmt } from '../game/format'
 import { SKILLS, TIDE_THRESHOLD } from '../game/prestige'
 import { FACTS } from '../game/facts'
@@ -166,51 +166,6 @@ export function Achievements() {
           </div>
         )
       })}
-    </div>
-  )
-}
-
-/** Onglet « Histoire » : le chapitre, son avancement, et tout son récit, partie par partie. */
-export function Story() {
-  const chapters = useGame(s => s.chapters)
-  const finished = useGame(s => s.finished)
-  const play = useGame(s => s.playCine)
-  const read = STORY.filter(c => chapters.includes(c.id)).length
-  return (
-    <div className="panel story">
-      <header className="story__head">
-        <span className="story__no">{tr('Chapitre 1')}</span>
-        <h3 className="story__title">{tr('La flaque')}</h3>
-        <div className="story__bar" role="progressbar" aria-valuenow={read} aria-valuemax={STORY.length} aria-label={tr('pages lues')}><i style={{ width: `${(read / STORY.length) * 100}%` }} /></div>
-        <div className="story__count">{read} / {STORY.length} {tr('pages')}</div>
-        <div className="replay">
-          <button className="btn-s" onClick={() => play('intro')}>{tr('▸ revoir l’arrivée')}</button>
-          {chapters.includes('goelands') && <button className="btn-s" onClick={() => play('boss')}>{tr('▸ revoir le Percepteur')}</button>}
-          {finished && <button className="btn-s" onClick={() => play('revolution')}>{tr('▸ revoir la révolution')}</button>}
-          {finished && <button className="btn-s" onClick={() => play('outro')}>{tr('▸ revoir la fin')}</button>}
-        </div>
-      </header>
-      {STORY_PARTS.map(part => {
-        const known = part.pages.filter(c => chapters.includes(c.id))
-        const left = part.pages.length - known.length
-        return (
-          <section key={part.title} className={'story__part' + (known.length ? '' : ' story__part--locked')}>
-            <h4 className="story__sub">{known.length ? part.title : '? ? ?'}</h4>
-            {known.map(c => (
-              <article key={c.id} className="story__page">
-                <h5>{c.title}</h5>
-                <p>{c.text}</p>
-              </article>
-            ))}
-            {left > 0 && <p className="story__left">{known.length ? tr('encore {0} page{1} à découvrir', left, left > 1 ? 's' : '') : tr('pas encore écrit')}</p>}
-          </section>
-        )
-      })}
-      <header className="story__head story__head--next">
-        <span className="story__no">{tr('Chapitre 2')}</span>
-        <h3 className="story__title">{finished ? tr('Le ciel') : '? ? ?'}</h3>
-        <div className="story__count">{tr('à venir')}</div>
-      </header>
     </div>
   )
 }

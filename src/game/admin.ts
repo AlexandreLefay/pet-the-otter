@@ -195,6 +195,22 @@ export async function setNotice(text: string) {
   if (demo()) return
   const { db, database } = await getAdminBase()
   const ref = db.ref(database, 'config/notice')
-  if (text) await db.set(ref, { text, t: db.serverTimestamp() })
-  else await db.remove(ref)
+  if (!text) return db.remove(ref)
+  await db.set(ref, { text, t: db.serverTimestamp() })
+  // chaque annonce reste aussi sous la cloche des joueurs (refusé tant que les règles publiées sont anciennes)
+  await db.push(db.ref(database, 'news'), { text, t: db.serverTimestamp() }).catch(() => {})
+}
+/** Les messages gardés sous la cloche, du plus récent au plus ancien. */
+export function watchNews(onData: (list: (Notice & { id: string })[]) => void) {
+  if (demo()) { onData([{ id: 'n', text: 'La flaque a été nettoyée : nouvelle mise à jour.', t: Date.now() - 4e6 }]); return () => {} }
+  return listen('news', snap => {
+    const list: (Notice & { id: string })[] = []
+    snap.forEach(c => { list.push({ id: c.key!, ...(c.val() as Notice) }) })
+    onData(list.sort((a, b) => b.t - a.t))
+  }, () => onData([]), 50, getFirebase, 't')
+}
+export async function removeNews(id: string) {
+  if (demo()) return
+  const { db, database } = await getAdminBase()
+  await db.remove(db.ref(database, `news/${id}`))
 }

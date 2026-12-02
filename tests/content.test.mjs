@@ -19,6 +19,11 @@ test('identifiants uniques', () => {
   unique(data.STORY.map(p => p.id), 'histoire')
   unique(facts.FACTS.map(f => f.id), 'carnet')
 })
+test('la frise garde des pages qui existent, au moins une par partie', () => {
+  const ids = new Set(data.STORY.map(p => p.id))
+  for (const id of data.LORE) assert.ok(ids.has(id), `frise : page inconnue ${id}`)
+  for (const part of data.STORY_PARTS) assert.ok(part.pages.some(p => data.LORE.includes(p.id)), `frise : partie vide ${part.title}`)
+})
 test('les améliorations se tiennent', () => {
   const ids = new Set(data.UPGRADES.map(u => u.id))
   for (const u of data.UPGRADES) {

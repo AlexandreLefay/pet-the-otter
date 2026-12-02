@@ -239,3 +239,5 @@ export const STORY_PARTS: StoryPart[] = [
   ] },
 ]
 export const STORY: Chapter[] = STORY_PARTS.flatMap(p => p.pages)
+/** Les pages qui portent le fil (les deux sœurs, le plan, le départ) : les seules accrochées à la frise. */
+export const LORE = ['flaque', 'galets', 'ciel', 'cousin', 'cascade', 'grandmere', 'arene', 'maree', 'papier', 'reflet', 'legende', 'goelands', 'milliard']

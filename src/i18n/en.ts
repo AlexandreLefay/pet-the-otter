@@ -7,6 +7,19 @@ export const EN: Record<string, string> = {
   'recommencer': 'start over',
   // — components/Admin.tsx
   'compris': 'got it',
+  // — components/Bell.tsx
+  'Nouveautés et messages': 'News and messages',
+  'Nouveautés et messages, {0} non lus': 'News and messages, {0} unread',
+  'Nouveautés': 'News',
+  'message': 'message',
+  'mise à jour': 'update',
+  'tout effacer': 'clear all',
+  'effacer': 'delete',
+  'effacer ce message': 'delete this message',
+  'Rien pour l’instant. La loutre te préviendra.': 'Nothing yet. The otter will let you know.',
+  // — components/Frise.tsx
+  'La frise de l’histoire': 'The story tapestry',
+  'fais défiler pour dérouler le fil': 'scroll to unroll the thread',
   // — components/Backup.tsx
   'Copié. Colle-le dans une note ou un mail.': 'Copied. Paste it into a note or an email.',
   'Copie automatique refusée : le code est sélectionné, copie-le à la main.': 'Automatic copy was refused: the code is selected, copy it by hand.',
@@ -249,14 +262,11 @@ export const EN: Record<string, string> = {
   '{0}{1} galets': '{0}{1} pebbles',
   'Chapitre 1': 'Chapter 1',
   'La flaque': 'The puddle',
-  'pages lues': 'pages read',
   'pages': 'pages',
   '▸ revoir l’arrivée': '▸ replay the opening',
   '▸ revoir le Percepteur': '▸ replay the Tax Collector',
   '▸ revoir la révolution': '▸ replay the revolution',
   '▸ revoir la fin': '▸ replay the ending',
-  'encore {0} page{1} à découvrir': '{0} more page{1} to discover',
-  'pas encore écrit': 'not written yet',
   'Chapitre 2': 'Chapter 2',
   'Le ciel': 'The sky',
   'à venir': 'coming soon',
@@ -886,6 +896,15 @@ export const EN: Record<string, string> = {
   'Les loutres de rivière communiquent beaucoup par l’odeur : épreintes et glandes leur servent de messages laissés sur les rochers des berges.': 'River otters communicate a lot through scent: spraint and glands serve as messages left on the rocks along the banks.',
   // — game/format.ts
   '{0} j {1} h': '{0} d {1} h',
+  // — game/news.ts
+  'Nouveau : cette cloche. Les nouveautés du jeu et les messages de l’équipe y restent, pour les relire quand tu veux.': 'New: this bell. Game updates and messages from the team stay here, so you can read them again whenever you like.',
+  'Le jeu existe aussi en anglais : le bouton de langue est en bas, à côté de la sauvegarde.': 'The game now speaks English too: the language button is at the bottom, next to the save menu.',
+  'Une boîte à idées dans l’onglet Suggestions : on lit tout.': 'An idea box in the Suggestions tab: we read everything.',
+  'La loutre te propose de temps en temps de garder une copie de ta partie. Un code à coller ailleurs, et rien n’est perdu.': 'Every now and then, the otter offers to keep a copy of your game. A code to paste somewhere else, and nothing is lost.',
+  'Un nouveau logo, et une icône pour mettre le jeu sur l’écran d’accueil du téléphone.': 'A new logo, and an icon to put the game on your phone’s home screen.',
+  'Les combats de l’arène sont refaits : plein écran, au tour par tour, avec des faiblesses à découvrir.': 'Arena battles have been rebuilt: full screen, turn-based, with weaknesses to discover.',
+  'Un classement en ligne : choisis un pseudo et compare tes galets à ceux des autres loutres.': 'An online leaderboard: pick a nickname and compare your pebbles with the other otters.',
+  'Clique sur le biplan pour le piloter au-dessus de la flaque.': 'Click the biplane to fly it over the puddle.',
   // — game/prestige.ts
   'Doigts de fée': 'Fairy fingers',
   'caresses ×1,5': 'pets ×1.5',

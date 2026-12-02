@@ -22,8 +22,12 @@ export function DebugMenu() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const combo = e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd'
-      if (combo || e.key === '²' || e.key === '`' || e.code === 'Backquote') {
+      // Ctrl+Maj+D, ou Cmd+Maj+D sur Mac (par la position de la touche : marche en AZERTY comme en QWERTY)
+      const combo = (e.ctrlKey || e.metaKey) && e.shiftKey && (e.code === 'KeyD' || e.key.toLowerCase() === 'd')
+      // la touche sous Échap : ² sur PC, @ ou § sur Mac ; jamais pendant qu'on écrit
+      const typing = e.target instanceof HTMLElement && e.target.matches('input, textarea, [contenteditable]')
+      const corner = !typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '²' || e.key === '`' || e.key === '§' || e.code === 'Backquote' || e.code === 'IntlBackslash')
+      if (combo || corner) {
         e.preventDefault()
         setOpen(o => !o)
       }

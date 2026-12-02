@@ -56,6 +56,8 @@ Il ne reste alors que ton mot de passe.
 | la connexion anonyme n'est pas activée | étape 1, Anonyme |
 | les nouvelles règles ne sont pas publiées | étape 4 |
 
+Après une mise à jour de `database.rules.json` (par exemple la cloche, qui garde les annonces dans `news`), refais seulement l'étape 4.
+
 Mot de passe oublié : supprime l'utilisateur (étape 2), recrée-le, et remplace l'UID (étape 3).
 
 ## Comment c'est protégé

@@ -28,6 +28,7 @@ import { MiniBoard, Welcome } from './components/Ranking'
 import { useLeaderboardSync } from './components/useLeaderboardSync'
 import { Suggestions } from './components/Suggestions'
 import { LangToggle } from './components/LangToggle'
+import { Bell } from './components/Bell'
 import { SaveMenu } from './components/SaveMenu'
 import { lang, tr } from './i18n'
 
@@ -66,6 +67,7 @@ export default function App() {
       <SceneView />
       <Logo />
       <OnlineCount />
+      <Bell />
       <Counter />
       <Mood />
       {mobile ? (

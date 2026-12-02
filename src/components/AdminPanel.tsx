@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { adminLogin, adminLogout, removeIdea, watchIdeas, type Idea, adminSession, ban, changePassword, eraseLine, refused, setNotice, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
+import { adminLogin, adminLogout, removeIdea, watchIdeas, type Idea, adminSession, ban, changePassword, eraseLine, refused, setNotice, removeNews, watchNews, unban, watchBanned, watchNotice, watchOnline, watchPlayers, type Banned, type LoginError, type Notice, type Player } from '../game/admin'
 import { duration, fmt } from '../game/format'
 import { lockState } from '../game/identity'
 import { myId } from '../game/leaderboard'
@@ -262,10 +262,12 @@ function BannedList({ run }: { run: Run }) {
 function NoticeForm({ run }: { run: Run }) {
   const [now, setNow] = useState<Notice | null>(null)
   const [text, setText] = useState('')
+  const [old, setOld] = useState<(Notice & { id: string })[]>([])
   useEffect(() => watchNotice(setNow), [])
+  useEffect(() => watchNews(setOld), [])
   return (
     <form className="admin__form" onSubmit={e => { e.preventDefault(); run(setNotice(text.trim()), 'Annonce publiée.'); setText('') }}>
-      <p className="admin__note">Un message affiché à tous les joueurs, une fois chacun, qu’ils peuvent fermer.</p>
+      <p className="admin__note">Un message affiché à tous les joueurs, une fois chacun, qu’ils peuvent fermer. Il reste ensuite sous la cloche, avec les nouveautés du jeu.</p>
       {now && <div className="admin__now">{now.text}<small>publiée {when(now.t)}</small></div>}
       <textarea className="save-menu__code admin__text" rows={3} maxLength={200} value={text} placeholder="ex. La flaque a été nettoyée : nouvelle mise à jour." aria-label="Annonce" onChange={e => setText(e.target.value)} />
       <div className="admin__tools">
@@ -273,6 +275,17 @@ function NoticeForm({ run }: { run: Run }) {
         {now && <button className="btn-s" type="button" onClick={() => run(setNotice(''), 'Annonce retirée.')}>retirer l’annonce</button>}
         <span className="admin__note">{text.length} / 200</span>
       </div>
+      {old.length > 0 && <>
+        <p className="admin__note">Sous la cloche :</p>
+        <ul className="admin__list">
+          {old.map(m => (
+            <li key={m.id}>
+              <span>{m.text} <small>{when(m.t)}</small></span>
+              <span className="admin__acts"><button className="btn-s" type="button" onClick={() => run(removeNews(m.id), 'Message retiré de la cloche.')}>effacer</button></span>
+            </li>
+          ))}
+        </ul>
+      </>}
     </form>
   )
 }

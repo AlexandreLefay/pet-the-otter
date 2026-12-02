@@ -6,6 +6,7 @@ import { duration, fmt } from '../game/format'
 import { SKILLS, TIDE_THRESHOLD } from '../game/prestige'
 import { FACTS } from '../game/facts'
 import { locale, tr } from '../i18n'
+import { Frise } from './Frise'
 
 export type TabId = 'boutique' | 'succes' | 'histoire' | 'carnet' | 'maree' | 'stats' | 'classement' | 'suggestions'
 
@@ -176,6 +177,7 @@ export function Story() {
   const finished = useGame(s => s.finished)
   const play = useGame(s => s.playCine)
   const read = STORY.filter(c => chapters.includes(c.id)).length
+  const [frise, setFrise] = useState(false)
   return (
     <div className="panel story">
       <header className="story__head">
@@ -183,6 +185,8 @@ export function Story() {
         <h3 className="story__title">{tr('La flaque')}</h3>
         <div className="story__bar" role="progressbar" aria-valuenow={read} aria-valuemax={STORY.length} aria-label={tr('pages lues')}><i style={{ width: `${(read / STORY.length) * 100}%` }} /></div>
         <div className="story__count">{read} / {STORY.length} {tr('pages')}</div>
+        <button className="btn-s story__frise" onClick={() => setFrise(true)}>{tr('▸ dérouler la frise')}</button>
+        {frise && <Frise onClose={() => setFrise(false)} />}
         <div className="replay">
           <button className="btn-s" onClick={() => play('intro')}>{tr('▸ revoir l’arrivée')}</button>
           {chapters.includes('goelands') && <button className="btn-s" onClick={() => play('boss')}>{tr('▸ revoir le Percepteur')}</button>}

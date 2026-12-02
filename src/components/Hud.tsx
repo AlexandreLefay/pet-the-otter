@@ -1,5 +1,5 @@
 import { SoundIcon } from './Icons'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { startPresence } from '../game/presence'
 import { sound } from '../game/sound'
 import { useGame, perSecond, multiplier, moodLabel, bonuses, capacity } from '../game/store'
@@ -73,9 +73,30 @@ export function Mood() {
 export function Toast() {
   const toast = useGame(s => s.toast)
   const dismiss = useGame(s => s.dismissToast)
+  const box = useRef<HTMLDivElement>(null)
+  // sur un écran étroit (portable), une longue notification passerait sur les options en bas à gauche ou sur le
+  // mini-classement : elle monte alors juste au-dessus d'eux
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const place = () => {
+      el.style.bottom = ''
+      if (getComputedStyle(el).bottom === 'auto') return
+      const r = el.getBoundingClientRect()
+      let lift = 0
+      for (const q of document.querySelectorAll('.extras, .mini')) {
+        const o = q.getBoundingClientRect()
+        if (r.left < o.right && r.right > o.left && r.bottom > o.top) lift = Math.max(lift, r.bottom - o.top + 14)
+      }
+      if (lift) el.style.bottom = `${parseFloat(getComputedStyle(el).bottom) + lift}px`
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [toast])
   if (!toast) return null
   return (
-    <div className="toast" key={toast.id} onClick={dismiss} role="status" title={tr('toucher pour fermer')}>
+    <div className="toast" ref={box} key={toast.id} onClick={dismiss} role="status" title={tr('toucher pour fermer')}>
       <div className="toast__dot" />
       <div>{toast.text}</div>
     </div>

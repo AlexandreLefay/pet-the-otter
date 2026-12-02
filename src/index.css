@@ -431,6 +431,19 @@ a.btn-s { text-decoration: none; }
 /* ——— Options, en bas à gauche : sauvegarde, son, recommencer */
 .extras__row { display: flex; flex-wrap: wrap; gap: 8px; }
 .extras { position: absolute; left: 40px; bottom: 32px; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
+/* écran d'ordinateur portable, peu haut : le menu monte sous la cloche et se resserre, les options tiennent sur deux lignes */
+@media (min-width: 821px) and (max-height: 800px) {
+  .tabs { top: 172px; transform: none; gap: 2px; }
+  .tab { padding-top: 6px; padding-bottom: 6px; }
+  .extras { flex-direction: row; flex-wrap: wrap; align-items: center; max-width: 480px; }
+  .extras__row { flex-basis: 100%; }
+  .extras > .sound { order: 1; }
+  .extras > :first-child { order: 2; }
+}
+@media (min-width: 821px) and (max-height: 640px) {
+  .tabs { top: 166px; gap: 0; }
+  .tab { padding-top: 4px; padding-bottom: 4px; font-size: 14px; }
+}
 /* le volume : un trait d'encre, rempli jusqu'au curseur, et un galet carré pour le tenir */
 .sound { display: flex; align-items: center; gap: 12px; }
 .sound-toggle { min-width: 106px; }

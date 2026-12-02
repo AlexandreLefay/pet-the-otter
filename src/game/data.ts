@@ -239,5 +239,7 @@ export const STORY_PARTS: StoryPart[] = [
   ] },
 ]
 export const STORY: Chapter[] = STORY_PARTS.flatMap(p => p.pages)
-/** Les pages qui portent le fil (les deux sœurs, le plan, le départ) : les seules accrochées à la frise. */
-export const LORE = ['flaque', 'galets', 'grandmere', 'arene', 'maree', 'reflet', 'goelands', 'milliard']
+/** Les pages qui portent le fil (les deux sœurs, la famille, le plan, le départ) : les seules accrochées à la frise. */
+/** La famille venue aider : sur la frise, ses pages se serrent en un seul paquet, là où arrive la grand-mère. */
+export const FAMILY = ['cousin', 'grandmere', 'sainte']
+export const LORE = ['flaque', 'galets', 'cousin', 'grandmere', 'sainte', 'arene', 'maree', 'reflet', 'goelands', 'milliard']

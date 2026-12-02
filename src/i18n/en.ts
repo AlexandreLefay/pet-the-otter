@@ -1147,5 +1147,7 @@ export const EN: Record<string, string> = {
   'Deux yeux dans la flaque, puis plus rien.': 'Two eyes in the puddle, then nothing.',
   'Un héron en costume vient tout saisir.': 'A heron in a suit has come to seize everything.',
   'Toute la famille se tient la patte. Personne ne lâche.': 'The whole family holds paws. Nobody lets go.',
+  'Le cousin arrive, chapeau compris.': 'The cousin turns up, hat included.',
+  'La sainte loutre arrive, et bénit toutes les questions.': 'The holy otter arrives, and blesses every question.',
   'Lire la page « {0} »': 'Read the page “{0}”',
 }

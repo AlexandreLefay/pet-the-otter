@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useGame } from '../game/store'
-import { LORE, STORY_PARTS } from '../game/data'
+import { FAMILY, LORE, STORY_PARTS, type Chapter } from '../game/data'
 import { lang, tr } from '../i18n'
 
 // ——— La frise de l'histoire : une longue tapisserie à l'encre qu'on déroule de gauche à droite.
@@ -13,11 +13,13 @@ import { lang, tr } from '../i18n'
 /** Une phrase par page : l'image raconte le reste (le texte entier s'ouvre au clic). */
 const CAPTION: Record<string, string> = {
   flaque: tr('Deux sœurs, une tornade, et au matin une seule patte.'),
-  galets: tr('Une fusée coûte un milliard de galets. Elle en a un.'),
+  galets: tr('Une fusée coûte un milliard de galets. Elle en a un.'),
+  cousin: tr('Le cousin arrive, chapeau compris.'),
   grandmere: tr('La grand-mère compte ses petites-filles. Il en manque une.'),
+  sainte: tr('La sainte loutre arrive, et bénit toutes les questions.'),
   arene: tr('Pour aller si haut, mieux vaut savoir se battre.'),
-  maree: tr('La vague a tout pris, sauf la survivante.'),
-  reflet: tr('Deux yeux dans la flaque, puis plus rien.'),
+  maree: tr('La vague a tout pris, sauf la survivante.'),
+  reflet: tr('Deux yeux dans la flaque, puis plus rien.'),
   goelands: tr('Un héron en costume vient tout saisir.'),
   milliard: tr('Toute la famille se tient la patte. Personne ne lâche.'),
 }
@@ -35,6 +37,26 @@ const Walker = () => (
   </svg>
 )
 
+/** l'écart entre deux cartes d'un même paquet (une carte fait ~200 px : elles se chevauchent un peu) */
+const PACK = 166
+
+/** Une carte du fil : l'image, le titre et une phrase si la page est lue ; un voile sinon. */
+function Card({ c, no, read, onOpen, style }: { c: Chapter; no: number; read: boolean; onOpen: (id: string) => void; style?: CSSProperties }) {
+  return (
+    <article className={'frise__card' + (read ? '' : ' frise__card--veiled')} style={style}>
+      {read ? (
+        <button className="frise__open" onClick={() => onOpen(c.id)} aria-label={tr('Lire la page « {0} »', c.title)}>
+          <span className="frise__pic"><img src={picture(c.id)} alt="" width={480} height={360} loading="lazy" draggable={false} /><span className="frise__no">{no}</span></span>
+          <h3>{c.title}</h3>
+          <p>{CAPTION[c.id] ?? c.text}</p>
+        </button>
+      ) : (
+        <div className="frise__veil"><span>?</span></div>
+      )}
+    </article>
+  )
+}
+
 /** La frise, par-dessus le jeu. `onClose` la referme (bouton, Échap, ou clic hors du fil). */
 export function Frise({ onClose }: { onClose: () => void }) {
   const chapters = useGame(s => s.chapters)
@@ -51,8 +73,15 @@ export function Frise({ onClose }: { onClose: () => void }) {
 
   // la dernière page lue, dans l'ordre du récit
   // seulement l'essentiel du récit : les autres pages restent dans les notifications
-  const parts = STORY_PARTS.map(p => ({ ...p, pages: p.pages.filter(c => LORE.includes(c.id)) }))
-  const pages = parts.flatMap(p => p.pages)
+  // la famille fait un seul paquet de cartes serrées, à la place de la grand-mère : elles arrivent à peu près ensemble
+  const family = STORY_PARTS.flatMap(p => p.pages).filter(c => FAMILY.includes(c.id))
+  const parts = STORY_PARTS.map(p => ({
+    ...p,
+    slots: p.pages.filter(c => LORE.includes(c.id) && (c.id === 'grandmere' || !FAMILY.includes(c.id)))
+      .map(c => (c.id === 'grandmere' ? family : [c])),
+  }))
+  const pages = parts.flatMap(p => p.slots.flat())
+  const slotOf = new Map(parts.flatMap(p => p.slots).map((s, i) => [s, i]))
   const order = new Map(pages.map((c, i) => [c.id, i]))
   const lastRead = [...pages].reverse().find(c => chapters.includes(c.id))?.id
 
@@ -174,7 +203,7 @@ export function Frise({ onClose }: { onClose: () => void }) {
             <svg viewBox="0 0 60 120"><path d="M50 60 C30 60 20 40 30 25 C38 14 52 22 46 32 M50 60 C30 60 20 80 30 95 C38 106 52 98 46 88" /></svg>
           </div>
           {parts.map((part, pi) => {
-            const opened = part.pages.some(c => chapters.includes(c.id))
+            const opened = part.slots.flat().some(c => chapters.includes(c.id))
             return (
               <section key={part.title} className={'frise__part' + (opened ? '' : ' frise__part--locked')}>
                 <div className="frise__seal">
@@ -189,27 +218,20 @@ export function Frise({ onClose }: { onClose: () => void }) {
                   <span className="frise__roman">{ROMAN[pi]}</span>
                   <span className="frise__part-title">{opened ? part.title : '? ? ?'}</span>
                 </div>
-                {part.pages.map(c => {
-                  const read = chapters.includes(c.id)
-                  const i = order.get(c.id) ?? 0
-                  const up = i % 2 === 0
-                  const isHere = c.id === lastRead
+                {part.slots.map(slot => {
+                  const up = (slotOf.get(slot) ?? 0) % 2 === 0
+                  const isHere = slot.some(c => c.id === lastRead)
+                  const pack = slot.length > 1
                   return (
-                    <div key={c.id} ref={isHere ? here : undefined}
-                      className={'frise__page' + (up ? ' frise__page--up' : ' frise__page--down') + (read ? '' : ' frise__page--veiled') + (isHere ? ' frise__page--here' : '')}>
+                    <div key={slot[0].id} ref={isHere ? here : undefined}
+                      style={pack ? { width: 128 + (slot.length - 1) * PACK } : undefined}
+                      className={'frise__page' + (up ? ' frise__page--up' : ' frise__page--down') + (slot.some(c => chapters.includes(c.id)) ? '' : ' frise__page--veiled') + (isHere ? ' frise__page--here' : '') + (pack ? ' frise__page--pack' : '')}>
                       <span className="frise__knot" aria-hidden />
                       <span className="frise__string" aria-hidden />
-                      <article className="frise__card">
-                        {read ? (
-                          <button className="frise__open" onClick={() => setOpen(c.id)} aria-label={tr('Lire la page « {0} »', c.title)}>
-                            <span className="frise__pic"><img src={picture(c.id)} alt="" width={480} height={360} loading="lazy" draggable={false} /><span className="frise__no">{i + 1}</span></span>
-                            <h3>{c.title}</h3>
-                            <p>{CAPTION[c.id] ?? c.text}</p>
-                          </button>
-                        ) : (
-                          <div className="frise__veil"><span>?</span></div>
-                        )}
-                      </article>
+                      {slot.map((c, k) => (
+                        <Card key={c.id} c={c} no={(order.get(c.id) ?? 0) + 1} read={chapters.includes(c.id)} onOpen={setOpen}
+                          style={pack ? { '--dx': `${(k - (slot.length - 1) / 2) * PACK}px`, '--tilt': `${[-2.2, 1.4, -0.8, 2][k % 4]}deg`, '--dy': `${[0, 16, 6, 20][k % 4]}px`, zIndex: k + 1 } as CSSProperties : undefined} />
+                      ))}
                       {isHere && <Walker />}
                     </div>
                   )

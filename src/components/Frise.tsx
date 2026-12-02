@@ -37,9 +37,6 @@ const Walker = () => (
   </svg>
 )
 
-/** l'écart entre deux cartes d'un même paquet (une carte fait ~200 px : elles se chevauchent un peu) */
-const PACK = 166
-
 /** Une carte du fil : l'image, le titre et une phrase si la page est lue ; un voile sinon. */
 function Card({ c, no, read, onOpen, style }: { c: Chapter; no: number; read: boolean; onOpen: (id: string) => void; style?: CSSProperties }) {
   return (
@@ -224,13 +221,13 @@ export function Frise({ onClose }: { onClose: () => void }) {
                   const pack = slot.length > 1
                   return (
                     <div key={slot[0].id} ref={isHere ? here : undefined}
-                      style={pack ? { width: 128 + (slot.length - 1) * PACK } : undefined}
+                      style={pack ? { '--n': slot.length } as CSSProperties : undefined}
                       className={'frise__page' + (up ? ' frise__page--up' : ' frise__page--down') + (slot.some(c => chapters.includes(c.id)) ? '' : ' frise__page--veiled') + (isHere ? ' frise__page--here' : '') + (pack ? ' frise__page--pack' : '')}>
                       <span className="frise__knot" aria-hidden />
                       <span className="frise__string" aria-hidden />
                       {slot.map((c, k) => (
                         <Card key={c.id} c={c} no={(order.get(c.id) ?? 0) + 1} read={chapters.includes(c.id)} onOpen={setOpen}
-                          style={pack ? { '--dx': `${(k - (slot.length - 1) / 2) * PACK}px`, '--tilt': `${[-2.2, 1.4, -0.8, 2][k % 4]}deg`, '--dy': `${[0, 16, 6, 20][k % 4]}px`, zIndex: k + 1 } as CSSProperties : undefined} />
+                          style={pack ? { '--k': k - (slot.length - 1) / 2, '--tilt': `${[-2.2, 1.4, -0.8, 2][k % 4]}deg`, '--dy': `${[0, 16, 6, 20][k % 4]}px`, zIndex: k + 1 } as CSSProperties : undefined} />
                       ))}
                       {isHere && <Walker />}
                     </div>

@@ -115,13 +115,79 @@ export function Frise({ onClose }: { onClose: () => void }) {
     return () => el.removeEventListener('wheel', wheel)
   }, [])
 
+  // à la souris : on attrape la frise et on la fait glisser (le doigt, lui, défile déjà tout seul),
+  // avec un peu d'élan au lâcher ; un glisser ne compte pas comme un clic
+  useEffect(() => {
+    const el = track.current
+    if (!el) return
+    let from: { x: number; left: number } | null = null
+    let moved = false, speed = 0, lastX = 0, lastT = 0, coast = 0
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return
+      cancelAnimationFrame(coast)
+      from = { x: e.clientX, left: el.scrollLeft }
+      moved = false
+      speed = 0
+      lastX = e.clientX
+      lastT = e.timeStamp
+    }
+    const move = (e: PointerEvent) => {
+      if (!from) return
+      if (!moved && Math.abs(e.clientX - from.x) < 5) return
+      if (!moved) {
+        moved = true
+        el.setPointerCapture(e.pointerId)
+        el.classList.add('frise__track--drag')
+      }
+      el.scrollLeft = from.left - (e.clientX - from.x)
+      const dt = Math.max(1, e.timeStamp - lastT)
+      speed = 0.7 * speed + 0.3 * ((lastX - e.clientX) / dt)
+      lastX = e.clientX
+      lastT = e.timeStamp
+    }
+    const up = () => {
+      if (!from) return
+      from = null
+      el.classList.remove('frise__track--drag')
+      if (!moved || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      // l'élan : la frise continue un peu, puis s'arrête
+      let v = speed * 16
+      const glide = () => {
+        if (Math.abs(v) < 0.5) return
+        el.scrollLeft += v
+        v *= 0.92
+        coast = requestAnimationFrame(glide)
+      }
+      coast = requestAnimationFrame(glide)
+    }
+    const click = (e: MouseEvent) => {
+      if (!moved) return
+      e.stopPropagation()
+      e.preventDefault()
+      moved = false
+    }
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', up)
+    el.addEventListener('click', click, true)
+    return () => {
+      cancelAnimationFrame(coast)
+      el.removeEventListener('pointerdown', down)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', up)
+      el.removeEventListener('click', click, true)
+    }
+  }, [])
+
   const host = document.querySelector('.game') ?? document.body
   return createPortal(
     <div className="frise" role="dialog" aria-label={tr('La frise de l’histoire')}>
       <header className="frise__head">
         <span className="story__no">{tr('Chapitre 1')}</span>
         <h2 className="frise__title">{tr('La flaque')}</h2>
-        <span className="frise__hint">{chapters.filter(id => order.has(id)).length} / {pages.length} {tr('pages')} · {tr('fais défiler pour dérouler le fil')}</span>
+        <span className="frise__hint">{chapters.filter(id => order.has(id)).length} / {pages.length} {tr('pages')} · {tr('glisse ou fais défiler pour dérouler le fil')}</span>
         <div className="replay frise__replay">
           <button className="btn-s" onClick={() => play('intro')}>{tr('▸ revoir l’arrivée')}</button>
           {chapters.includes('goelands') && <button className="btn-s" onClick={() => play('boss')}>{tr('▸ revoir le Percepteur')}</button>}

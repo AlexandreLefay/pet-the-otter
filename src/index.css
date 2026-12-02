@@ -609,6 +609,9 @@ a.btn-s { text-decoration: none; }
 .frise__close { margin-left: auto; }
 .frise__replay { display: flex; flex-wrap: wrap; gap: 6px; }
 .frise__track { position: relative; flex: 1; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
+/* on l'attrape à la souris : pas de texte sélectionné en glissant */
+.frise__track { user-select: none; -webkit-user-select: none; }
+.frise__track--drag { scroll-behavior: auto; }
 .frise__rail { --h: min(560px, calc(100vh - 110px)); position: relative; display: flex; align-items: stretch; width: max-content; height: var(--h); margin-top: max(0px, calc((100vh - 90px - var(--h)) / 2)); padding: 0 80px 0 40px; }
 /* le fil : une onde d'encre tout le long */
 .frise__rail::before { content: ''; position: absolute; left: 0; right: 230px; top: calc(50% - 7px); height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='14'%3E%3Cpath d='M0 7 C20 0 20 0 40 7 C60 14 60 14 80 7' fill='none' stroke='%231B1A18' stroke-width='2.2'/%3E%3C/svg%3E") repeat-x; }

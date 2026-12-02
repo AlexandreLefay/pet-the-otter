@@ -19,7 +19,7 @@ export const EN: Record<string, string> = {
   'Rien pour l’instant. La loutre te préviendra.': 'Nothing yet. The otter will let you know.',
   // — components/Frise.tsx
   'La frise de l’histoire': 'The story tapestry',
-  'fais défiler pour dérouler le fil': 'scroll to unroll the thread',
+  'glisse ou fais défiler pour dérouler le fil': 'drag or scroll to unroll the thread',
   // — components/Backup.tsx
   'Copié. Colle-le dans une note ou un mail.': 'Copied. Paste it into a note or an email.',
   'Copie automatique refusée : le code est sélectionné, copie-le à la main.': 'Automatic copy was refused: the code is selected, copy it by hand.',

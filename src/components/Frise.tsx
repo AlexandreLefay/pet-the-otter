@@ -13,21 +13,16 @@ import { lang, tr } from '../i18n'
 /** Une phrase par page : l'image raconte le reste (le texte entier s'ouvre au clic). */
 const CAPTION: Record<string, string> = {
   flaque: tr('Deux sœurs, une tornade, et au matin une seule patte.'),
-  galets: tr('Une fusée coûte un milliard de galets. Elle en a un.'),
-  ciel: tr('Une patte reste tendue, au cas où.'),
-  cousin: tr('Le cousin arrive, chapeau compris.'),
-  cascade: tr('En bas, il n’y a rien. C’est en haut qu’il faut aller.'),
+  galets: tr('Une fusée coûte un milliard de galets. Elle en a un.'),
   grandmere: tr('La grand-mère compte ses petites-filles. Il en manque une.'),
   arene: tr('Pour aller si haut, mieux vaut savoir se battre.'),
-  maree: tr('La vague a tout pris, sauf la survivante.'),
-  papier: tr('Un morceau du plan. Elle dit que c’est une recette.'),
-  reflet: tr('Deux yeux dans la flaque, puis plus rien.'),
-  legende: tr('Trois marées, trois morceaux : le plan est entier.'),
+  maree: tr('La vague a tout pris, sauf la survivante.'),
+  reflet: tr('Deux yeux dans la flaque, puis plus rien.'),
   goelands: tr('Un héron en costume vient tout saisir.'),
   milliard: tr('Toute la famille se tient la patte. Personne ne lâche.'),
 }
 /** les images qui portent du texte écrit ont leur version anglaise */
-const WORDY = new Set(['galets', 'papier'])
+const WORDY = new Set(['galets'])
 const picture = (id: string) => `frise/${id}${lang === 'en' && WORDY.has(id) ? '_en' : ''}.webp`
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI']
 

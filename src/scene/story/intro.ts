@@ -327,7 +327,20 @@ export function* intro(S: Stage): Script {
   yield* over(1.5, k => { star.scale.set(0.62 + Math.sin(k * 14) * 0.12, 3.2 + Math.sin(k * 14) * 0.5, 0.6) })
   S.hush(ting)
 
-  // ——— le matin
+  // ——— le calme : elle reste seule sur la mer, la patte tendue vers le ciel ; on s'éloigne
+  // d'elle, toute petite, puis la nuit se referme (fondu au noir) avant le matin
+  me.wake(true)
+  goMe.set(0.6, 9, -3)
+  cam.cut(V(-0.25, 2.5, 2.4), V(-0.45, 0.45, -0.35), 34)
+  cam.to(V(-0.4, 8.5, 11), V(-0.45, 0, -2.5), 42, 0.45)
+  yield* over(1.6, k => { sea.swell = 0.25 + (1 - k) * 0.05 })
+  const alone = S.say('box', tr('Elle a appelé sa sœur toute la nuit.'), { corner: 'tl' })
+  yield* wait(2.2)
+  yield* over(1.1, k => { ui({ fade: ease.io(k) }) })
+  S.hush(alone)
+  yield* wait(0.5)
+
+  // ——— le matin : la nuit s'ouvre, comme des yeux
   S.clear()
   S.paper(PAPER)
   S.light(1)
@@ -352,7 +365,8 @@ export function* intro(S: Stage): Script {
   cam.cut(V(16, 13, 16), V(0.6, 0, 0.6), 34)
   cam.to(V(12.5, 9.6, 12.5), V(0.5, 0.1, 0.5), 32, 0.8)
   const morning = S.say('box', tr('Le lendemain. Dans une flaque.'), { corner: 'tl' })
-  yield* wait(2.1)
+  yield* over(1.3, k => { ui({ fade: 1 - ease.io(k) }) })
+  yield* wait(1.4)
   S.hush(morning)
 
   // ——— elle regarde le ciel

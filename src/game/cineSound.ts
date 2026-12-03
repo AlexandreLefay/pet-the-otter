@@ -23,14 +23,14 @@ export const cineSound = {
   storm: (near: number) => { if (ready()) stormSound.thunder(near) },
   gale: on(() => { battleSound.wind(); battleSound.rumble() }),
   rise: on(() => battleSound.choir()),
-  star: on(() => battleSound.note(4)),
+  star: on(() => stormSound.chime()),
   /** une case qui claque : un choc sourd, discret */
   slam: on(() => stormSound.thud()),
   step: on(() => battleSound.tick(0)),
   /** les bulles et les cases qui apparaissent : en silence (Alexandre, 03/12 : les bruitages de papier sonnaient faux) */
   paper: () => {},
   lift: (i: number) => { if (ready()) battleSound.note(i) },
-  clunk: (i: number) => { if (ready()) battleSound.tick(i) },
+  clunk: (i: number) => { if (ready()) stormSound.knock(i) },
   hum: on(() => battleSound.choir()),
   launch: on(() => { battleSound.rumble(); battleSound.boom(); sound.tide() }),
   growl: on(() => battleSound.roar()),

@@ -959,6 +959,7 @@ export const EN: Record<string, string> = {
   'NON !': 'NO!',
   'BROUM': 'BROOM',
   'ting': 'ting',
+  'Elle a appelé sa sœur toute la nuit.': 'She called for her sister all night long.',
   'Le lendemain. Dans une flaque.': 'The next day. In a puddle.',
   'Bouge pas. J’arrive.': 'Don’t move. I’m coming.',
   'Au bord de la flaque, il y avait une vieille cabane.': 'At the edge of the puddle stood an old shack.',

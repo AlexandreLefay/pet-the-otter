@@ -151,7 +151,7 @@ function start() {
     g.gain.value = 0.8
     lfo(ctx, 0.6, 0.25, g.gain, sources)
     lfo(ctx, 0.23, 40, f.frequency, sources)
-    s.connect(f).connect(g).connect(layer(w => w.twister * 0.6))
+    s.connect(f).connect(g).connect(layer(w => w.twister * 0.42))
     const h = source(ctx, white), hf = filter(ctx, 'bandpass', 260, 2.5)
     lfo(ctx, 0.31, 90, hf.frequency, sources)
     h.connect(hf).connect(layer(w => w.twister * 0.22))
@@ -259,7 +259,7 @@ export const stormSound = {
     bf.frequency.exponentialRampToValueAtTime(900 + size * 500, t + 0.12)
     bf.frequency.exponentialRampToValueAtTime(200, t + len)
     bg.gain.setValueAtTime(0.0001, t)
-    bg.gain.exponentialRampToValueAtTime(0.5 * size, t + 0.06)
+    bg.gain.exponentialRampToValueAtTime(1.1 * size, t + 0.06)
     bg.gain.exponentialRampToValueAtTime(0.0001, t + len)
     body.connect(bf).connect(bg).connect(out)
     body.start(t, Math.random() * 3)
@@ -267,7 +267,7 @@ export const stormSound = {
     const foam = ctx.createBufferSource(), ff = filter(ctx, 'bandpass', 2400, 0.5), fg = ctx.createGain()
     foam.buffer = white
     fg.gain.setValueAtTime(0.0001, t)
-    fg.gain.exponentialRampToValueAtTime(0.09 * size, t + 0.15)
+    fg.gain.exponentialRampToValueAtTime(0.2 * size, t + 0.15)
     fg.gain.exponentialRampToValueAtTime(0.0001, t + len * 1.3)
     foam.connect(ff).connect(fg).connect(out)
     foam.start(t, Math.random() * 3)
@@ -286,7 +286,7 @@ export const stormSound = {
     f.frequency.exponentialRampToValueAtTime(1500, t + 0.8)
     f.frequency.exponentialRampToValueAtTime(700, t + 1.5)
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.28, t + 0.6)
+    g.gain.exponentialRampToValueAtTime(0.7, t + 0.6)
     g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5)
     s.connect(f).connect(g).connect(out)
     s.start(t, Math.random() * 3)
@@ -306,5 +306,47 @@ export const stormSound = {
     o.connect(g).connect(out)
     o.start(t)
     o.stop(t + 0.4)
+  },
+  /** Un tintement clair (une étoile qui s'allume) : deux partiels purs, longue extinction. */
+  chime() {
+    const a = audioOut()
+    if (!a) return
+    const { ctx, out } = a
+    const t = ctx.currentTime
+    ;[[1568, 0.1, 2.2], [2349, 0.05, 1.4], [3136, 0.025, 0.9]].forEach(([f, v, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain()
+      o.frequency.value = f
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(v, t + 0.008)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d)
+      o.connect(g).connect(out)
+      o.start(t)
+      o.stop(t + d + 0.05)
+    })
+  },
+  /** On frappe à une porte en bois : un choc creux et bref. */
+  knock(i = 0) {
+    const a = audioOut()
+    if (!a) return
+    const { ctx, out } = a
+    const { white } = noiseBuffers(ctx)
+    const t = ctx.currentTime
+    const o = ctx.createOscillator(), g = ctx.createGain()
+    o.frequency.setValueAtTime(190 - i * 12, t)
+    o.frequency.exponentialRampToValueAtTime(120, t + 0.08)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.003)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12)
+    o.connect(g).connect(out)
+    o.start(t)
+    o.stop(t + 0.15)
+    const s = ctx.createBufferSource(), f = filter(ctx, 'bandpass', 900 - i * 60, 3), sg = ctx.createGain()
+    s.buffer = white
+    sg.gain.setValueAtTime(0.0001, t)
+    sg.gain.exponentialRampToValueAtTime(0.5, t + 0.002)
+    sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06)
+    s.connect(f).connect(sg).connect(out)
+    s.start(t, Math.random() * 3)
+    s.stop(t + 0.08)
   },
 }

@@ -4,6 +4,8 @@
    apparaît en points sur les côtés */
 .game--cine .scene canvas, .in-battle .scene canvas { transform: scale(1.01); }
 .cine { position: absolute; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; color: var(--ink); }
+/* le fondu au noir entre deux scènes (les bulles passent par-dessus) */
+.cine__fade { position: absolute; inset: 0; background: var(--ink); }
 .cine::before, .cine::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: var(--ink); z-index: 3; }
 .cine::before { top: 0; }
 .cine::after { bottom: 0; }

@@ -33,6 +33,7 @@ function CineOverlay({ kind }: { kind: CineKind }) {
     <div className={'cine' + (ui.dark ? ' cine--dark' : '')} role="dialog" aria-label={{ intro: tr('Animation d’arrivée'), engineer: tr('L’arrivée de l’ingénieur'), boss: tr('L’arrivée du Percepteur'), revolution: tr('La révolution des loutres'), outro: tr('Animation de fin') }[kind]}>
       {ui.tone && <div className="cine__tone" />}
       {ui.lines && <div className="cine__lines"><i /></div>}
+      {ui.fade > 0 && <div className="cine__fade" style={{ opacity: ui.fade }} />}
       <Bubbles list={ui.bubbles} />
       {ui.card === 'title' && (
         <div className="cine__title">

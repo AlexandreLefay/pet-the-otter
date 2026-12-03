@@ -14,6 +14,8 @@ export interface CineUi {
   card: '' | 'title' | 'next' | 'credits'
   /** la scène est sombre : le texte passe en blanc */
   dark: boolean
+  /** un fondu au noir, de 0 (rien) à 1 (tout noir) ; les bulles restent par-dessus */
+  fade: number
 }
 /** say : parole ; think : pensée ; shout : cri ; dark : voix d'en haut ; box : récitatif ; sfx : onomatopée */
 export type BubbleKind = 'say' | 'think' | 'shout' | 'dark' | 'box' | 'sfx'
@@ -31,7 +33,7 @@ export interface Bubble {
 }
 /** Où se trouve, en pixels, la bouche de chaque bulle : remis à jour à chaque image par la scène. */
 export const cineAnchors = new Map<number, { x: number; y: number }>()
-export const NO_UI: CineUi = { bubbles: [], lines: false, tone: false, card: '', dark: false }
+export const NO_UI: CineUi = { bubbles: [], lines: false, tone: false, card: '', dark: false, fade: 0 }
 
 let ui = NO_UI
 const subs = new Set<() => void>()

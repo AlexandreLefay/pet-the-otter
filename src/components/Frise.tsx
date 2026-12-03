@@ -14,7 +14,7 @@ import { lang, tr } from '../i18n'
 const CAPTION: Record<string, string> = {
   flaque: tr('Deux sœurs, une tornade, et au matin une seule patte.'),
   galets: tr('Une fusée coûte un milliard de galets. Elle en a un.'),
-  cousin: tr('Le cousin arrive, chapeau compris.'),
+  cousin: tr('Octave Rivet, ingénieur, relit le devis.'),
   grandmere: tr('La grand-mère compte ses petites-filles. Il en manque une.'),
   sainte: tr('La sainte loutre arrive, et bénit toutes les questions.'),
   arene: tr('Pour aller si haut, mieux vaut savoir se battre.'),
@@ -188,6 +188,7 @@ export function Frise({ onClose }: { onClose: () => void }) {
         <span className="frise__hint">{chapters.filter(id => order.has(id)).length} / {pages.length} {tr('pages')} · {tr('glisse ou fais défiler pour dérouler le fil')}</span>
         <div className="replay frise__replay">
           <button className="btn-s" onClick={() => play('intro')}>{tr('▸ revoir l’arrivée')}</button>
+          {chapters.includes('cousin') && <button className="btn-s" onClick={() => play('engineer')}>{tr('▸ revoir l’ingénieur')}</button>}
           {chapters.includes('goelands') && <button className="btn-s" onClick={() => play('boss')}>{tr('▸ revoir le Percepteur')}</button>}
           {finished && <button className="btn-s" onClick={() => play('revolution')}>{tr('▸ revoir la révolution')}</button>}
           {finished && <button className="btn-s" onClick={() => play('outro')}>{tr('▸ revoir la fin')}</button>}

@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { bake } from '../bake'
 import { ARENA } from './arena'
-import { CASINO } from './casino'
 import { DECOR } from './decor'
 import { FAMILY } from './family'
+import { ONSEN } from './onsen'
 import { PLANE } from './plane'
 import type { Prop, PropCtx, PropDef } from './types'
 import { WEARABLES } from './wearables'
@@ -11,10 +11,10 @@ import { WEARABLES } from './wearables'
 // ——— Tous les achats visibles, et leur cycle de vie : apparition (chute avec rebond et
 // grande onde), animation à chaque image, disparition quand l'achat est retiré.
 
-const ALL: Record<string, PropDef> = { ...WEARABLES, ...DECOR, ...FAMILY, ...CASINO, ...PLANE, ...ARENA }
+const ALL: Record<string, PropDef> = { ...WEARABLES, ...DECOR, ...FAMILY, ...ONSEN, ...PLANE, ...ARENA }
 
 /**
- * Ordre de construction : le casino passe avant ses tables (elles s'installent dedans),
+ * Ordre de construction : l'onsen (`casino`) passe avant ses ajouts (ils s'installent dedans),
  * la rivière avant les bateaux (ils la descendent).
  */
 const ORDER = ['rocher', 'nenuphar', 'galet', 'amie', 'plume', 'riviere', 'noeud', 'lunettes', 'cousin', 'echarpe', 'couronne', 'collier',
@@ -54,8 +54,7 @@ export function createProps(ctx: PropCtx) {
         pr.obj.removeFromParent()
         ;(pr.obj.userData.link as THREE.Object3D | undefined)?.removeFromParent()
         // les lieux retirés ne sont plus cadrables
-        for (const k of ['blackjack', 'roulette', 'chohan'] as const) if (places.games[k] === pr.obj) delete places.games[k]
-        if (places.casino === pr.obj) { places.casino = null; places.lanterns.length = 0 }
+        if (places.casino === pr.obj) places.casino = null
         if (places.river === pr.obj) places.river = null
         if (places.arena === pr.obj) places.arena = null
       }
@@ -64,18 +63,19 @@ export function createProps(ctx: PropCtx) {
 
   /** Arrivée : chute avec rebond amorti, puis grande onde au contact de l'eau. Vrai tant qu'elle dure. */
   const arriving = (kind: string, pr: Prop, t: number) => {
+    if (ALL[kind].drop === false) return false
     const k = (t - pr.born) / ARRIVAL_MS
     const o = pr.obj
     if (k < 1) {
       const b = 1 - Math.abs(Math.cos(k * Math.PI * 1.5)) * (1 - k)
       o.position.y = pr.y0 + (1 - b) * 2.2
-      o.scale.setScalar((o.userData.s0 ??= o.scale.x) * Math.min(1, k * 2.5))
+      o.scale.setScalar((o.userData.s0 ??= o.scale.x / (o.userData.gs ?? 1)) * (o.userData.gs ?? 1) * Math.min(1, k * 2.5))
       return true
     }
     if (!pr.splash) {
       pr.splash = true
       o.position.y = pr.y0
-      o.scale.setScalar(o.userData.s0 ?? o.scale.x)
+      o.scale.setScalar((o.userData.s0 ?? o.scale.x) * (o.userData.gs ?? 1))
       if (pr.water || kind === 'rocher') ctx.ripple(true, o.getWorldPosition(wp))
       // ce qu'elle porte la fait sursauter
       if (o.parent === mom.root || o.parent === mom.body || o.parent === mom.head) {

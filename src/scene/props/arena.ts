@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { ARENA_AT } from '../layout'
-import type { PropDef } from './types'
+import type { Venue } from '../../game/store'
+import type { PropCtx, PropDef } from './types'
 
 // ——— L'arène de sable, vue du plateau : on clique dessus pour se battre. Le combat lui-même a
 // sa propre scène (scene/battle/stage.ts).
@@ -30,9 +31,17 @@ export const ARENA: Record<string, PropDef> = {
       g.position.set(ARENA_AT[0], 0, ARENA_AT[1])
       g.rotation.y = Math.PI / 4 // la ligne de combat est perpendiculaire à la caméra
       g.scale.setScalar(0.9)
-      spread(g)
+      spread(g, true)
       places.arena = g
       return { obj: g, parent: scene, water: false }
     },
   },
+}
+
+/** Le lieu à cadrer pour `v` (point du sol et zoom), ou null s'il n'existe pas (pas encore acheté). */
+export function venueFocus(ctx: PropCtx, v: Venue): { pt: THREE.Vector3; zoom: number; lift?: number; elevation?: number } | null {
+  if (v !== 'arene' || !ctx.places.arena) return null
+  // on s'approche de l'arène, puis le combat passe dans sa propre scène
+  ctx.places.arena.updateWorldMatrix(true, false) // tout juste construite : pas encore dessinée
+  return { pt: ctx.places.arena.getWorldPosition(new THREE.Vector3()), zoom: 4.2, elevation: 20 }
 }

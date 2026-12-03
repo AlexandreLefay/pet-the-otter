@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { CameraRig } from './camera'
 
 // ——— Le pointeur : clic ou glisser sur une loutre pour la caresser, clic sur un lieu
-// (casino, table), clic droit ou molette glissés pour faire tourner le plateau. Au doigt : glisser
+// (biplan, arène), clic droit ou molette glissés pour faire tourner le plateau. Au doigt : glisser
 // hors d'une loutre fait tourner, et on entre dans un lieu en levant le doigt sans avoir glissé.
 
 /** Posé sur <html> quand le pointeur survole la loutre (le curseur main se met à caresser). */

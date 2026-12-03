@@ -55,10 +55,10 @@ export const UPGRADES: Upgrade[] = [
   { id: 'bateau', category: 'decors', name: tr('Bateau en papier'), desc: tr('il ne va nulle part · +35 /s'), base: 9000, auto: 35 },
   { id: 'parasol', category: 'decors', name: tr('Un parasol'), desc: tr('pour l’ombre qu’il n’y a pas · +120 /s'), base: 30000, auto: 120 },
   { id: 'cascade', category: 'decors', name: tr('Une cascade'), desc: tr('l’eau tombe du bord du plateau · +700 /s'), base: 220000, auto: 700, max: 1, firstBuy: tr('Une cascade tombe du bord du plateau. Personne n’a jamais vu le fond.') },
-  { id: 'casino', category: 'decors', name: tr('Le casino'), desc: tr('un temple du jeu, façon japonaise · +500 /s'), base: 120000, auto: 500, max: 1, firstBuy: tr('Un casino s’est installé au fond du plateau. On y entre en enlevant ses chaussures, que personne n’a.') },
-  { id: 'blackjack', category: 'decors', name: tr('Table de blackjack'), desc: tr('dans le casino, un croupier loutre · +400 /s'), base: 150000, auto: 400, max: 1, requires: 'casino', firstBuy: tr('Une table de blackjack sur le plateau. Le croupier est une loutre. Elle ne triche pas, elle n’a pas de manches.') },
-  { id: 'chohan', category: 'decors', name: tr('Le chō-han'), desc: tr('le jeu de dés japonais : pair ou impair ? · +700 /s'), base: 260000, auto: 700, max: 1, requires: 'casino', firstBuy: tr('Le croupier secoue le gobelet. « Chō ou han ? » La loutre réfléchit très fort.') },
-  { id: 'roulette', category: 'decors', name: tr('La roulette'), desc: tr('dans le casino, la bille tourne · +1 000 /s'), base: 380000, auto: 1000, max: 1, requires: 'casino', firstBuy: tr('Une roulette au casino. La bille tourne, la loutre aussi, un peu.') },
+  { id: 'casino', category: 'decors', name: tr('L’onsen'), desc: tr('un bain chaud à ciel ouvert, au fond du plateau · +500 /s'), base: 120000, auto: 500, max: 1, firstBuy: tr('Une source chaude a jailli au fond du plateau. On y entre en enlevant ses chaussures, que personne n’a.') },
+  { id: 'blackjack', category: 'decors', name: tr('Le tonneau brûlant'), desc: tr('à l’onsen, deux degrés de trop · +400 /s'), base: 150000, auto: 400, max: 1, requires: 'casino', firstBuy: tr('Un tonneau d’eau brûlante. Une loutre y est entrée en disant « juste une minute ». C’était mardi.') },
+  { id: 'chohan', category: 'decors', name: tr('Les lanternes de pierre'), desc: tr('deux lanternes, et un canard en bois qui fait des tours · +700 /s'), base: 260000, auto: 700, max: 1, requires: 'casino', firstBuy: tr('Deux lanternes de pierre autour du bain. Elles n’éclairent rien. Le canard en bois, lui, fait des tours.') },
+  { id: 'roulette', category: 'decors', name: tr('La cascade chaude'), desc: tr('un tuyau de bambou qui masse les épaules · +1 000 /s'), base: 380000, auto: 1000, max: 1, requires: 'casino', firstBuy: tr('Un filet d’eau chaude tombe d’un bambou. On se met dessous, et on oublie un peu le milliard.') },
   { id: 'arene', category: 'decors', name: tr('L’arène de sable'), desc: tr('on s’y entraîne contre des vagues de chapardeurs · +900 /s'), base: 450000, auto: 900, max: 1, firstBuy: tr('Une arène de sable au bord du plateau. Les loutres s’y entraînent. Contre qui, on ne sait pas encore.') },
   { id: 'avion', category: 'decors', name: tr('La loutre aviatrice'), desc: tr('un vieux biplan et sa banderole « I ♥ OTTER » · +1 500 /s'), base: 500000, auto: 1500, max: 1, firstBuy: tr('Une loutre aviatrice survole le plateau avec une banderole. Personne ne sait qui l’a payée.') },
   { id: 'phare', category: 'decors', name: tr('Un phare'), desc: tr('il éclaire la flaque toute la nuit · +3 200 /s'), base: 1200000, auto: 3200, max: 1, firstBuy: tr('On a construit un phare. Les bateaux en papier sont soulagés.') },
@@ -68,11 +68,12 @@ export const UPGRADES: Upgrade[] = [
   // — Famille (le bébé, puis d'autres loutres)
   { id: 'bebe', category: 'famille', name: tr('Le bébé'), desc: tr('il dort sur son ventre · +4 /s'), base: 300, auto: 4, max: 1, firstBuy: tr('Un bébé est apparu sur son ventre. Elle fait comme si c’était prévu.') },
   { id: 'amie', category: 'famille', name: tr('Une autre loutre'), desc: tr('elles se caressent entre elles · +80 /s'), base: 14000, auto: 80, firstBuy: tr('Une deuxième loutre est arrivée. Elle a apporté son propre galet.') },
-  { id: 'cousin', category: 'famille', name: tr('Le cousin'), desc: tr('personne ne l’a invité · rejoint l’équipe · +250 /s'), base: 60000, auto: 250, max: 1 },
+  // l'ingénieur, Octave Rivet : le compagnon du chapitre 1 (identifiant « cousin », gardé pour les sauvegardes)
+  { id: 'cousin', category: 'famille', name: tr('Octave Rivet, ingénieur'), desc: tr('il a vu de la lumière dans l’atelier · rejoint l’équipe · +250 /s'), base: 60000, auto: 250, max: 1, minMarees: 1 },
   { id: 'jumeau', category: 'famille', name: tr('Un deuxième bébé'), desc: tr('il dort à côté du premier · +250 /s'), base: 80000, auto: 250, max: 1, requires: 'bebe', firstBuy: tr('Un deuxième bébé ! La mère a deux pattes, c’est pile ce qu’il faut.') },
-  { id: 'grandmere', category: 'famille', name: tr('La grand-mère'), desc: tr('elle raconte des histoires · rejoint l’équipe · +900 /s'), base: 300000, auto: 900, max: 1 },
+  { id: 'grandmere', category: 'famille', name: tr('La grand-mère'), desc: tr('elle raconte des histoires · +900 /s'), base: 300000, auto: 900, max: 1 },
   { id: 'sucree', category: 'famille', name: tr('La loutre sucrée'), desc: tr('moitié mer, moitié rivière, 100 % beau gosse · +1 900 /s'), base: 700000, auto: 1900, max: 1, firstBuy: tr('La loutre sucrée est arrivée. Moitié loutre de mer, moitié loutre de rivière, entièrement beau gosse. Trois amies sont tombées à l’eau. Elles y étaient déjà.') },
-  { id: 'sainte', category: 'famille', name: tr('La sainte loutre'), desc: tr('elle bénit la flaque · rejoint l’équipe · +3 800 /s'), base: 1.5e6, auto: 3800, max: 1, firstBuy: tr('La sainte loutre est arrivée, mitre en tête. Elle a béni le rocher. Il n’a rien dit.') },
+  { id: 'sainte', category: 'famille', name: tr('La sainte loutre'), desc: tr('elle bénit la flaque · +3 800 /s'), base: 1.5e6, auto: 3800, max: 1, firstBuy: tr('La sainte loutre est arrivée, mitre en tête. Elle a béni le rocher. Il n’a rien dit.') },
   { id: 'voisins', category: 'famille', name: tr('Les voisins'), desc: tr('ils ont leur propre flaque, juste à côté · +20 000 /s'), base: 6e7, auto: 20000, minMarees: 2 },
   { id: 'colonie', category: 'famille', name: tr('Toute une colonie'), desc: tr('on ne compte plus · +90 000 /s'), base: 4e8, auto: 90000, minMarees: 3 },
 ]
@@ -180,16 +181,14 @@ export const STORY_PARTS: StoryPart[] = [
       text: tr('D’autres loutres sont arrivées. Elles se tiennent la patte pour ne pas partir à la dérive. La loutre vérifie les nœuds, deux fois par nuit.') },
     { id: 'bateau', title: tr('Le bateau'), test: s => s.totalGalets >= 25000,
       text: tr('Un bateau en papier est passé. Le bébé a voulu monter dedans pour aller chercher sa tante. On lui a expliqué que c’était plus haut. Après un vote, il est resté.') },
-    { id: 'cousin', title: tr('Le cousin'), test: s => owns(s, 'cousin'),
-      text: tr('Le cousin est arrivé sans prévenir, avec un chapeau. La loutre lui a parlé de sa sœur. Il a enlevé le chapeau, puis l’a remis. « On part quand ? »') },
     { id: 'jumeau', title: tr('Le jumeau'), test: s => owns(s, 'jumeau'),
       text: tr('Un deuxième bébé est arrivé. Ils dorment patte dans la patte, sans que personne leur ait appris. La loutre a regardé ailleurs un moment.') },
     { id: 'riviere', title: tr('La rivière'), test: s => owns(s, 'riviere'),
-      text: tr('La flaque est devenue une rivière. La loutre a demandé si elle montait quelque part. « Pas celle-là », a dit le cousin.') },
-    { id: 'casino', title: tr('Le casino'), test: s => owns(s, 'casino'),
-      text: tr('Un temple s’est posé au fond du plateau. On y joue des galets en silence, par respect. La loutre ne joue pas. Elle regarde beaucoup le toit. Il est pointu.') },
-    { id: 'blackjack', title: tr('La table'), test: s => owns(s, 'blackjack'),
-      text: tr('Le croupier lui a appris à compter jusqu’à 21. Plus que 999 999 979.') },
+      text: tr('La flaque est devenue une rivière. La loutre a demandé si elle montait quelque part. « Pas celle-là », a dit une amie.') },
+    { id: 'casino', title: tr('L’onsen'), test: s => owns(s, 'casino'),
+      text: tr('Une source chaude a jailli au fond du plateau. On s’y trempe en silence, la serviette sur la tête. La loutre aussi. Elle regarde la vapeur monter, très haut. Elle se demande jusqu’où.') },
+    { id: 'blackjack', title: tr('Le tonneau'), test: s => owns(s, 'blackjack'),
+      text: tr('Dans le tonneau, une loutre compte jusqu’à 21 avant de sortir. Elle recommence. Plus que 999 999 979.') },
     { id: 'avion', title: tr('L’aviatrice'), test: s => owns(s, 'avion'),
       text: tr('Une loutre passe en avion, avec une banderole. On lui a demandé de monter plus haut. « J’ai essayé. L’étoile recule. »') },
     { id: 'cascade', title: tr('La cascade'), test: s => owns(s, 'cascade'),
@@ -201,7 +200,7 @@ export const STORY_PARTS: StoryPart[] = [
     { id: 'phare', title: tr('Le phare'), test: s => owns(s, 'phare'),
       text: tr('Un phare éclaire maintenant la flaque toute la nuit. Parfois, il pointe vers le haut, et s’arrête. On a demandé pourquoi. « Les mouettes », a dit la loutre.') },
     { id: 'arene', title: tr('L’arène'), test: s => owns(s, 'arene'),
-      text: tr('On a tracé un cercle dans le sable. Pour aller chercher quelqu’un si haut, mieux vaut savoir se défendre. Ceux qui ont rejoint l’équipe s’y entraînent. Des mouettes regardent, de loin. Elles prennent des notes.') },
+      text: tr('On a tracé un cercle dans le sable. Pour aller chercher quelqu’un si haut, mieux vaut savoir se défendre. La loutre s’y entraîne, et ceux qui l’aident aussi. Des mouettes regardent, de loin. Elles prennent des notes.') },
   ] },
   { title: tr('Les grandes marées'), pages: [
     { id: 'rumeur', title: tr('La rumeur'), test: s => s.totalGalets >= 100000 || s.marees > 0,
@@ -214,6 +213,8 @@ export const STORY_PARTS: StoryPart[] = [
       text: tr('La vague lui a rendu un morceau du plan. Elle le serre sous son bras. À ceux qui demandent, elle dit que c’est une recette.') },
     { id: 'retour', title: tr('Le retour'), test: s => s.marees >= 1 && owns(s, 'bebe'),
       text: tr('Le bébé est revenu à la nage. Il dit maintenant deux mots : « encore galet ». Les autres reviendront aussi, ils ont laissé leurs affaires.') },
+    { id: 'cousin', title: tr('L’ingénieur'), test: s => owns(s, 'cousin'),
+      text: tr('Une nuit, quelqu’un a frappé à l’atelier : Octave Rivet, ingénieur, attiré par la lumière. Il a relu le devis. « Il est faux. Hors taxes, et sans le hublot. » Puis il a sorti sa clé. « Quatre pour cent de chances. C’est beaucoup. »') },
     { id: 'cape', title: tr('La cape'), test: s => owns(s, 'cape'),
       text: tr('Depuis la marée, la loutre porte une cape. Elle dit que c’est pour le vent. Il n’y a pas de vent. Il y en avait, cette nuit-là.') },
     { id: 'moulin', title: tr('Le moulin'), test: s => owns(s, 'moulin'),
@@ -235,11 +236,11 @@ export const STORY_PARTS: StoryPart[] = [
     { id: 'goelands', title: tr('Le Grand Percepteur'), test: s => s.galets >= 1e9 || !!s.finished,
       text: tr('Un milliard de galets. Cela n’est pas passé inaperçu. Un héron très grand est arrivé, en costume, avec un tampon. Il vient tout saisir, pour que personne ne monte. « Ordre d’en haut », dit-il, sans nommer personne. L’équipe se met en ligne dans l’arène.') },
     { id: 'milliard', title: tr('Le départ'), test: s => !!s.finished,
-      text: tr('Le Grand Percepteur est reparti sans sa veste. « Ils ne sont pas pour moi », a-t-il dit, en montrant le ciel. Le phare, le moulin, les parasols et le toit du casino sont devenus une fusée. Toute la famille s’est tenu la patte, et cette fois personne n’a lâché. Quelqu’un attend, plus haut.') },
+      text: tr('Le Grand Percepteur est reparti sans sa veste. « Ils ne sont pas pour moi », a-t-il dit, en montrant le ciel. Le phare, le moulin, les parasols et les tonneaux de l’onsen sont devenus une fusée. Toute la famille s’est tenu la patte, et cette fois personne n’a lâché. Quelqu’un attend, plus haut.') },
   ] },
 ]
 export const STORY: Chapter[] = STORY_PARTS.flatMap(p => p.pages)
 /** Les pages qui portent le fil (les deux sœurs, la famille, le plan, le départ) : les seules accrochées à la frise. */
 /** La famille venue aider : sur la frise, ses pages se serrent en un seul paquet, là où arrive la grand-mère. */
-export const FAMILY = ['cousin', 'grandmere', 'sainte']
-export const LORE = ['flaque', 'galets', 'cousin', 'grandmere', 'sainte', 'arene', 'maree', 'reflet', 'goelands', 'milliard']
+export const FAMILY = ['grandmere', 'sainte']
+export const LORE = ['flaque', 'galets', 'grandmere', 'sainte', 'arene', 'maree', 'cousin', 'reflet', 'goelands', 'milliard']

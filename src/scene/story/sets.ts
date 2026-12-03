@@ -122,7 +122,7 @@ export function makeRocket(kit: Kit, otters: Otters) {
     add(new THREE.TorusGeometry(0.25, 0.06, 8, 26), stoneTones[2], g, [0, 2.0, 0.53], [-0.08, 0, 0])
     add(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 24), black, g, [0, 2.0, 0.51], [Math.PI / 2 - 0.08, 0, 0], null, false)
   })
-  // le toit du casino : la coiffe
+  // la coiffe (dans le récit, les tonneaux de l’onsen)
   part([-1.6, 1.9, -5.0], [0, 3.5, 0], g => {
     const prof = [[0.98, 0.02], [0.8, 0.1], [0.5, 0.42], [0.24, 0.86], [0, 1.25]].map(([x, y]) => new THREE.Vector2(x, y))
     add(new THREE.LatheGeometry(prof, 4), tone(0x5f5b55), g, [0, 0, 0], [0, Math.PI / 4, 0])

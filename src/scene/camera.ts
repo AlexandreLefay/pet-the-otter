@@ -4,7 +4,7 @@ import * as THREE from 'three'
 // `yaw` : rotation (le joueur la fait tourner par quarts de tour) ; élévation un peu plus basse
 // que l'isométrie stricte (35,26°) pour accentuer le relief. Visée un peu en avant du centre :
 // le bord avant du plateau reste visible en bas, le reste déborde et remplit la zone de jeu.
-// Elle sait aussi « cadrer un lieu » (le casino, une table) : focusK glisse de 0 (plateau) à 1.
+// Elle sait aussi « cadrer un lieu » (l’arène) : focusK glisse de 0 (plateau) à 1.
 
 const ELEVATION = THREE.MathUtils.degToRad(28)
 const AIM = 0.85

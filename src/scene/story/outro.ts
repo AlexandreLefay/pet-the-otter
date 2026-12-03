@@ -87,7 +87,7 @@ export function* outro(S: Stage): Script {
   S.hush(b)
   ui({ lines: false })
 
-  // ——— retour à l'atelier : toute l'équipe, et le drap qui cachait la maquette
+  // ——— retour à l'atelier : l'ingénieur, la grand-mère venue voir, et le drap qui cachait la maquette
   S.clear()
   const shop = makeWorkshop(kit, otters, scene)
   shop.cloth.visible = true
@@ -95,14 +95,14 @@ export function* outro(S: Stage): Script {
   shop.pebble.visible = false
   shop.pencil.visible = false
   shop.look(3, 1.6, 2)
-  const team = ([['cousin', 3.05, 0.95, -1.75], ['sainte', 3.95, 0.1, -1.5], ['grandmere', -1.75, 2.15, 1.9]] as const).map(([id, x, z, turn]) => {
+  const team = ([['cousin', 3.05, 0.95, -1.75], ['grandmere', -1.75, 2.15, 1.9]] as const).map(([id, x, z, turn]) => {
     const actor = makeHero(kit, otters, id)
     actor.root.position.set(x, 0, z)
     actor.root.rotation.y = turn
     scene.add(actor.root)
     return { actor, mouth: mark(actor.root, id === 'cousin' ? 1.45 : 1.4, 0.2) }
   })
-  const [cousin, saint, granny] = team
+  const [engineer, granny] = team
   S.every((t, dt) => {
     shop.tick(t, dt)
     team.forEach(o => o.actor.tick(t, dt))
@@ -127,7 +127,8 @@ export function* outro(S: Stage): Script {
   shop.state.hands = 0
   cam.cut(V(1.7, 2.25, 6.1), V(1.5, 1.6, 0.4), 33)
   cam.to(V(1.7, 2.2, 5.7), V(1.5, 1.6, 0.4), 33, 0.5)
-  const hmm = S.say('sfx', '…', { at: cousin.mouth, off: [0.02, -0.3], size: 0.16, tilt: 0 })
+  // lui sait très bien ce qu'il y a dessous
+  const hmm = S.say('sfx', '…', { at: engineer.mouth, off: [0.02, -0.3], size: 0.16, tilt: 0 })
   shop.look(3, 1.5, 1.5)
   yield* wait(1.1)
   S.hush(hmm)
@@ -148,13 +149,14 @@ export function* outro(S: Stage): Script {
   ui({ lines: true })
   cam.shake(0.1)
   shop.state.hands = 1
-  cousin.actor.pose('hurt', 9)
-  saint.actor.pose('cast', 8)
-  yield* speak('shout', tr('UNE FUSÉE ?!'), cousin.mouth, [-0.1, -0.34], 0.1)
+  granny.actor.pose('hurt', 9)
+  yield* speak('shout', tr('UNE FUSÉE ?!'), granny.mouth, [0.1, -0.34], 0.1)
   ui({ lines: false })
+  engineer.actor.pose('charge', 6)
+  yield* speak('say', tr('Probabilité de réussite : 4 %. Je l’arrondis à 5.'), engineer.mouth, [-0.1, -0.3], 0.1)
   shop.state.hands = 0
   shop.look(1, 1.9, 5)
-  cousin.actor.pose('idle', 6)
+  granny.actor.pose('idle', 6)
   yield* speak('say', tr('Il ne manque que les pièces.'), shop.mouth, [-0.38, -0.14], 0.1)
 
   // ——— une planche : elles étaient là depuis le début

@@ -8,6 +8,7 @@ import { makeSea } from './sea'
 import { makeStorm } from './storm'
 import { funnelRadius } from './tornado'
 import { makeWorkshop } from './workshop'
+import { SHED_AT } from '../layout'
 import { ASLEEP, makeFloater, makePlateau, makeStars, NIGHT, PAPER, SISTER_LOOK, type Floater } from './sets'
 import { tr } from '../../i18n'
 
@@ -19,6 +20,14 @@ const UP = V(0, 1, 0)
 
 export function* intro(S: Stage): Script {
   const { kit, otters, scene, cam, ui } = S
+  // en développement, `window.__cineFrom = 'atelier'` saute la mer et le matin
+  if (import.meta.env.DEV && (window as { __cineFrom?: string }).__cineFrom === 'atelier') {
+    S.paper(PAPER)
+    S.light(1)
+    ui({ dark: false, tone: false, card: '' })
+    yield* atelier(S)
+    return
+  }
 
   // ——— la nuit, en mer
   S.paper(NIGHT)
@@ -345,6 +354,32 @@ export function* intro(S: Stage): Script {
   cineSound.star()
   yield* line('think', tr('Bouge pas. J’arrive.'), { at: lips, off: [-0.42, -0.3] }, 0.3)
 
+  // ——— au bord de la flaque, la vieille cabane de pêcheur
+  const [hx, hz] = SHED_AT
+  cam.cut(V(hx + 3.6, 2.3, hz + 7.4), V(hx + 0.1, 1.05, hz), 30)
+  cam.to(V(hx + 3.0, 2.0, hz + 6.4), V(hx + 0.1, 1.1, hz), 30, 0.5)
+  const shack = S.say('box', tr('Au bord de la flaque, il y avait une vieille cabane.'), { corner: 'tl' })
+  yield* wait(1.5)
+  for (let i = 0; i < 3; i++) {
+    cineSound.clunk(i)
+    cam.shake(0.03)
+    const toc = S.say('sfx', tr('TOC'), { at: V(hx + 0.4 - i * 0.3, 1.5 + i * 0.25, hz + 0.6), off: [0, 0], size: 0.08 + i * 0.01, tilt: i % 2 ? 9 : -9 })
+    yield* wait(0.32)
+    S.hush(toc)
+  }
+  S.hush(shack)
+  yield* atelier(S)
+}
+
+/** L'atelier, dans la cabane : elle cherche, elle trouve, et elle découvre le devis. */
+export function* atelier(S: Stage): Script {
+  const { kit, otters, scene, cam, ui } = S
+  const line = function* (kind: 'say' | 'think', text: string, o: SayOptions, extra = 0): Script {
+    const id = S.say(kind, text, o)
+    cineSound.paper()
+    yield* wait(reading(text) + extra)
+    S.hush(id)
+  }
   // ——— l'atelier : un bureau qui déborde, et elle au milieu
   S.clear()
   const shop = makeWorkshop(kit, otters, scene)
@@ -352,8 +387,8 @@ export function* intro(S: Stage): Script {
   S.every((t, dt) => shop.tick(t, dt))
   shop.look(0.1, 1.2, 1)
   shop.state.busy = 1
-  cam.cut(V(2.6, 3.6, 8.6), V(0.4, 1.9, -0.4), 36)
-  cam.to(V(1.6, 3.1, 7.4), V(0.3, 1.8, -0.3), 36, 0.4)
+  cam.cut(V(3.4, 3.7, 9.4), V(1.1, 2.0, -0.4), 40)
+  cam.to(V(2.5, 3.2, 8.2), V(0.9, 1.9, -0.3), 40, 0.4)
   const thought = S.say('box', tr('Elle a réfléchi.'), { corner: 'tl' })
   cineSound.paper()
   yield* wait(0.85)
@@ -405,14 +440,20 @@ export function* intro(S: Stage): Script {
   yield* wait(0.5)
   cineSound.slip()
   const fling = S.say('sfx', tr('TCHAC'), { at: study.catapult, off: [-0.22, 0.02], size: 0.11, tilt: -10 })
-  shop.look(3.5, 3.4, -1)
-  yield* over(0.55, k => study.aimCatapult(k))
+  yield* over(0.22, k => study.aimCatapult(k * 0.3))
   S.hush(fling)
-  const crash = S.say('sfx', tr('CLING'), { at: V(2.2, 2.9, -2), off: [0, 0], size: 0.12, tilt: 8 })
+  // … droit dans le hublot
+  shop.look(-0.75, 3.35, -2.3)
+  cam.cut(V(0.9, 2.3, 1.6), V(-0.6, 3.2, -2.3), 36)
+  yield* over(0.42, k => study.aimCatapult(0.3 + k * 0.39))
+  const crash = S.say('sfx', tr('CLING'), { at: study.crack, off: [0.12, -0.12], size: 0.12, tilt: 8 })
+  study.crack.visible = true
   cineSound.clunk(2)
   cam.shake(0.08)
+  yield* over(0.4, k => study.aimCatapult(0.69 + k * 0.31))
   study.catapult.visible = false
-  yield* wait(0.35)
+  cam.cut(V(-0.9, 1.6, 3.4), V(0.2, 1.85, -0.4), 34)
+  shop.look(0.2, 2.2, 4)
   yield* line('say', tr('Et pour freiner ?'), { at: shop.mouth, off: [-0.4, -0.12] }, -0.2)
   S.hush(crash)
 
@@ -449,9 +490,9 @@ export function* intro(S: Stage): Script {
   // ——— le panneau : tout mène à l'étoile. Elle est de dos, et elle ne trouve pas.
   shop.state.busy = 0
   study.night(false)
-  shop.look(3.4, 3.3, -2.2)
-  cam.cut(V(-1.3, 2.35, 2.6), V(2.0, 2.5, -2.2), 36)
-  cam.to(V(-0.9, 2.45, 2.2), V(2.4, 2.75, -2.2), 36, 0.8)
+  shop.look(3.1, 3.3, -2.2)
+  cam.cut(V(-1.3, 2.35, 2.6), V(1.7, 2.5, -2.2), 36)
+  cam.to(V(-0.9, 2.45, 2.2), V(2.1, 2.75, -2.2), 36, 0.8)
   const stuck = S.say('sfx', '…', { at: shop.mouth, off: [-0.06, -0.24], size: 0.15, tilt: 0 })
   yield* wait(1.1)
   S.hush(stuck)

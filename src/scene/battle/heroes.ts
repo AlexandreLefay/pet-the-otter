@@ -9,7 +9,8 @@ import { makeWeapon } from './weapons'
 // squelette simple (bassin, épaules, coudes, jambes, queue) que des attitudes font bouger.
 // Chacune a sa silhouette :
 //   la loutre      : bandeau à rubans, cape, épaulière, grande lame de bois flotté
-//   le cousin      : haut-de-forme, gilet et queue-de-pie, canne-rapière
+//   l'ingénieur    : Octave Rivet (identifiant « cousin », gardé pour les sauvegardes) : lunettes
+//                    de soudeur relevées, crayon sur l'oreille, salopette à poche, clé à molette
 //   la grand-mère  : chignon, lunettes, châle, aiguille géante et pelote à la ceinture
 //   la sainte      : auréole, robe et étole, petites ailes, crosse
 
@@ -32,10 +33,17 @@ function heroHead(kit: Kit, otters: Otters, parent: THREE.Object3D, model: strin
     [-1, 1].forEach(sd => add(new THREE.BoxGeometry(0.12, 0.026, 0.03), black, h, [sd * 0.125, 0.135, 0.3], [0, sd * 0.3, sd * (fierce ? 0.38 : 0.24)], null, false))
   }
   if (model === 'cousin') {
-    add(new THREE.CylinderGeometry(0.21, 0.19, 0.34, 24), bowMat, h, [0.03, 0.47, -0.04], [-0.12, 0, -0.12])
-    add(new THREE.CylinderGeometry(0.205, 0.2, 0.06, 24), tone(0xe4e1da), h, [0.015, 0.35, -0.02], [-0.12, 0, -0.12], null, false)
-    add(new THREE.CylinderGeometry(0.34, 0.34, 0.035, 28), bowMat, h, [0.01, 0.31, -0.01], [-0.12, 0, -0.12])
-    add(ringGeo, black, h, [0.125, 0.055, 0.325], null, [2, 2, 1], false) // le monocle
+    // les lunettes de soudeur, relevées sur le front, et leur sangle
+    add(new THREE.TorusGeometry(0.335, 0.03, 6, 30), tone(0x2f2e2a), h, [0, 0.2, 0], [Math.PI / 2 - 0.35, 0, 0], [1.02, 1, 1.1])
+    ;[-1, 1].forEach(sd => {
+      add(new THREE.CylinderGeometry(0.085, 0.09, 0.09, 18), tone(0x57534d), h, [sd * 0.1, 0.27, 0.27], [Math.PI / 2 - 0.75, 0, 0])
+      add(new THREE.CircleGeometry(0.065, 18), tone(0x2f2e2a), h, [sd * 0.1, 0.3, 0.305], [-0.75, 0, 0], null, false)
+      add(new THREE.BoxGeometry(0.05, 0.012, 0.004), tone(0xf3f0ea), h, [sd * 0.1 - 0.02, 0.32, 0.31], [-0.75, 0, 0.6], null, false)
+    })
+    add(new THREE.BoxGeometry(0.05, 0.03, 0.04), tone(0x2f2e2a), h, [0, 0.27, 0.29], [-0.75, 0, 0])
+    // le crayon, coincé derrière l'oreille
+    add(new THREE.CylinderGeometry(0.018, 0.018, 0.3, 6), bowMat, h, [0.28, 0.2, -0.02], [0.3, 0, 0.9])
+    add(new THREE.ConeGeometry(0.018, 0.05, 6), tone(0xe4e1da), h, [0.4, 0.27, 0.02], [0.3, 0, 0.9 - Math.PI])
   } else if (model === 'grandmere') {
     ;[-1, 1].forEach(sd => add(ringGeo, black, h, [sd * 0.125, 0.055, 0.325], null, [2.1, 2.1, 1], false))
     add(new THREE.BoxGeometry(0.08, 0.012, 0.012), black, h, [0, 0.07, 0.335], null, null, false)
@@ -159,17 +167,23 @@ export function makeHero(kit: Kit, otters: Otters, model: string, fierce = false
     kit.addPeb(2, kit.stoneTones[0], pelvis, [0, 0.02, 0.35], [Math.PI / 2, 0, 0], [0.75, 0.4, 0.65])
     arms.forEach(a => add(new THREE.CylinderGeometry(0.092, 0.085, 0.1, 14), tone(0x2f2e2a), a.elbow, [0, -0.11, 0]))
   } else if (model === 'cousin') {
-    // gilet sombre ouvert sur le plastron, nœud papillon, boutons, queue-de-pie
-    const vest = new THREE.LatheGeometry(new THREE.SplineCurve(v2([[0.36, -0.06], [0.385, 0.08], [0.325, 0.28], [0.255, 0.46], [0.19, 0.55]])).getPoints(12), 28, 0.45, Math.PI * 2 - 0.9)
-    add(vest, new THREE.MeshToonMaterial({ color: 0x3a3935, gradientMap: kit.grad, side: THREE.DoubleSide }), pelvis, [0, 0, 0], null, [1.02, 1, 0.94], false)
-    ;[-1, 1].forEach(sd => add(new THREE.ConeGeometry(0.075, 0.13, 4), bowMat, pelvis, [sd * 0.075, 0.54, 0.21], [0, 0, sd * Math.PI / 2]))
-    add(new THREE.SphereGeometry(0.035, 10, 8), tone(0xf3f0ea), pelvis, [0, 0.54, 0.24])
-    ;[0.3, 0.17, 0.04].forEach(y => add(new THREE.SphereGeometry(0.022, 8, 6), black, pelvis, [0, y, 0.355 - Math.abs(y - 0.1) * 0.25], null, null, false))
+    // la salopette : le bas jusqu'à la taille, la bavette et sa poche, deux bretelles à boucles
+    const denim = tone(0x6b6863)
+    add(new THREE.LatheGeometry(v2([[0.23, -0.26], [0.35, -0.12], [0.385, 0.06], [0.36, 0.17]]), 28), denim, pelvis, [0, 0, 0], null, [1.02, 1, 0.94])
+    add(new THREE.BoxGeometry(0.34, 0.3, 0.05), denim, pelvis, [0, 0.3, 0.29], [-0.2, 0, 0])
+    add(new THREE.BoxGeometry(0.16, 0.11, 0.02), tone(0x57534d), pelvis, [0, 0.27, 0.32], [-0.2, 0, 0])
+    add(new THREE.BoxGeometry(0.16, 0.012, 0.025), black, pelvis, [0, 0.33, 0.325], [-0.2, 0, 0], null, false)
+    // dans la poche : un crayon, une règle pliante
+    add(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6), bowMat, pelvis, [-0.04, 0.36, 0.31], [-0.2, 0, 0.15])
+    add(new THREE.BoxGeometry(0.035, 0.15, 0.012), tone(0xf3f0ea), pelvis, [0.04, 0.35, 0.315], [-0.2, 0, -0.1])
     ;[-1, 1].forEach(sd => {
-      const g = node(pelvis, sd * 0.15, 0.06, -0.31)
-      g.rotation.z = sd * 0.08
-      cloths.push({ cloth: makeCloth(kit, g, 0.2, 0.44, 3, 0x3a3935, 0.5), phase: sd })
+      add(new THREE.BoxGeometry(0.07, 0.5, 0.03), denim, pelvis, [sd * 0.13, 0.48, 0.05], [0.9, 0, sd * -0.05], [1, 1, 1])
+      add(new THREE.BoxGeometry(0.075, 0.06, 0.03), tone(0xe4e1da), pelvis, [sd * 0.12, 0.45, 0.31], [-0.2, 0, 0])
     })
+    // la ceinture à outils : un tournevis qui pend
+    add(new THREE.TorusGeometry(0.37, 0.03, 6, 28), tone(0x3a3935), pelvis, [0, 0.14, 0], [Math.PI / 2, 0, 0], [1, 0.9, 1])
+    add(new THREE.CylinderGeometry(0.025, 0.02, 0.1, 8), tone(0x3a3935), pelvis, [0.33, 0.07, 0.12], [0, 0, 0.1])
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 6), tone(0xb7b1a6), pelvis, [0.335, -0.04, 0.12], [0, 0, 0.1], null, false)
   } else if (model === 'grandmere') {
     // le châle à franges, l'écharpe, la pelote à la ceinture
     add(new THREE.LatheGeometry(v2([[0.42, 0.22], [0.4, 0.28], [0.28, 0.5], [0.14, 0.6]]), 28), tone(0xa39e95), pelvis, [0, 0, 0], null, [1.05, 1, 0.95])

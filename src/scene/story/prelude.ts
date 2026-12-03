@@ -109,7 +109,7 @@ export function* prelude(S: Stage): Script {
   heron.pose('fly', 100)
   scene.add(heron.root)
   const beak = mark(heron.root, 2.75, 0.6)
-  const team = ([['mere', 1.7, 0.4, -1.1], ['cousin', 3.0, -0.2, -1.2], ['grandmere', 2.7, 1.5, -1.5], ['sainte', 4.0, 0.9, -1.3]] as const).map(([id, x, z, turn]) => {
+  const team = ([['mere', 1.7, 0.4, -1.1], ['cousin', 3.0, 0.2, -1.25]] as const).map(([id, x, z, turn]) => {
     const actor = makeHero(kit, otters, id)
     actor.root.position.set(x, 0, z)
     actor.root.rotation.y = turn
@@ -117,7 +117,7 @@ export function* prelude(S: Stage): Script {
     scene.add(actor.root)
     return { actor, mouth: mark(actor.root, id === 'cousin' ? 1.45 : 1.4, 0.2) }
   })
-  const [me, cousin, granny, saint] = team
+  const [me, engineer] = team
   S.every((t, dt) => {
     heron.tick(t, dt)
     team.forEach(o => o.actor.tick(t, dt))
@@ -215,26 +215,28 @@ export function* prelude(S: Stage): Script {
   ui({ lines: false })
   heron.pose('ready', 6)
 
-  // ——— une planche : l'équipe ne bouge pas
-  const faces = [new CineCam(), new CineCam(), new CineCam()]
-  const crew = [granny, cousin, saint]
-  const says = [tr('Il faudra nous passer dessus.'), tr('Attention au chapeau.'), tr('Amen.')]
-  // chacune à part, pour qu'aucune ne passe devant l'autre
-  const homes = crew.map(o => o.actor.root.position.clone())
-  const spots = [V(-7, 0, 5), V(0, 0, 8), V(7, 0, 5)]
+  // ——— une planche : l'ingénieur ne bouge pas, il sort sa clé
+  const faces = [new CineCam(), new CineCam()]
+  const crew = [engineer, engineer]
+  const says = [tr('Votre ordre est mal rédigé.'), tr('Et j’ai déjà calculé la montée.')]
+  const homes = [engineer.actor.root.position.clone(), engineer.actor.root.position.clone()]
+  const spots = [V(-7, 0, 5), V(-7, 0, 5)]
   me.actor.root.visible = heron.root.visible = imprint.visible = false
   crew.forEach((o, i) => {
     const p = o.actor.root.position.copy(spots[i])
     frame(faces[i], V(p.x - 2.1, 1.45, p.z + 1.9), V(p.x, 1.35, p.z), 28)
     o.actor.pose('ready', 8)
   })
-  S.page(strips([1.15, 1, 0.85], S.narrow).map((poly, i) => ({ poly, cam: faces[i], from: ([[-0.5, 0], [0, 0.7], [0.5, 0]] as [number, number][])[i] })))
-  for (let i = 0; i < 3; i++) {
+  // deux cases : de face, puis de plus près, la clé à la patte
+  frame(faces[1], V(spots[1].x - 1.2, 1.5, spots[1].z + 1.3), V(spots[1].x, 1.4, spots[1].z), 26)
+  S.page(strips([1.1, 1], S.narrow).map((poly, i) => ({ poly, cam: faces[i], from: ([[-0.5, 0], [0.5, 0]] as [number, number][])[i] })))
+  for (let i = 0; i < 2; i++) {
     S.show(i)
     cineSound.clunk(i)
+    if (i) engineer.actor.pose('charge', 8)
     yield* wait(0.24)
     S.say('say', says[i], { at: crew[i].mouth, off: [0.02, -0.28], panel: i })
-    yield* wait(i === 0 ? 1.25 : 0.85)
+    yield* wait(reading(says[i]))
   }
   yield* wait(0.3)
   S.hush()

@@ -130,9 +130,10 @@ export const SKILLS: Record<string, Skill> = {
   ricochet: { id: 'ricochet', name: tr('Ricochet'), desc: tr('un galet qui rebondit : entame deux points de garde sur une faiblesse'), cost: 3, kind: 'attack', element: 'galet', power: 1.4, target: 'one', guard: 2 },
   jonglage: { id: 'jonglage', name: tr('Jonglage'), desc: tr('une pluie de galets sur tous les ennemis'), cost: 6, kind: 'attack', element: 'galet', power: 0.8, target: 'all' },
   cri: { id: 'cri', name: tr('Cri de ralliement'), desc: tr('toute l’équipe frappe plus fort pendant 3 manches'), cost: 6, kind: 'buff', power: 0, target: 'allies', buffs: ['force'], rounds: 3 },
-  chapeau: { id: 'chapeau', name: tr('Coup de chapeau'), desc: tr('un grand coup de chapeau, très poli'), cost: 4, kind: 'attack', element: 'patte', power: 1.9, target: 'one' },
-  plouf: { id: 'plouf', name: tr('Plouf'), desc: tr('une éclaboussure sur tous les ennemis'), cost: 5, kind: 'attack', element: 'eau', power: 0.75, target: 'all' },
-  reverence: { id: 'reverence', name: tr('Révérence'), desc: tr('attire tous les coups et encaisse mieux pendant 2 manches'), cost: 3, kind: 'buff', power: 0, target: 'self', buffs: ['cible', 'garde'], rounds: 2 },
+  chapeau: { id: 'chapeau', name: tr('Coup de clé'), desc: tr('un quart de tour de molette, puis un grand coup'), cost: 4, kind: 'attack', element: 'patte', power: 1.9, target: 'one' },
+  plouf: { id: 'plouf', name: tr('Plongeon calculé'), desc: tr('angle d’entrée : 37°, éclabousse tous les ennemis'), cost: 5, kind: 'attack', element: 'eau', power: 0.75, target: 'all' },
+  reverence: { id: 'reverence', name: tr('Plaque de tôle'), desc: tr('attire tous les coups et encaisse mieux pendant 2 manches'), cost: 3, kind: 'buff', power: 0, target: 'self', buffs: ['cible', 'garde'], rounds: 2 },
+  rustine: { id: 'rustine', name: tr('Rustine'), desc: tr('une goutte d’huile, une rustine : soigne une loutre'), cost: 4, kind: 'heal', power: 2.4, target: 'ally' },
   tisane: { id: 'tisane', name: tr('Tisane'), desc: tr('soigne une loutre'), cost: 4, kind: 'heal', power: 2.4, target: 'ally' },
   vague: { id: 'vague', name: tr('Petite vague'), desc: tr('une vague qui renverse un ennemi'), cost: 4, kind: 'attack', element: 'eau', power: 1.7, target: 'one' },
   echarpe: { id: 'echarpe', name: tr('Écharpe'), desc: tr('protège une loutre 3 manches et la débarrasse de ses ennuis'), cost: 3, kind: 'buff', power: 0, target: 'ally', buffs: ['garde'], rounds: 3, cleanse: true },
@@ -143,16 +144,15 @@ export const SKILLS: Record<string, Skill> = {
 
 export const SUMMONS: Record<string, Summon> = {
   leviathan: { id: 'leviathan', name: tr('Le Loutréviathan'), quote: tr('La flaque a un fond. Et le fond se réveille.'), desc: tr('un serpent de mer à moustaches déferle sur tous les ennemis'), element: 'eau', power: 3.4, crush: 2 },
-  chapeau: { id: 'chapeau', name: tr('Le Haut-de-forme céleste'), quote: tr('Messieurs. Le ciel se découvre.'), desc: tr('un chapeau tombe du ciel, il est grand'), element: 'patte', power: 3.2, crush: 3 },
+  chapeau: { id: 'chapeau', name: tr('Le Prototype n° 1'), quote: tr('Testé zéro fois. Ça devrait aller.'), desc: tr('une enclume volante tombe sur tous les ennemis'), element: 'patte', power: 3.2, crush: 3 },
   pelote: { id: 'pelote', name: tr('La Pelote primordiale'), quote: tr('J’ai commencé ce tricot avant le déluge.'), desc: tr('écrase tous les ennemis, et réchauffe l’équipe'), element: 'galet', power: 2.2, crush: 2, heal: 0.4 },
   archiloutre: { id: 'archiloutre', name: tr('L’Archiloutre'), quote: tr('Elle ouvre les yeux. C’est rarement bon signe.'), desc: tr('une lumière sur tous les ennemis ; relève les loutres K.-O.'), element: 'chant', power: 2.4, crush: 2, heal: 0.25, revive: true },
 }
 
 export const HEROES: HeroDef[] = [
   { id: 'mere', name: tr('La loutre'), weapon: 'patte', hp: 150, sp: 18, atk: 16, mag: 10, def: 10, spd: 12, skills: ['ricochet', 'jonglage', 'cri'], summon: 'leviathan', look: 'mere' },
-  { id: 'cousin', name: tr('Le cousin'), weapon: 'patte', hp: 170, sp: 14, atk: 19, mag: 8, def: 13, spd: 9, skills: ['chapeau', 'plouf', 'reverence'], summon: 'chapeau', look: 'cousin' },
-  { id: 'grandmere', name: tr('La grand-mère'), weapon: 'eau', hp: 120, sp: 24, atk: 11, mag: 17, def: 8, spd: 10, skills: ['tisane', 'vague', 'echarpe'], summon: 'pelote', look: 'grandmere' },
-  { id: 'sainte', name: tr('La sainte loutre'), weapon: 'chant', hp: 130, sp: 26, atk: 10, mag: 18, def: 9, spd: 14, skills: ['aureole', 'benediction', 'berceuse'], summon: 'archiloutre', look: 'sainte' },
+  // l'ingénieur, Octave Rivet (l'identifiant « cousin » reste : il est dans les sauvegardes)
+  { id: 'cousin', name: tr('Octave Rivet'), weapon: 'patte', hp: 170, sp: 14, atk: 19, mag: 8, def: 13, spd: 9, skills: ['chapeau', 'plouf', 'rustine', 'reverence'], summon: 'chapeau', look: 'cousin' },
 ]
 
 const SAISIE: EnemyMove = { id: 'saisie', name: tr('saisie conservatoire'), power: 0.7, target: 'all', steal: true, drain: 2 }
@@ -182,7 +182,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
   },
   // ——— le dernier : il vient réclamer le milliard
   percepteur: {
-    id: 'percepteur', name: tr('Le Grand Percepteur'), model: 'heron', hp: 1900, atk: 26, def: 12, spd: 11, guard: 4, weak: ['galet', 'eau'], boss: true,
+    id: 'percepteur', name: tr('Le Grand Percepteur'), model: 'heron', hp: 1900, atk: 13, def: 12, spd: 11, guard: 4, weak: ['galet', 'eau'], boss: true,
     moves: [
       { id: 'tampon', name: tr('coup de tampon'), power: 1.25, target: 'one', weight: 2 },
       { id: 'demeure', name: tr('mise en demeure'), power: 0.85, target: 'one', buff: 'faiblesse' },
@@ -223,6 +223,6 @@ export function waveEnemies(wave: number): { def: EnemyDef; scale: number }[] {
 }
 
 /** Combat final : pour leur sœur, les loutres tapent bien plus fort, et la garde arrête peu de coups. */
-export const FINALE_ZEAL = { power: 4, armor: 0.8 }
+export const FINALE_ZEAL = { power: 7, armor: 0.8 }
 /** Le combat final : le Grand Percepteur, seul d'abord. */
 export const FINALE: { def: EnemyDef; scale: number }[] = [{ def: ENEMIES.percepteur, scale: 1 }]

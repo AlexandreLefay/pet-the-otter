@@ -3,14 +3,13 @@ import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, SWEET_LINES, UPGRA
 import { fmt } from './format'
 import { sound } from './sound'
 import { isFrozen } from './trial'
-import { bossMet, calmMotion, introSeen, markBoss, markIntro, type CineKind } from './cineBus'
+import { bossMet, calmMotion, engineerMet, introSeen, markBoss, markEngineer, markIntro, type CineKind } from './cineBus'
 import { lineKey } from './identity'
 import { adopt, getPseudo, myId } from './leaderboard'
 import { RECRUITS } from './recruits'
 import { TIDE_MS, TIDE_RESET_MS } from './tideTiming'
 import { FACTS } from './facts'
 import { GOAL, SKILLS, bonuses, capacity, drawBlessings, pearlGain, startingState, type PrestigeState } from './prestige'
-import type { TableCard, Venue } from './casino'
 import { tr } from '../i18n'
 
 const SAVE_KEY = 'loutre-save-v2'
@@ -28,6 +27,9 @@ interface Gain {
   text: string
   rot: number
 }
+
+/** Lieu regardé : le plateau, les commandes du biplan, ou l'arène. */
+export type Venue = 'none' | 'arene' | 'avion'
 
 interface SavedState {
   galets: number
@@ -106,10 +108,8 @@ interface GameState extends SavedState {
   closeEnding: () => void
   /** l'écran de fin est affiché */
   ending: boolean
-  /** lieu regardé : le plateau, l'entrée du casino ou une de ses tables (non sauvegardé) */
+  /** lieu regardé : le plateau, le biplan ou l'arène (non sauvegardé) */
   venue: Venue
-  /** cartes visibles sur la table (le panneau de jeu les publie, la scène les pose) */
-  tableCards: { dealer: TableCard[]; player: TableCard[] }
   /** animation d'histoire en cours (non sauvegardé) */
   cine: CineKind | null
   /** montrer l'écran de fin après l'animation */
@@ -218,7 +218,7 @@ function sanitize(raw: unknown): SavedState {
       if (num(v) >= 1) owned[k] = Math.min(max, Math.floor(num(v)))
     }
   }
-  // la table de blackjack s'installe désormais dans le casino : offert aux anciennes parties qui l'ont
+  // le tonneau brûlant s'installe dans l'onsen : offert aux anciennes parties qui l'ont
   if (owned.blackjack && !owned.casino) owned.casino = 1
   return {
     galets: num(o.galets),
@@ -342,7 +342,6 @@ export const useGame = create<GameState>((set, get) => ({
   petTick: 0,
   ending: false,
   venue: 'none',
-  tableCards: { dealer: [], player: [] },
   quiz: null,
   tiding: false,
   // un tout nouveau joueur voit l'arrivée
@@ -352,6 +351,7 @@ export const useGame = create<GameState>((set, get) => ({
     const s = get()
     if (s.cine === 'intro') markIntro()
     if (s.cine === 'boss') markBoss()
+    if (s.cine === 'engineer') markEngineer()
     // la révolution, puis la vraie fin
     if (s.cine === 'revolution' && s.endAfter) { set({ cine: 'outro' }); return }
     const fight = s.cine === 'boss' && s.fightAfter
@@ -432,6 +432,8 @@ export const useGame = create<GameState>((set, get) => ({
     if (first && u.firstBuy) get().notify(u.firstBuy)
     // déjà venue avant une marée : elle est « de retour »
     if (first && RECRUITS[id]) set(x => ({ joined: [...x.joined, { id, back: x.chapters.includes(id), n: Date.now() }] }))
+    // l'ingénieur a sa propre arrivée, la première fois seulement
+    if (first && id === 'cousin' && !engineerMet() && !calmMotion()) get().playCine('engineer')
     const fact = first && FACTS.find(f => f.item === id && !get().facts.includes(f.id))
     if (fact) get().learnFact(fact.id)
     checkAchievements()

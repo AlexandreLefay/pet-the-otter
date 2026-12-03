@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { seeded, type Kit, type V3 } from './kit'
-import { isFree, outsidePond } from './layout'
+import { isFree, outsidePond, SHED_AT } from './layout'
+import { makeShed } from './shed'
 import { blob, type Water } from './water'
 
 // ——— Le décor gratuit : la mare et ses flaques, rochers, galets, herbes, roseaux, buissons
@@ -8,7 +9,8 @@ import { blob, type Water } from './water'
 // constructions, et s'écarte quand la mare grandit (via `spread`).
 
 /** Enregistre un objet dont la position s'écarte avec la mare. */
-export type Spread = (o: THREE.Object3D) => void
+/** Écarte l'objet quand la mare grandit ; `grow` : il grandit aussi un peu (constructions). */
+export type Spread = (o: THREE.Object3D, grow?: boolean) => void
 
 export function buildAmbience(kit: Kit, water: Water, scene: THREE.Scene, spread: Spread) {
   const { add, addPeb, black, toon, stoneTones } = kit
@@ -45,7 +47,7 @@ export function buildAmbience(kit: Kit, water: Water, scene: THREE.Scene, spread
     spread(add(new THREE.DodecahedronGeometry(r, 0), kit.stone, scene, [x, y ?? r * s[1] * 0.55, z], [0.3, x, 0.2], s))
   })
   const rp = seeded(11)
-  ;[[-3.0, -0.6], [-2.75, -0.45], [-2.9, -0.25], [3.1, 0.3], [3.35, 2.0], [0.3, 2.6], [0.6, 2.75], [-0.8, -2.5], [2.6, -2.3], [-2.6, 1.9], [1.1, -2.4]].forEach(([x, z], i) => {
+  ;[[-3.0, -0.6], [-2.75, -0.45], [-2.9, -0.25], [3.1, 0.3], [3.35, 2.0], [0.3, 2.6], [0.6, 2.75], [-0.8, -2.5], [2.9, -1.9], [-2.6, 1.9], [1.1, -2.4]].forEach(([x, z], i) => {
     const sc = 0.6 + rp() * 0.8
     spread(addPeb(i % 5, stoneTones[i % 3], scene, [x, 0.04 * sc, z], [0, rp() * 6, 0], [1.35 * sc, 0.5 * sc, (0.9 + rp() * 0.4) * sc]))
   })
@@ -60,11 +62,17 @@ export function buildAmbience(kit: Kit, water: Water, scene: THREE.Scene, spread
     }
     return [6.5, 0]
   }
-  const place = (o: THREE.Object3D, x: number, z: number) => {
+  const place = (o: THREE.Object3D, x: number, z: number, grow = false) => {
     o.position.set(x, 0, z)
     scene.add(o)
-    spread(o)
+    spread(o, grow)
   }
+
+  // l'atelier, sur ses pilotis, le ponton dans l'eau, la façade vers nous
+  const shed = makeShed(kit)
+  shed.rotation.y = 0.15
+  shed.scale.setScalar(1.3)
+  place(shed, ...SHED_AT, true)
 
   // touffes d'herbe : trois brins d'encre penchés
   const bladeGeo = new THREE.CylinderGeometry(0.006, 0.018, 0.34, 4)

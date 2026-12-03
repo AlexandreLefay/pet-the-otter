@@ -80,7 +80,7 @@ export const DECOR: Record<string, PropDef> = {
       }
       g.position.set(x, 0, z)
       g.rotation.z = (i ? -1 : 1) * 0.12
-      spread(g)
+      spread(g, true)
       return { obj: g, parent: scene, water: false }
     },
   },
@@ -103,7 +103,9 @@ export const DECOR: Record<string, PropDef> = {
       g.add(pivot)
       g.userData.beam = pivot
       g.position.set(4.8, 0, -2.3)
-      spread(g)
+      // plus grand que nature : à côté de l'atelier, il doit rester le phare
+      g.scale.setScalar(1.45)
+      spread(g, true)
       return { obj: g, parent: scene, water: false }
     },
     animate(_ctx, pr, t) {
@@ -133,7 +135,7 @@ export const DECOR: Record<string, PropDef> = {
       g.userData.wheel = wheel
       g.position.set(-4.7, 0, 1.0)
       g.rotation.y = 0.6
-      spread(g)
+      spread(g, true)
       return { obj: g, parent: scene, water: false }
     },
     animate(_ctx, pr, t) {
@@ -158,7 +160,7 @@ export const DECOR: Record<string, PropDef> = {
         g.add(cloud)
       })
       g.rotation.y = Math.PI / 4 // il enjambe la mare, face à la caméra
-      spread(g)
+      spread(g, true)
       return { obj: g, parent: scene, water: false }
     },
     animate({ state }, pr) {
@@ -241,7 +243,7 @@ export const DECOR: Record<string, PropDef> = {
       })
       g.userData.trio = trio
       g.position.set(1.4, 0, 4.9)
-      spread(g)
+      spread(g, true)
       return { obj: g, parent: scene, water: true }
     },
     animate({ gaze }, pr, t) {

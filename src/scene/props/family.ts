@@ -2,10 +2,11 @@ import { LOW_POWER } from '../quality'
 import * as THREE from 'three'
 import { INK, seeded } from '../kit'
 import { lookFor, type OtterRig, type Pup } from '../otter'
+import { ENGINEER_AT } from '../layout'
 import type { PropDef } from './types'
 
 // ——— La famille et les amies : la bande qui flotte en radeau (la première tient la patte de
-// la mère), le cousin à chapeau, le jumeau du bébé, la grand-mère, la loutre sucrée
+// la mère), l'ingénieur au bout du ponton de l'atelier, le jumeau du bébé, la grand-mère, la loutre sucrée
 // (beau gosse, sur sa bouée donut) et la sainte loutre.
 
 const UP = new THREE.Vector3(0, 1, 0)
@@ -63,19 +64,20 @@ export const FAMILY: Record<string, PropDef> = {
 
   cousin: {
     cap: 1,
-    build({ kit: { add, bowMat }, otters, scene, state }) {
+    build({ kit: { add, bowMat, tone }, otters, scene, state }) {
+      // l'ingénieur, Octave Rivet : il flotte au bout du ponton de l'atelier, lunettes de soudeur sur le front
       const o = otters.makeOtter(41, { ...lookFor(41), extra: 'none', eyes: 'open' })
       o.root.scale.setScalar(0.9)
-      // le chapeau du cousin
-      add(new THREE.CylinderGeometry(0.15, 0.17, 0.22, 20), bowMat, o.head, [0, 0.42, -0.02], [-0.15, 0, 0.15])
-      add(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 24), bowMat, o.head, [0, 0.31, 0], [-0.15, 0, 0.15])
+      add(new THREE.TorusGeometry(0.3, 0.03, 6, 26), tone(0x2f2e2a), o.head, [0, 0.12, 0], [Math.PI / 2 - 0.3, 0, 0])
+      ;[-1, 1].forEach(sd => add(new THREE.CylinderGeometry(0.075, 0.08, 0.08, 14), tone(0x57534d), o.head, [sd * 0.09, 0.2, 0.24], [Math.PI / 2 - 0.7, 0, 0]))
+      add(new THREE.CylinderGeometry(0.016, 0.016, 0.26, 6), bowMat, o.head, [0.26, 0.16, -0.02], [0.3, 0, 0.9])
       o.root.userData.rig = o
-      o.root.position.set(2.6 * state.G, 0, -1.6 * state.G)
+      o.root.position.set(ENGINEER_AT[0] * state.G, 0, ENGINEER_AT[1] * state.G)
       return { obj: o.root, parent: scene, water: true }
     },
     animate({ state: { G }, gaze }, pr, t) {
-      // le cousin dérive tout seul, en tournant lentement sur lui-même
-      pr.obj.position.set(2.6 * G + Math.sin(t / 5200) * 0.4, Math.sin(t / 800) * 0.03, -1.6 * G + Math.cos(t / 6100) * 0.3)
+      // il dérive à peine autour du ponton, en tournant lentement sur lui-même
+      pr.obj.position.set(ENGINEER_AT[0] * G + Math.sin(t / 5200) * 0.25, Math.sin(t / 800) * 0.03, ENGINEER_AT[1] * G + Math.cos(t / 6100) * 0.18)
       pr.obj.rotation.set(0, t / 9000, Math.sin(t / 1500) * 0.04)
       pr.obj.updateMatrixWorld(true)
       gaze((pr.obj.userData.rig as OtterRig).head)

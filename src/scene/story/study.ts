@@ -71,22 +71,66 @@ const caseBoard = () => painted(1024, 600, x => {
   pins.forEach(([a, b]) => { x.fillStyle = INK; x.beginPath(); x.arc(a, b, 9, 0, 7); x.fill() })
 }, true)
 
+/** Ce qu'on voit par le hublot : la flaque, et le ciel au-dessus. Le jour, un nuage ; la nuit, l'étoile. */
 const sky = (night: boolean) => painted(256, 256, x => {
+  const ink = night ? PAPER : INK
   x.fillStyle = night ? '#24231f' : '#fbfaf8'
   x.fillRect(0, 0, 256, 256)
+  x.strokeStyle = ink
+  x.lineCap = 'round'
+  // l'eau, sous l'horizon : des vaguelettes
+  x.fillStyle = night ? '#3a3935' : '#e9e4da'
+  x.fillRect(0, 176, 256, 80)
+  x.lineWidth = 5
+  x.beginPath(); x.moveTo(0, 176); x.lineTo(256, 176); x.stroke()
+  x.lineWidth = 3.5
+  ;[[30, 200], [120, 196], [190, 214], [70, 232], [160, 240]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + 9, b - 6, a + 18, b); x.quadraticCurveTo(a + 27, b - 6, a + 36, b); x.stroke() })
   if (!night) {
-    x.strokeStyle = INK
     x.lineWidth = 6
-    x.lineCap = 'round'
-    x.beginPath(); x.moveTo(50, 168); x.quadraticCurveTo(62, 138, 92, 146); x.quadraticCurveTo(116, 116, 144, 144); x.quadraticCurveTo(178, 136, 186, 168); x.closePath(); x.stroke()
+    x.beginPath(); x.moveTo(50, 128); x.quadraticCurveTo(62, 98, 92, 106); x.quadraticCurveTo(116, 76, 144, 104); x.quadraticCurveTo(178, 96, 186, 128); x.closePath(); x.stroke()
     return
   }
   x.fillStyle = PAPER
-  ;[[40, 50], [90, 200], [210, 170], [60, 130], [226, 60], [130, 30]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 3.5, 0, 7); x.fill() })
-  x.translate(150, 108)
+  ;[[40, 50], [90, 150], [210, 140], [60, 110], [226, 60], [130, 30]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 3.5, 0, 7); x.fill() })
+  // l'étoile, et son reflet qui tremble dans l'eau
+  x.save()
+  x.translate(160, 84)
   x.beginPath()
-  for (let i = 0; i < 8; i++) { const r = i % 2 ? 9 : 32, t = (i / 8) * Math.PI * 2; x.lineTo(Math.cos(t) * r, Math.sin(t) * r) }
+  for (let i = 0; i < 8; i++) { const r = i % 2 ? 9 : 30, t = (i / 8) * Math.PI * 2; x.lineTo(Math.cos(t) * r, Math.sin(t) * r) }
   x.fill()
+  x.restore()
+  x.lineWidth = 4
+  x.strokeStyle = PAPER
+  ;[[150, 192, 20], [146, 206, 28], [154, 222, 16]].forEach(([a, b, w]) => { x.beginPath(); x.moveTo(a - w / 2, b); x.lineTo(a + w / 2, b); x.stroke() })
+})
+
+/** Par la porte : le ponton qui file vers l'eau, la flaque, le ciel. */
+const outside = (night: boolean) => painted(160, 360, x => {
+  const ink = night ? PAPER : INK
+  x.fillStyle = night ? '#24231f' : '#fbfaf8'
+  x.fillRect(0, 0, 160, 360)
+  x.fillStyle = night ? '#3a3935' : '#e9e4da'
+  x.fillRect(0, 150, 160, 210)
+  x.strokeStyle = ink
+  x.lineWidth = 4
+  x.beginPath(); x.moveTo(0, 150); x.lineTo(160, 150); x.stroke()
+  x.lineCap = 'round'
+  x.lineWidth = 3
+  ;[[16, 176], [100, 170], [40, 206], [124, 214]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + 7, b - 5, a + 14, b); x.quadraticCurveTo(a + 21, b - 5, a + 28, b); x.stroke() })
+  // le ponton, en perspective
+  x.fillStyle = night ? '#57534d' : '#cfcac1'
+  x.beginPath(); x.moveTo(62, 160); x.lineTo(98, 160); x.lineTo(150, 360); x.lineTo(10, 360); x.closePath(); x.fill()
+  x.lineWidth = 4
+  x.stroke()
+  x.lineWidth = 2.5
+  for (let i = 0; i < 9; i++) { const t = (i / 9) ** 1.6, y = 160 + t * 200, w = 18 + t * 70; x.beginPath(); x.moveTo(80 - w, y); x.lineTo(80 + w, y); x.stroke() }
+  if (night) {
+    x.fillStyle = PAPER
+    ;[[24, 40], [120, 30], [70, 90], [140, 110]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 2.5, 0, 7); x.fill() })
+  } else {
+    x.lineWidth = 4
+    x.beginPath(); x.moveTo(30, 80); x.quadraticCurveTo(40, 60, 62, 66); x.quadraticCurveTo(80, 46, 100, 66); x.quadraticCurveTo(122, 62, 126, 80); x.closePath(); x.stroke()
+  }
 })
 
 /** La feuille posée devant elle : elle la lit, nous aussi quand on regarde par-dessus son épaule. */
@@ -126,32 +170,72 @@ export function makeStudy(kit: Kit, set: THREE.Object3D) {
   const tube = (a: number, b: number, h: number, c: number, p: [number, number, number], rot?: [number, number, number], n = 18) => add(new THREE.CylinderGeometry(a, b, h, n), tone(c), room, p, rot ?? null)
   const line = (w: number, h: number, d: number, p: [number, number, number]) => add(new THREE.BoxGeometry(w, h, d), black, room, p, null, null, false)
 
-  // ——— le plancher et le mur
+  // ——— l'intérieur de la cabane : un plancher à larges lattes, des murs de planches, des poutres
   box(17, 0.2, 13.5, 0xe9e4da, [0.4, -0.1, 3.4])
   for (let i = 0; i < 13; i++) line(17, 0.012, 0.02, [0.4, 0.002, -2 + i * 0.95])
-  box(17, 11, 0.16, 0xf1ede5, [0.4, 5.4, -2.4])
-  for (let i = 0; i < 17; i++) line(0.02, 11, 0.012, [-7.6 + i, 5.4, -2.315])
+  // le mur du fond, percé d'une porte à droite (de 4,6 à 6,1, jusqu'à 3,2 de haut)
+  const doorX = 5.35
+  box(12.7, 11, 0.16, 0xf1ede5, [-1.75, 5.4, -2.4])
+  box(2.8, 11, 0.16, 0xf1ede5, [7.5, 5.4, -2.4])
+  box(1.5, 7.7, 0.16, 0xf1ede5, [doorX, 7.05, -2.4])
+  for (let i = 0; i < 26; i++) {
+    const x = -7.6 + i * 0.66
+    if (Math.abs(x - doorX) < 0.8) line(0.02, 7.7, 0.012, [x, 7.05, -2.315])
+    else line(0.02, 11, 0.012, [x, 5.4, -2.315])
+  }
+  // des planches clouées de travers, des nœuds dans le bois
+  ;[[-2.6, 1.3, 0.1], [1.0, 4.6, -0.06], [4.0, 0.9, 0.08], [-5.0, 4.9, -0.04]].forEach(([x, y, a]) => box(1.3, 0.2, 0.03, 0xe4e1da, [x, y, -2.3], [0, 0, a]))
+  ;[[-3.1, 2.3], [0.9, 1.4], [4.3, 4.4], [-1.8, 4.7]].forEach(([x, y]) => add(new THREE.TorusGeometry(0.05, 0.012, 4, 12), black, room, [x, y, -2.31], null, [1, 1.6, 1], false))
   box(17, 0.22, 0.2, 0xcfcac1, [0.4, 0.1, -2.26])
+  // les poutres du toit, qu'on voit d'en bas, et la corde des flotteurs
+  for (let i = 0; i < 6; i++) box(0.22, 0.26, 9, 0xa9a49b, [-5.5 + i * 2.3, 5.25, 2.0])
+  box(17, 0.3, 0.3, 0xa9a49b, [0.4, 5.0, -2.1])
+  const floats: [number, number][] = []
+  for (let i = 0; i <= 14; i++) { const x = -5.6 + i * 0.8, sag = Math.sin((i / 14) * Math.PI * 3) ** 2; floats.push([x, 4.75 - sag * 0.35]) }
+  floats.slice(1).forEach(([x, y], i) => {
+    const [px, py] = floats[i]
+    add(new THREE.CylinderGeometry(0.012, 0.012, Math.hypot(x - px, y - py), 4), black, room, [(x + px) / 2, (y + py) / 2, -2.05], [0, 0, Math.atan2(px - x, y - py)], null, false)
+    if (i % 2) add(new THREE.SphereGeometry(0.11, 12, 8), tone(i % 4 === 1 ? 0xfaf7f0 : 0x57534d), room, [x, y - 0.12, -2.0], null, [1, 1.3, 1])
+  })
 
-  // ——— la fenêtre : le jour, la nuit, le jour…
-  const day = flat(1.5, 1.5, sky(false), [-0.75, 3.35, -2.3]), night = flat(1.5, 1.5, sky(true), [-0.75, 3.35, -2.295])
+  // ——— le hublot : un grand rond, rivé, et la flaque derrière ; le jour, la nuit, le jour…
+  const port = new THREE.CircleGeometry(0.86, 40)
+  const day: THREE.Mesh = flat(1.72, 1.72, sky(false), [-0.75, 3.35, -2.3]), night: THREE.Mesh = flat(1.72, 1.72, sky(true), [-0.75, 3.35, -2.295])
+  day.geometry = night.geometry = port
+  // l'UV du disque va de 0 à 1 : la texture carrée s'y pose telle quelle
   night.visible = false
-  ;[[-0.75, 4.15, 1.8, 0.14], [-0.75, 2.55, 1.8, 0.14]].forEach(([x, y, w, h]) => box(w, h, 0.16, 0xb7b1a6, [x, y, -2.28]))
-  ;[[-1.57, 3.35, 0.14, 1.74], [0.07, 3.35, 0.14, 1.74]].forEach(([x, y, w, h]) => box(w, h, 0.16, 0xb7b1a6, [x, y, -2.28]))
-  line(0.05, 1.5, 0.05, [-0.75, 3.35, -2.24])
-  line(1.5, 0.05, 0.05, [-0.75, 3.35, -2.24])
+  add(new THREE.TorusGeometry(0.92, 0.13, 10, 44), tone(0xb7b1a6), room, [-0.75, 3.35, -2.25])
+  add(new THREE.TorusGeometry(1.08, 0.04, 6, 44), tone(0x8f8a83), room, [-0.75, 3.35, -2.28])
+  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; add(new THREE.SphereGeometry(0.035, 6, 4), black, room, [-0.75 + Math.cos(a) * 0.92, 3.35 + Math.sin(a) * 0.92, -2.12], null, null, false) }
+  // la fissure, quand la poupée s'y cogne
+  const crack = new THREE.Group()
+  const glass = new THREE.MeshBasicMaterial({ color: 0xfaf9f6 })
+  crack.position.set(-0.55, 3.55, -2.27)
+  ;[0.2, 1.3, 2.4, 3.6, 4.9].forEach((a, k) => {
+    const len = 0.16 + (k % 3) * 0.08
+    add(new THREE.BoxGeometry(len, 0.028, 0.01), glass, crack, [Math.cos(a) * len / 2, Math.sin(a) * len / 2, 0], [0, 0, a], null, false)
+  })
+  crack.visible = false
+  set.add(crack)
 
   // ——— le panneau d'enquête
-  box(4.1, 2.5, 0.1, 0x8f8a83, [2.75, 3.15, -2.28])
-  flat(3.9, 2.29, caseBoard(), [2.75, 3.15, -2.215])
-  // des feuilles punaisées tout autour
-  for (let i = 0; i < 9; i++) {
-    const x = [-2.2, -2.5, -1.9, 0.5, 0.45, 5.3, 5.7, 5.2, -6.4][i], y = [2.1, 4.2, 4.9, 4.7, 1.9, 4.3, 3.2, 2.1, 2.2][i]
+  box(4.1, 2.5, 0.1, 0x8f8a83, [2.45, 3.15, -2.28])
+  flat(3.9, 2.29, caseBoard(), [2.45, 3.15, -2.215])
+  // quelques feuilles punaisées autour, sans place
+  for (let i = 0; i < 5; i++) {
+    const x = [0.45, 4.6, 6.6, -6.4, -1.5][i], y = [1.75, 4.55, 2.4, 2.2, 1.6][i]
     box(0.5 + r() * 0.2, 0.62, 0.015, 0xfaf7f0, [x, y, -2.3], [0, 0, (r() - 0.5) * 0.3])
     for (let k = 0; k < 3; k++) line(0.3, 0.02, 0.01, [x, y + 0.14 - k * 0.13, -2.285])
   }
+  // à gauche du hublot : deux rames en croix, et une bouée
+  ;[-1, 1].forEach(sd => {
+    tube(0.04, 0.04, 2.3, 0xb7b1a6, [-2.45, 3.25, -2.18], [0, 0, sd * 0.42], 8)
+    box(0.26, 0.6, 0.04, 0xcfcac1, [-2.45 - sd * 0.46, 3.25 - 1.0, -2.16], [0, 0, sd * 0.42])
+  })
+  add(new THREE.TorusGeometry(0.34, 0.11, 10, 26), tone(0xfaf7f0), room, [-2.45, 3.6, -2.1])
+  ;[0, 1, 2, 3].forEach(k => box(0.1, 0.24, 0.24, 0x57534d, [-2.45 + Math.cos(k * 1.571 + 0.785) * 0.34, 3.6 + Math.sin(k * 1.571 + 0.785) * 0.34, -2.1], [0, 0, k * 1.571 + 0.785]))
 
-  // ——— l'étagère, à gauche : livres, bocaux, globe
+  // ——— l'étagère, à gauche : livres, bocaux de galets, globe
   ;[1.5, 2.55, 3.6].forEach(y => box(2.5, 0.09, 0.62, 0xb7b1a6, [-4.6, y, -2.0]))
   ;[-5.78, -3.42].forEach(x => box(0.1, 4.3, 0.6, 0xa9a49b, [x, 2.15, -2.0]))
   const shades = [0x57534d, 0x8f8a83, 0xe9e4da, 0x3a3935, 0xb7b1a6, 0xcfcac1]
@@ -163,18 +247,34 @@ export function makeStudy(kit: Kit, set: THREE.Object3D) {
       x += w + 0.015
     }
   })
-  ;[-4.25, -3.75].forEach((x, i) => { tube(0.17, 0.17, 0.42, i ? 0xe9e4da : 0xcfcac1, [x, 2.82, -1.95]); tube(0.13, 0.13, 0.08, 0x57534d, [x, 3.07, -1.95]) })
+  ;[-4.25, -3.75].forEach((x, i) => {
+    tube(0.17, 0.17, 0.42, i ? 0xe9e4da : 0xcfcac1, [x, 2.82, -1.95]); tube(0.13, 0.13, 0.08, 0x57534d, [x, 3.07, -1.95])
+    for (let k = 0; k < 3; k++) kit.addPeb(k, stoneTones[(k + i) % 3], room, [x + (k - 1) * 0.07, 2.7 + k * 0.05, -1.82], [0, k, 0], [0.7, 0.5, 0.6])
+  })
   add(new THREE.SphereGeometry(0.3, 24, 18), tone(0xe9e4da), room, [-3.75, 4.02, -1.95])
   add(new THREE.TorusGeometry(0.34, 0.03, 6, 28), tone(0x57534d), room, [-3.75, 4.02, -1.95], [0, 0.4, 0.4])
   box(1.0, 0.5, 0.5, 0xcfcac1, [-5.0, 4.0, -1.95], [0, 0.06, 0])
 
-  // ——— à droite : caisses, tonneau, plans roulés, escabeau
-  box(1.15, 1.0, 1.0, 0xcfcac1, [5.3, 0.5, -1.4], [0, -0.14, 0])
-  box(0.85, 0.75, 0.8, 0xb7b1a6, [5.2, 1.38, -1.45], [0, 0.2, 0])
-  ;[-0.3, 0.3].forEach(x => line(0.03, 1.0, 0.02, [5.3 + x, 0.5, -0.89]))
+  // ——— à droite : la porte grande ouverte sur le ponton et la flaque
+  box(0.18, 3.3, 0.24, 0xa9a49b, [doorX - 0.78, 1.65, -2.3])
+  box(0.18, 3.3, 0.24, 0xa9a49b, [doorX + 0.78, 1.65, -2.3])
+  box(1.74, 0.2, 0.24, 0xa9a49b, [doorX, 3.3, -2.3])
+  const outDay = flat(1.4, 3.2, outside(false), [doorX, 1.6, -2.47]), outNight = flat(1.4, 3.2, outside(true), [doorX, 1.6, -2.465])
+  outNight.visible = false
+  box(1.3, 3.1, 0.08, 0xcfcac1, [doorX + 1.55, 1.6, -2.16])
+  // un tonneau, des plans roulés, et une barque à moitié construite, la quille en l'air
   tube(0.4, 0.34, 0.95, 0xa9a49b, [3.75, 0.47, -1.45])
   ;[0.2, 0.75].forEach(y => add(new THREE.TorusGeometry(0.4, 0.03, 6, 26), tone(0x3a3935), room, [3.75, y, -1.45], [Math.PI / 2, 0, 0]))
   for (let i = 0; i < 7; i++) tube(0.07, 0.07, 1.25, i % 3 ? 0xfaf7f0 : 0xe4e1da, [3.6 + (i % 3) * 0.14, 1.25, -1.6 + (i % 2) * 0.2], [(r() - 0.5) * 0.4, 0, (r() - 0.5) * 0.55], 12)
+  ;[-0.7, 0.7].forEach(dx => {
+    ;[-0.25, 0.25].forEach(dz => box(0.07, 0.7, 0.07, 0xa9a49b, [5.0 + dx, 0.35, -0.2 + dz], [dz * 0.6, 0, 0]))
+    box(0.1, 0.08, 0.6, 0xa9a49b, [5.0 + dx, 0.68, -0.2])
+  })
+  // la barque : une quille, des membrures en U, deux plats-bords
+  box(2.3, 0.08, 0.1, 0x8f8a83, [5.0, 0.76, -0.2])
+  for (let k = 0; k < 5; k++) add(new THREE.TorusGeometry(0.42 - Math.abs(k - 2) * 0.07, 0.035, 6, 16, Math.PI), tone(0xb7b1a6), room, [4.2 + k * 0.4, 1.17, -0.2], [0, Math.PI / 2, Math.PI], [1, 1 - Math.abs(k - 2) * 0.08, 1])
+  ;[-1, 1].forEach(sd => box(2.2, 0.05, 0.05, 0xa9a49b, [5.0, 1.17, -0.2 + sd * 0.36]))
+  box(0.75, 0.05, 0.62, 0xcfcac1, [4.45, 1.0, -0.2], [0, 0, 0.18])
   // la pile de vieux plans, au pied de la table
   for (let i = 0; i < 9; i++) box(1.0, 0.05, 0.75, i % 2 ? 0xfaf7f0 : 0xe4e1da, [3.2 + (r() - 0.5) * 0.1, 0.04 + i * 0.055, 1.35], [0, (r() - 0.5) * 0.35, 0])
   // les boulettes
@@ -206,16 +306,19 @@ export function makeStudy(kit: Kit, set: THREE.Object3D) {
   room.traverse(o => { o.castShadow = false })
   set.add(room)
 
-  // ——— la lampe, pendue au-dessus
+  // ——— la lanterne de bateau, pendue à la poutre
   const lamp = new THREE.Group()
-  add(new THREE.CylinderGeometry(0.015, 0.015, 7.4, 6), black, lamp, [0, 1.3, 0], null, null, false)
-  add(new THREE.ConeGeometry(0.5, 0.42, 26, 1, true), bowMat, lamp, [0, -2.5, 0])
-  add(new THREE.SphereGeometry(0.13, 16, 12), paperMat, lamp, [0, -2.68, 0])
-  lamp.position.set(-0.7, 5.6, 0.3)
+  add(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6), black, lamp, [0, -0.5, 0], null, null, false)
+  add(new THREE.TorusGeometry(0.07, 0.015, 4, 12), black, lamp, [0, -1.02, 0], null, null, false)
+  add(new THREE.CylinderGeometry(0.12, 0.16, 0.08, 14), bowMat, lamp, [0, -1.1, 0])
+  add(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 14), paperMat, lamp, [0, -1.29, 0])
+  for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; add(new THREE.BoxGeometry(0.02, 0.32, 0.02), black, lamp, [Math.cos(a) * 0.135, -1.29, Math.sin(a) * 0.135], null, null, false) }
+  add(new THREE.CylinderGeometry(0.16, 0.12, 0.07, 14), bowMat, lamp, [0, -1.47, 0])
+  lamp.position.set(-1.4, 5.12, 0.4)
   set.add(lamp)
 
   // ——— la feuille devant elle, à l'endroit pour elle
-  const sheet = flat(0.86, 0.64, deskSheet(), [0.12, 1.172, 0.78], [-Math.PI / 2, 0, Math.PI])
+  const sheet = flat(0.86, 0.64, deskSheet(), [0.12, 1.172, 0.5], [-Math.PI / 2, 0, Math.PI])
 
   // ——— idée 1 : la catapulte (une cuillère, et une petite loutre en pâte)
   const catapult = new THREE.Group()
@@ -230,7 +333,7 @@ export function makeStudy(kit: Kit, set: THREE.Object3D) {
   ;[-1, 1].forEach(sd => add(new THREE.SphereGeometry(0.035, 8, 6), tone(0x75716a), doll, [0.02, 0.1, sd * 0.08]))
   add(new THREE.SphereGeometry(0.035, 8, 6), black, doll, [0.11, 0, 0], null, null, false)
   catapult.add(spoon, doll)
-  catapult.position.set(0.55, 1.16, 1.0)
+  catapult.position.set(0.55, 1.16, 0.7)
   catapult.visible = false
   set.add(catapult)
   const aimCatapult = (k: number) => {
@@ -241,8 +344,10 @@ export function makeStudy(kit: Kit, set: THREE.Object3D) {
       const a = spoon.rotation.z
       doll.position.set(0.05 - 0.68 * Math.cos(a), 0.52 - 0.68 * Math.sin(a), 0)
     } else {
+      // elle file droit dans le hublot (en coordonnées de la catapulte, posée en 0,55 · 1,16 · 0,7)…
       const f = (k - 0.18) / 0.82
-      doll.position.set(-0.4 + f * 3.4, 1.0 + f * 2.3 - f * f * 1.0, -f * 3.2)
+      const hit = Math.min(1, f / 0.62), fall = Math.max(0, f - 0.62) / 0.38
+      doll.position.set(-0.38 - hit * 0.72, 1.04 + hit * 1.35 + Math.sin(hit * Math.PI) * 0.4 - fall * fall * 3.4, -hit * 2.95 + fall * 0.35)
       doll.rotation.z = -f * 16
     }
   }
@@ -318,9 +423,9 @@ export function makeStudy(kit: Kit, set: THREE.Object3D) {
   })
 
   return {
-    sheet, catapult, gulls, lamp, aimCatapult,
+    sheet, catapult, gulls, lamp, crack, aimCatapult,
     /** la fenêtre : la nuit, ou le jour */
-    night(on: boolean) { night.visible = on; day.visible = !on },
+    night(on: boolean) { night.visible = outNight.visible = on; day.visible = outDay.visible = !on },
     /** les feuilles s'envolent, de 0 à 1 (0 ou 1 : rangées) */
     storm(k: number) {
       pages.forEach(leaf => {

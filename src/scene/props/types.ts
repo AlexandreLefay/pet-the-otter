@@ -1,5 +1,5 @@
 import type * as THREE from 'three'
-import type { Venue } from '../../game/casino'
+import type { Venue } from '../../game/store'
 import type { Spread } from '../ambience'
 import type { Kit } from '../kit'
 import type { OtterRig, Otters } from '../otter'
@@ -27,14 +27,6 @@ export interface SceneState {
   /** la plume chatouille jusqu'à ce moment (ms) */
   tickleUntil: number
   nextTickle: number
-  /** la joueuse a commencé à s'asseoir au blackjack (ms) */
-  seatStart: number
-  /** lancer de roulette en cours */
-  spin: { start: number; ms: number; from: number; to: number; ballTo: number } | null
-  /** angle de la bille dans le repère de la roue, une fois posée */
-  ballRel: number
-  /** lancer de dés en cours */
-  roll: { start: number } | null
 }
 
 /** Un achat posé dans la scène. */
@@ -50,14 +42,13 @@ export interface Prop {
   i: number
 }
 
-/** Les constructions dont d'autres achats ont besoin (le casino accueille les tables). */
+/** Les constructions dont d'autres achats ont besoin (l'onsen accueille ses ajouts). */
 export interface Places {
+  /** l'onsen (identifiant d'achat `casino`, gardé pour les sauvegardes) */
   casino: THREE.Object3D | null
-  games: Partial<Record<'blackjack' | 'roulette' | 'chohan', THREE.Object3D>>
   arena: THREE.Object3D | null
   /** le biplan (on peut monter à bord) */
   plane: THREE.Object3D | null
-  lanterns: THREE.Object3D[]
   river: THREE.Object3D | null
 }
 
@@ -93,6 +84,8 @@ export interface Built {
 export interface PropDef {
   /** nombre affiché au plus (au-delà, l'achat compte mais ne se voit plus) */
   cap: number
+  /** false : pas de chute à l'arrivée (l'achat s'anime tout de suite, il gère sa propre apparition) */
+  drop?: boolean
   build(ctx: PropCtx, i: number, g: THREE.Group): Built | null
   animate?(ctx: PropCtx, pr: Prop, t: number, dt: number): void
 }

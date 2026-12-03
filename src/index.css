@@ -380,7 +380,7 @@ a.btn-s { text-decoration: none; }
 /* ——— Casino : choix du jeu, roulette, chō-han (mêmes panneaux que le blackjack) */
 /* ——— aux commandes du biplan : la scène prend tout l'écran, l'interface s'efface */
 .game--flying .scene { inset: 0; }
-.game--flying .buyamt, .game--flying .cue, .game--flying .dock, .game--flying .sheet, .game--flying .quick, .game--flying .panel, .game--flying .tabs, .game--flying .mood, .game--flying .extras, .game--flying .rotate, .game--flying .hint, .game--flying .online { display: none; }
+.game--flying .buyamt, .game--flying .cue, .game--flying .dock, .game--flying .sheet, .game--flying .quick, .game--flying .panel, .game--flying .tabs, .game--flying .mood, .game--flying .extras, .game--flying .rotate, .game--flying .hint, .game--flying .online, .game--flying .tidebox, .game--flying .drawer { display: none; }
 .game--flying .counter { left: 50%; }
 /* en vol, les messages passent en haut, sous le compteur : ils ne chevauchent plus le rappel des commandes */
 .game--flying .toast { left: 50%; top: 112px; bottom: auto; max-width: min(640px, calc(100vw - 32px)); }

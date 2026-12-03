@@ -11,6 +11,8 @@ import { locale, tr } from '../../i18n'
 
 type Ctx = CanvasRenderingContext2D
 const INK = '#1b1a18'
+/** Où elle se tient, derrière la table (z) : son ventre s'arrête juste avant le bord. */
+const BACK = -0.62
 
 /** Les idées, dans l'ordre : la catapulte, les mouettes, la fusée. */
 const SKETCHES: ((x: Ctx) => void)[] = [
@@ -180,11 +182,12 @@ export function makeWorkshop(kit: Kit, otters: Otters, scene: THREE.Object3D) {
   holder.add(rig.root)
   rig.root.rotation.z = Math.PI / 2
   holder.rotation.y = Math.PI / 2
-  holder.position.set(0.1, 0.98, 0)
+  // assez loin du bord de la table pour que son ventre n'y entre pas
+  holder.position.set(0.1, 0.98, BACK)
   bake(kit, rig.root, [rig.body, rig.head, ...rig.paws, rig.chest])
   set.add(holder)
   const mouth = new THREE.Object3D()
-  mouth.position.set(0.1, 2.15, 0.35)
+  mouth.position.set(0.1, 2.15, BACK + 0.35)
   set.add(mouth)
   // le crayon : la mine en bas, sur le papier ; le corps passe dans sa patte et dépasse derrière
   const pencil = new THREE.Group()

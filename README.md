@@ -15,7 +15,7 @@
 
 Un jeu incrémental absurde, dessiné à l'encre sur papier. On caresse une loutre qui flotte sur le dos ;
 chaque caresse rapporte des galets ; les galets achètent un rocher (il ne fait rien, mais il le fait bien),
-une famille, un casino, un biplan, et de quoi comprendre ce que cette loutre prépare en cachette.
+une famille, un onsen, un biplan, et de quoi comprendre ce que cette loutre prépare en cachette.
 
 Gratuit, sans compte, sans publicité, dans le navigateur, sur ordinateur et sur téléphone, en français et en anglais.
 
@@ -38,9 +38,9 @@ bon moment, et des appels démesurés.
 
 | | |
 | --- | --- |
-| ![La roulette du casino](public/captures/casino.jpg) | ![Aux commandes du biplan](public/captures/biplan.jpg) |
+| ![L’onsen à ciel ouvert](public/captures/onsen.jpg) | ![Aux commandes du biplan](public/captures/biplan.jpg) |
 
-Un casino japonais (blackjack, roulette, chō-han), un biplan qu'on pilote vraiment, un carnet de vrais faits
+Un onsen à ciel ouvert, un biplan qu'on pilote vraiment, un carnet de vrais faits
 sur les loutres, un classement en ligne, et des grandes marées qui emportent tout pour mieux recommencer.
 
 ### Dans la poche aussi

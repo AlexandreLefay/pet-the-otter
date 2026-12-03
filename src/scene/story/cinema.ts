@@ -4,6 +4,7 @@ import { createFx } from '../battle/fx'
 import type { Kit } from '../kit'
 import type { Otters } from '../otter'
 import type { Script } from '../script'
+import { engineer } from './engineer'
 import { intro } from './intro'
 import { outro } from './outro'
 import { prelude } from './prelude'
@@ -177,7 +178,7 @@ export function createCinema(kit: Kit, otters: Otters, renderer: THREE.WebGLRend
         cineUi.set({ bubbles: id === undefined ? [] : cineUi.get().bubbles.filter(b => b.id !== id) })
       },
     }
-    script = { intro, boss: prelude, revolution, outro }[kind](stage)
+    script = { intro, engineer, boss: prelude, revolution, outro }[kind](stage)
   }
   return {
     play,

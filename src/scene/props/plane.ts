@@ -12,6 +12,8 @@ const FORWARD = new THREE.Euler(0, Math.PI / 2, 0)
 export const PLANE: Record<string, PropDef> = {
   avion: {
     cap: 1,
+    // il ne tombe pas au milieu de la mare : il arrive directement sur sa boucle, en grandissant
+    drop: false,
     build({ kit: { add, black, tone, ringGeo }, otters, scene, places }, _i, g) {
       const plane = new THREE.Group()
       g.add(plane)
@@ -120,6 +122,9 @@ export const PLANE: Record<string, PropDef> = {
         pilot.quaternion.slerp(pilotQ.setFromEuler(FORWARD), 0.45)
       }
       ud.wasFlying = flying
+      // apparition : il grandit sur place, déjà en vol (au chargement, born est très ancien)
+      const grow = Math.min(1, (t - pr.born) / 650)
+      plane.scale.setScalar(1.05 * (grow < 1 ? Math.max(0.001, 1 - (1 - grow) ** 3) : 1))
       prop.rotation.x = t / 25
       scarf.rotation.y = Math.sin(t / 90) * 0.3
       // la banderole ondule

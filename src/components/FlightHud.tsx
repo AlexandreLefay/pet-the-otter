@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { ambience } from '../game/ambience'
 import { useGame } from '../game/store'
 import type { FlightInput } from '../scene/flight'
-import { gameBus } from './casinoBus'
+import { gameBus } from './gameBus'
 import { tr } from '../i18n'
 
 // ——— Le tableau de bord du biplan : rappel des commandes, bouton pour atterrir, et des

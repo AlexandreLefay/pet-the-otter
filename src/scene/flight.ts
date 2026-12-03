@@ -60,7 +60,7 @@ export function createFlight() {
     start(plane: THREE.Object3D) {
       plane.updateMatrixWorld(true)
       plane.getWorldPosition(pos)
-      // on part face au centre du plateau : la mare, la famille, le casino droit devant
+      // on part face au centre du plateau : la mare, la famille, l’onsen droit devant
       yaw = Math.atan2(pos.z, -pos.x)
       pitch = 0
       roll = 0

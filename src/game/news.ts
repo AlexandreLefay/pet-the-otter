@@ -9,6 +9,8 @@ export interface NewsItem { id: string; text: string; t: number }
 const day = (d: string) => Date.parse(`${d}T12:00:00`)
 
 export const NEWS: NewsItem[] = [
+  { id: 'onsen', t: day('2026-12-03'), text: tr('Le casino a fermé : à sa place, un onsen à ciel ouvert, avec de la vapeur et des loutres en serviette. Tes achats y sont toujours.') },
+  { id: 'atelier', t: day('2026-12-03'), text: tr('Au bord de la flaque, une vieille cabane sur pilotis : l’atelier de la loutre. Et la flaque s’agrandit plus en douceur quand la famille grandit.') },
   { id: 'cloche', t: day('2026-12-02'), text: tr('Nouveau : cette cloche. Les nouveautés du jeu et les messages de l’équipe y restent, pour les relire quand tu veux.') },
   { id: 'anglais', t: day('2026-12-01'), text: tr('Le jeu existe aussi en anglais : le bouton de langue est en bas, à côté de la sauvegarde.') },
   { id: 'idees', t: day('2026-12-01'), text: tr('Une boîte à idées dans l’onglet Suggestions : on lit tout.') },

@@ -7,7 +7,7 @@ import type { Bit } from './fx'
 import type { Fighter, Tools } from './stage'
 import { imprintTexture, makeStamp } from './heron'
 import { isBoss } from './stage'
-import { makeArchotter, makeCup, makeGiantHat, makeLeviathan, makeWave, makeYarnBall } from './summons'
+import { makeArchotter, makeCup, makePrototype, makeLeviathan, makeWave, makeYarnBall } from './summons'
 import { locale, tr } from '../../i18n'
 
 // ——— Le metteur en scène. Chaque coup est un petit script : il attend, déplace, frappe, coupe
@@ -139,7 +139,7 @@ function* back(T: Tools, f: Fighter): Script {
 const isGull = (f: Fighter) => f.unit.model === 'mouette' || f.unit.model === 'goeland'
 
 // ——— au corps à corps : ruée, élan, coups enchaînés, arrêt sur image, retour
-function* melee(T: Tools, f: Fighter, t: Fighter, hits: Hit[], on: Callbacks, o: { heavy?: boolean; hat?: boolean } = {}): Script {
+function* melee(T: Tools, f: Fighter, t: Fighter, hits: Hit[], on: Callbacks, o: { heavy?: boolean } = {}): Script {
   f.busy = true
   const d = facing(f)
   const big = isBoss(f.unit.model)
@@ -165,17 +165,6 @@ function* melee(T: Tools, f: Fighter, t: Fighter, hits: Hit[], on: Callbacks, o:
   f.actor.pose('windup', 34)
   T.camera.to(V(t.pos.x - d * 0.2, 1.1, t.pos.z + 5.6 + up * 4.2), V(t.pos.x - d * 0.5, 0.95 + up * 0.9, t.pos.z), 28 + up * 3, 10, -d * 0.07)
   yield* wait(o.heavy ? 0.2 : 0.13)
-  if (o.hat) {
-    const hat = makeGiantHat(T.kit)
-    hat.scale.setScalar(0.34)
-    T.fx.show(hat, 0.6, k => {
-      const q = ease.in(clamp01(k / 0.3))
-      hat.position.set(t.pos.x, 3.4 - q * (3.4 - t.actor.height * 0.75) + Math.max(0, k - 0.3) * 1.2, t.pos.z)
-      hat.rotation.set(0, k * 2, d * 0.3 * (1 - q))
-      hat.scale.setScalar(0.34 * (k > 0.8 ? (1 - k) / 0.2 + 0.001 : 1))
-    })
-    yield* wait(0.14)
-  }
   for (let i = 0; i < hits.length; i++) {
     const last = i === hits.length - 1
     f.actor.pose(i % 2 ? 'upper' : 'strike', 46)
@@ -280,12 +269,15 @@ const MOVES: Record<string, Move> = {
     yield* wait(0.5)
   },
   *chapeau(T, f, [t], ev, on) {
+    // l'ingénieur : il serre la molette, d'un quart de tour, puis frappe
     f.busy = true
-    // une révérence, d'abord
-    f.actor.pose('tired', 10)
+    f.actor.pose('charge', 10)
     T.camera.to(V(f.pos.x - 1.7, 1.2, f.pos.z + 3.8), V(f.pos.x, 1.0, f.pos.z), 28, 8, 0.04)
-    yield* wait(0.5)
-    yield* melee(T, f, t, ev.hits, on, { heavy: true, hat: true })
+    battleSound.tick(0)
+    yield* wait(0.25)
+    battleSound.tick(1)
+    yield* wait(0.25)
+    yield* melee(T, f, t, ev.hits, on, { heavy: true })
   },
   *plouf(T, f, targets, ev, on) {
     yield* gather(T, f, 'ready', 'drop')
@@ -347,6 +339,25 @@ const MOVES: Record<string, Move> = {
     T.fx.spray('drop', cup.position, 7, { speed: 0.3, up: 0.2, gravity: 6, life: 0.45, size: 0.17 })
     yield* wait(0.14)
     T.scene.remove(cup)
+    healed(T, ev, on)
+    yield* wait(0.75)
+  },
+  *rustine(T, f, [t], ev, on) {
+    // la burette d'huile de l'ingénieur : elle vole jusqu'à la loutre, et verse
+    yield* gather(T, f, 'cast', 'puff')
+    const can = new THREE.Group()
+    T.kit.add(new THREE.CylinderGeometry(0.17, 0.2, 0.22, 16), T.kit.tone(0x8f8a83), can, [0, 0, 0])
+    T.kit.add(new THREE.ConeGeometry(0.17, 0.14, 16), T.kit.tone(0x8f8a83), can, [0, 0.18, 0])
+    T.kit.add(new THREE.CylinderGeometry(0.02, 0.03, 0.42, 8), T.kit.tone(0x57534d), can, [0.18, 0.28, 0], [0, 0, -0.9])
+    T.kit.add(new THREE.TorusGeometry(0.09, 0.022, 6, 12, Math.PI), T.kit.tone(0x57534d), can, [-0.17, 0.05, 0], [0, 0, Math.PI / 2])
+    can.scale.setScalar(1.5)
+    T.scene.add(can)
+    T.camera.to(V(t.pos.x - 1.4, 1.5, t.pos.z + 4.3), V(t.pos.x, 1.15, t.pos.z), 30, 6)
+    yield* over(0.5, k => can.position.set(f.pos.x + (t.pos.x - f.pos.x) * ease.io(k), 1.6 + Math.sin(k * Math.PI) * 1.1 + k * 0.6, f.pos.z + (t.pos.z - f.pos.z) * ease.io(k)))
+    yield* over(0.3, k => { can.rotation.z = -k * 1.2 })
+    T.fx.spray('drop', can.position.clone().add(V(0.4, 0, 0)), 5, { speed: 0.2, up: 0.1, gravity: 6, life: 0.45, size: 0.14 })
+    yield* wait(0.14)
+    T.scene.remove(can)
     healed(T, ev, on)
     yield* wait(0.75)
   },
@@ -809,7 +820,7 @@ const SUMMON: Record<string, (T: Tools, f: Fighter, targets: Fighter[], ev: Batt
     T.scene.remove(L.root)
   },
   *chapeau(T, _f, targets, ev, on) {
-    const hat = makeGiantHat(T.kit)
+    const hat = makePrototype(T.kit)
     const c = centre(targets)
     T.scene.add(hat)
     hat.position.set(c.x, 13, c.z)
@@ -842,9 +853,8 @@ const SUMMON: Record<string, (T: Tools, f: Fighter, targets: Fighter[], ev: Batt
     on.impact()
     ev.hits.forEach(h => strike(T, h, { size: 1.5, quiet: true }))
     yield* wait(0.5)
-    // il se soulève poliment, des colombes s'en vont
+    // la petite hélice se met à tourner : elle repart, très lentement
     battleSound.success()
-    T.fx.spray('feather', V(c.x, 1.4, c.z), 30, { speed: 2.4, up: 4.6, gravity: 2, life: 1.5, size: 0.36 })
     T.fx.spray('star', V(c.x, 1.4, c.z), 14, { speed: 3, up: 4, life: 1.1, size: 0.34 })
     yield* over(0.7, k => { hat.position.y = ease.in(k) * 14; hat.rotation.z = k * 0.5 })
     T.scene.remove(hat, shade)

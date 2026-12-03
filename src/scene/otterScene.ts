@@ -1,6 +1,6 @@
 // Scène 3D de la loutre : assemble le plateau, la mare, la mère et les achats, puis fait
 // tourner la boucle d'animation.
-// createOtterScene(el, options) → { sync, setVenue, spinRoulette, rollDice, setCards, rotate, dispose }
+// createOtterScene(el, options) → { sync, setVenue, rotate, dispose }
 // Le conteneur doit avoir une taille ; le canvas le remplit et suit ses redimensionnements.
 //
 // Organisation du dossier :
@@ -15,7 +15,7 @@
 //   boats.ts      le trajet des bateaux ; textures.ts : textures dessinées sur canevas
 //   input.ts      pointeur : caresses, clics sur les lieux, rotation
 import * as THREE from 'three'
-import type { TableCard, Venue } from '../game/casino'
+import type { Venue } from '../game/store'
 import { buildAmbience } from './ambience'
 import { bake, batch } from './bake'
 import type { Stage } from './battle/stage'
@@ -31,13 +31,12 @@ import { createMother } from './mother'
 import { createOtters } from './otter'
 import { buildPlateau } from './plateau'
 import { capOf, createProps } from './props'
-import { layCards, rollDice, spinRoulette, updateCasino, venueFocus } from './props/casino'
+import { venueFocus } from './props/arena'
 import type { Prop, PropCtx, SceneState } from './props/types'
 import { createQuality, isSoftware, LOW_POWER } from './quality'
 import { createReflection } from './reflection'
 import { createSun } from './sun'
 import { createRipples } from './ripples'
-import { disposeCardTextures } from './textures'
 import { createTide } from './tide'
 import { createWater } from './water'
 
@@ -106,14 +105,17 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   scene.add(plateau)
   const state: SceneState = {
     G: 1, venue: 'none', heading: 0.3, squish: 0, hop: 0, owned: {},
-    tickleUntil: 0, nextTickle: 4000, seatStart: 0, spin: null, ballRel: 0, roll: null,
+    tickleUntil: 0, nextTickle: 4000,
   }
-  // objets du décor dont la position s'écarte avec la mare (x, z de départ)
-  const spreadList: { o: THREE.Object3D; x: number; z: number }[] = []
-  const spread = (o: THREE.Object3D) => {
-    spreadList.push({ o, x: o.position.x, z: o.position.z })
+  // objets du décor dont la position s'écarte avec la mare (x, z de départ) ; les constructions
+  // (`grow`) grandissent aussi un peu, en racine de G : vues de loin, elles gardent leur présence
+  const spreadList: { o: THREE.Object3D; x: number; z: number; s: number; grow: boolean }[] = []
+  const growOf = (G: number) => Math.sqrt(G)
+  const spread = (o: THREE.Object3D, grow = false) => {
+    spreadList.push({ o, x: o.position.x, z: o.position.z, s: o.scale.x, grow })
     // à sa place tout de suite, même si on l'achète quand la mare a déjà grandi
     o.position.set(o.position.x * state.G, o.position.y, o.position.z * state.G)
+    if (grow) { o.userData.gs = growOf(state.G); o.scale.setScalar(o.scale.x * o.userData.gs) }
   }
   const ambience = buildAmbience(kit, water, scene, spread)
   if (import.meta.env.DEV) checkLayout()
@@ -141,7 +143,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const props: Record<string, Prop[]> = {}
   const ctx: PropCtx = {
     kit, otters, water, scene, plateau, mom: mother.rig, spread, state, props, gaze, ripple,
-    places: { casino: null, games: {}, arena: null, plane: null, lanterns: [], river: null },
+    places: { casino: null, arena: null, plane: null, river: null },
     flight,
     swims: band.swims,
   }
@@ -163,18 +165,28 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
 
   // ——— la mare grandit : décor écarté, plateau et rivière étirés, caméra et ombres reculées
   let gTarget = 1
+  /** recul en cours : de quelle taille, depuis quand, combien de temps */
+  let recoil = { vel: 0 }
   const applyGrowth = () => {
     const G = state.G
-    spreadList.forEach(({ o, x, z }) => o.position.set(x * G, o.position.y, z * G))
+    const gs = growOf(G)
+    spreadList.forEach(({ o, x, z, s, grow }) => {
+      o.position.set(x * G, o.position.y, z * G)
+      if (grow) { o.userData.gs = gs; o.scale.setScalar(s * gs) }
+    })
     decor.flush()
     ambience.pools.forEach(m => m.scale.set(G, G, 1))
     plateau.scale.set(G, 1, G)
     ctx.places.river?.scale.set(G, 1, G)
-    const sh = 9 * G
-    Object.assign(sun.shadow.camera, { left: -sh, right: sh, top: sh, bottom: -sh })
-    sun.shadow.camera.updateProjectionMatrix()
+    // les ombres sont cadrées pour la taille visée, une fois : recadrées à chaque image, elles scintillent
+    const sh = 9 * Math.max(G, gTarget)
+    if (sun.shadow.camera.right !== sh) {
+      Object.assign(sun.shadow.camera, { left: -sh, right: sh, top: sh, bottom: -sh })
+      sun.shadow.camera.updateProjectionMatrix()
+    }
     rig.scale = G
     rig.resize()
+    rig.aim()
   }
   applyGrowth()
 
@@ -185,8 +197,9 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     const prev = state.owned
     tide.release() // après la vague : ce qui reste retrouve sa place, le décor repousse
     state.owned = owned
-    gTarget = growthFor(owned)
-    if (!synced) { state.G = gTarget; applyGrowth() }
+    const want = growthFor(owned)
+    gTarget = want
+    if (!synced) { state.G = gTarget; recoil.vel = 0; applyGrowth() }
     items.sync(owned, clock, synced, applyGrowth)
     // un achat qui ne se voit pas fait quand même réagir la loutre
     if (synced && INVISIBLE.some(k => (owned[k] || 0) > (prev[k] || 0))) { state.hop = 1; state.squish = 1; ripple(true) }
@@ -229,14 +242,11 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const unbind = bindPointer(el, renderer.domElement, rig, {
     pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sucree', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))].map(o => o.userData.hit as THREE.Object3D),
     placeAt(hit, go) {
-      const { casino, games, arena, plane } = ctx.places
+      const { arena, plane } = ctx.places
       if (!onVenue) return false
-      // vu du plateau, on monte dans le biplan, on entre dans le casino ou dans l'arène ;
-      // dans le casino, on choisit une table
+      // vu du plateau, on monte dans le biplan ou on entre dans l'arène
       let v: Venue | null = null
-      if (state.venue === 'none') v = plane && hit(plane) ? 'avion' : casino && hit(casino) ? 'casino' : arena && hit(arena) ? 'arene' : null
-      else if (state.venue === 'arene' || !casino) v = null
-      else v = (['blackjack', 'roulette', 'chohan'] as const).find(k => games[k] && hit(games[k])) ?? null
+      if (state.venue === 'none') v = plane && hit(plane) ? 'avion' : arena && hit(arena) ? 'arene' : null
       if (!v || v === state.venue) return false
       if (go) onVenue(v)
       return true
@@ -283,11 +293,14 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     mother.update(state, props, gaze, t, dt)
     water.update(t)
     ambience.update(t)
-    updateCasino(ctx, rig.focusK, t)
     rig.update(dt)
-    if (Math.abs(gTarget - state.G) > 0.001) {
-      // la mare s'élargit et la caméra recule doucement (environ 2 s)
-      state.G += (gTarget - state.G) * Math.min(1, dt * 1.6)
+    if (Math.abs(gTarget - state.G) > 1e-4 || Math.abs(recoil.vel) > 1e-4) {
+      // la mare s'élargit et la caméra recule tout de suite, comme montée sur un ressort amorti :
+      // arrivée douce, et une nouvelle loutre en chemin ne casse pas le mouvement (~1 s)
+      const w = 4.5
+      recoil.vel += (w * w * (gTarget - state.G) - 2 * w * recoil.vel) * dt
+      state.G += recoil.vel * dt
+      if (Math.abs(gTarget - state.G) < 1e-4 && Math.abs(recoil.vel) < 1e-4) { state.G = gTarget; recoil.vel = 0 }
       applyGrowth()
     }
     band.update(props.amie ?? [], mother.rig.root, state.heading, state.G, t, dt, props.sucree)
@@ -318,7 +331,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
 
   return {
     sync,
-    /** Zoome sur l'entrée du casino, sur une de ses tables, ou revient au plateau. */
+    /** Monte dans le biplan, s'approche de l'arène, ou revient au plateau. */
     setVenue(v: Venue) {
       if (v === state.venue) return
       // monter à bord du biplan, ou en descendre
@@ -331,18 +344,11 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
         return
       }
       if (state.venue === 'avion') flight.stop()
-      const f = venueFocus(ctx, v, rig.yaw)
+      const f = venueFocus(ctx, v)
       if (v !== 'none' && !f) return
       state.venue = v
       rig.focus(f?.pt ?? null, f?.zoom, f?.lift, f?.elevation)
-      if (v === 'blackjack') state.seatStart = performance.now()
     },
-    /** Lance la roulette : la bille s'arrête sur `n` au bout de `ms`. */
-    spinRoulette: (n: number, ms = 4200) => spinRoulette(ctx, n, ms),
-    /** Lance les dés du chō-han et montre `a` et `b`. */
-    rollDice: (a: number, b: number) => rollDice(ctx, a, b),
-    /** Pose sur le tapis les cartes de la main en cours. */
-    setCards: (dealerCards: TableCard[], playerCards: TableCard[]) => layCards(ctx, dealerCards, playerCards),
     /** La vague de la grande marée : elle part (true), ou s'est retirée (false). */
     setTide: (on: boolean) => (on ? tide.start() : tide.stop()),
     /** Joue une animation d'histoire, ou la passe (null). */
@@ -394,7 +400,6 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       flight.dispose()
       stage?.dispose()
       cinema?.stop()
-      disposeCardTextures()
       kit.grad.dispose()
       renderer.dispose()
       renderer.domElement.remove()

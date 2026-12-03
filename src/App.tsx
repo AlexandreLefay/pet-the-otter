@@ -9,7 +9,6 @@ import { Achievements, MenuDrawer, Notebook, Shop, Stats, Tabs } from './compone
 import { Dock, type DockTab } from './components/Dock'
 import { useMobile } from './components/useMobile'
 import { Quiz } from './components/Quiz'
-import { Blackjack } from './components/Blackjack'
 import { BattlePanel } from './components/BattlePanel'
 import { BossCall } from './components/BossCall'
 import { BattleWipe } from './components/BattleScreen'
@@ -19,7 +18,6 @@ import { BackupReminder } from './components/Backup'
 import { Guide } from './components/Guide'
 import { RecruitBanner } from './components/Recruits'
 import { FlightHud } from './components/FlightHud'
-import { CasinoPanel, ChoHan, Roulette } from './components/Casino'
 import { BlessingChooser, Ending, TideDrawer, TidePanel } from './components/Tide'
 import { TideStory } from './components/TideStory'
 import { DebugMenu } from './components/DebugMenu'
@@ -101,10 +99,6 @@ export default function App() {
       )}
       {frise && <Frise onClose={() => setFrise(false)} />}
       <Quiz />
-      <Blackjack />
-      <CasinoPanel />
-      <Roulette />
-      <ChoHan />
       <BattlePanel />
       <BossCall />
       <FlightHud />

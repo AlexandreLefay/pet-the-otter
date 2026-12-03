@@ -5,7 +5,7 @@ import type { Otters } from '../otter'
 
 // ——— Les créatures des appels, et quelques accessoires de techniques.
 //   le Loutréviathan        : un serpent de mer à tête de loutre, moustaches et nageoires
-//   le Haut-de-forme céleste: un chapeau grand comme une maison
+//   le Prototype n° 1   : une enclume grande comme une maison, avec une petite hélice (elle ne sert à rien)
 //   la Pelote primordiale   : une pelote qui écrase tout, et son fil
 //   l'Archiloutre           : une loutre immense, six ailes, des auréoles
 
@@ -68,14 +68,22 @@ export function makeLeviathan(kit: Kit, otters: Otters) {
   }
 }
 
-export function makeGiantHat(kit: Kit) {
-  const { add, bowMat, tone } = kit
+export function makePrototype(kit: Kit) {
+  const { add, black, bowMat, tone } = kit
   const root = new THREE.Group()
-  add(new THREE.CylinderGeometry(1.75, 1.6, 2.7, 44), bowMat, root, [0, 1.5, 0])
-  add(new THREE.CylinderGeometry(1.69, 1.63, 0.55, 44), tone(0xe4e1da), root, [0, 0.5, 0], null, null, false)
-  add(new THREE.CylinderGeometry(2.75, 2.75, 0.2, 52), bowMat, root, [0, 0.1, 0])
-  add(new THREE.CylinderGeometry(1.5, 1.5, 0.06, 40), tone(0x1f1e1b), root, [0, 2.87, 0], null, null, false)
-  kit.addPeb(1, kit.stoneTones[0], root, [0.75, 0.52, 1.55], [Math.PI / 2, 0, 0.3], [2.4, 1, 2])
+  // l'enclume : un pied large, une taille, une table, une bigorne
+  add(new THREE.BoxGeometry(3.4, 0.6, 2.4), bowMat, root, [0, 0.3, 0])
+  add(new THREE.BoxGeometry(2.0, 1.0, 1.5), bowMat, root, [0, 1.1, 0])
+  add(new THREE.BoxGeometry(4.0, 0.9, 2.0), tone(0x57534d), root, [-0.3, 2.05, 0])
+  add(new THREE.ConeGeometry(0.95, 2.4, 24), tone(0x57534d), root, [3.0, 2.05, 0], [0, 0, -Math.PI / 2], [1, 1, 0.8])
+  add(new THREE.BoxGeometry(4.0, 0.06, 2.02), tone(0xe4e1da), root, [-0.3, 2.5, 0], null, null, false)
+  // des rivets, et le numéro peint à la main : un « 1 » de travers
+  for (let k = 0; k < 6; k++) add(new THREE.SphereGeometry(0.09, 8, 6), tone(0xe4e1da), root, [-1.9 + k * 0.65, 1.8, 1.02], null, null, false)
+  add(new THREE.BoxGeometry(0.16, 0.7, 0.02), tone(0xf3f0ea), root, [-0.2, 1.1, 0.76], [0, 0, 0.15], null, false)
+  add(new THREE.BoxGeometry(0.3, 0.12, 0.02), tone(0xf3f0ea), root, [-0.32, 1.38, 0.76], [0, 0, 0.6], null, false)
+  // la petite hélice, sur son mât
+  add(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8), black, root, [-0.3, 2.9, 0], null, null, false)
+  ;[0, Math.PI / 2].forEach(a => add(new THREE.BoxGeometry(1.4, 0.06, 0.22), tone(0xf3f0ea), root, [-0.3, 3.3, 0], [0, a + 0.3, 0.15]))
   bake(kit, root)
   return root
 }

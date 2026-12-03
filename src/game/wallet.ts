@@ -1,6 +1,6 @@
 import { capacity, useGame } from './store'
 
-// ——— Mises et gains des jeux du casino, pris dans la réserve de galets.
+// ——— Mises et gains (combats), pris dans la réserve de galets.
 
 /** Verse des galets, dans la limite de la flaque. */
 export const pay = (n: number) => {

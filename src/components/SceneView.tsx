@@ -4,7 +4,7 @@ import { battleBus } from '../game/battleBus'
 import { justLeftBattle, useGame } from '../game/store'
 import { hideBoot } from '../boot'
 import { LogoMark } from './Boil'
-import { gameBus } from './casinoBus'
+import { gameBus } from './gameBus'
 import { tr } from '../i18n'
 
 /** Hauteur de la barre du bas (mobile). */
@@ -23,8 +23,7 @@ export function SceneView() {
     try { s = createOtterScene(el, {
       onPet: (x, y) => useGame.getState().pet(x, y),
       onReady: hideBoot,
-      // clic sur le casino, puis sur une de ses tables : la scène zoome, le panneau s'ouvre
-      // l'arène ouvre un combat (vagues d'ennemis)
+      // le biplan : on prend les commandes ; l'arène ouvre un combat (vagues d'ennemis)
       onVenue: v => {
         if (justLeftBattle()) return
         if (v === 'arene') useGame.getState().openBattle('arena')
@@ -53,19 +52,15 @@ export function SceneView() {
       if (st.venue !== prev.venue) s.setVenue(st.venue)
       if (st.sheet !== prev.sheet) inset()
       if (st.cine !== prev.cine) { if (st.cine) playCine(); else s.cine(null) }
-      if (st.tableCards !== prev.tableCards) s.setCards(st.tableCards.dealer, st.tableCards.player)
     })
     // les animations d'histoire : l'arrivée, la fin
     const playCine = () => { const k = useGame.getState().cine; s.cine(k, () => useGame.getState().endCine()) }
     if (useGame.getState().cine) playCine()
     const onSkip = () => s.skipCine()
     window.addEventListener('loutre-passer', onSkip)
-    // les jeux du casino animent la scène (roulette, dés)
     battleBus.stage = s.battle
     battleBus.prepare = s.prepare
     battleBus.face = s.portrait
-    gameBus.spin = n => s.spinRoulette(n)
-    gameBus.roll = (a, b) => s.rollDice(a, b)
     gameBus.fly = input => s.setFlightInput(input)
     // Q / E (ou A / E sur clavier AZERTY) : tourner la vue
     const onKey = (e: KeyboardEvent) => {
@@ -83,7 +78,7 @@ export function SceneView() {
       window.removeEventListener('resize', onResize)
       window.removeEventListener('loutre-passer', onSkip)
       battleBus.stage = battleBus.prepare = battleBus.face = null
-      gameBus.spin = gameBus.roll = gameBus.fly = undefined
+      gameBus.fly = undefined
       unsub()
       s.dispose()
       scene.current = null

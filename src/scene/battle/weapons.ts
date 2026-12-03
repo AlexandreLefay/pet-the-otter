@@ -4,7 +4,7 @@ import type { Kit } from '../kit'
 // ——— Les armes de l'équipe, tenues dans la patte droite.
 // Chaque arme a sa poignée à l'origine et s'allonge vers +y.
 //   la loutre      : une grande lame de bois flotté, plus haute qu'elle
-//   le cousin      : sa canne à pommeau, qu'il manie comme une rapière
+//   l'ingénieur    : une clé à molette géante
 //   la grand-mère  : une aiguille à tricoter géante et sa pelote
 //   la sainte      : une crosse à volute, surmontée d'une petite auréole
 
@@ -30,9 +30,13 @@ export function makeWeapon(kit: Kit, hero: string) {
     add(new THREE.BoxGeometry(0.018, 0.7, 0.05), black, g, [0, 0.66, 0], null, null, false)
     ;[[0.05, 0.55], [-0.06, 0.8], [0.06, 1.0]].forEach(([x, y]) => add(new THREE.BoxGeometry(0.04, 0.006, 0.05), black, g, [x, y, 0], [0, 0, 0.4], null, false))
   } else if (hero === 'cousin') {
-    add(new THREE.CylinderGeometry(0.022, 0.018, 0.95, 8), tone(0x3a3935), g, [0, 0.47, 0])
-    add(new THREE.SphereGeometry(0.06, 12, 8), tone(0xf3f0ea), g, [0, -0.02, 0])
-    add(new THREE.ConeGeometry(0.02, 0.08, 6), tone(0xe4e1da), g, [0, 0.98, 0])
+    // le manche, percé au bout ; la tête en C, sa mâchoire et la molette
+    add(new THREE.BoxGeometry(0.09, 0.78, 0.04), tone(0xb7b1a6), g, [0, 0.36, 0])
+    add(new THREE.TorusGeometry(0.03, 0.012, 4, 12), black, g, [0, 0.03, 0.025], null, null, false)
+    add(new THREE.BoxGeometry(0.03, 0.5, 0.045), black, g, [0, 0.4, 0], null, null, false)
+    add(new THREE.TorusGeometry(0.13, 0.055, 8, 18, Math.PI * 1.35), tone(0xb7b1a6), g, [0, 0.86, 0], [0, 0, -0.2])
+    add(new THREE.BoxGeometry(0.09, 0.16, 0.06), tone(0x8f8a83), g, [0.1, 0.84, 0])
+    add(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 12), tone(0x57534d), g, [0.02, 0.74, 0], [Math.PI / 2, 0, 0])
   } else if (hero === 'grandmere') {
     add(new THREE.CylinderGeometry(0.02, 0.012, 1.0, 8), tone(0x8f8a83), g, [0, 0.5, 0])
     add(new THREE.SphereGeometry(0.05, 10, 8), tone(0x5f5b55), g, [0, 0, 0])

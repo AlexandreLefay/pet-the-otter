@@ -4,7 +4,7 @@ import { MOM_LOOK } from '../otter'
 import { all, clamp01, ease, over, wait, type Script } from '../script'
 import { CineCam, reading, type SayOptions, type Stage } from './cinema'
 import { strips } from './pages'
-import { makeCoast } from './coast'
+import { makeCoast, makeMoon } from './coast'
 import { makeSea } from './sea'
 import { makeStorm } from './storm'
 import { funnelRadius } from './tornado'
@@ -40,8 +40,8 @@ export function* intro(S: Stage): Script {
   const storm = makeStorm(kit, scene, sea)
   // au loin, la côte et son phare
   const coast = makeCoast(scene)
-  const moon = new THREE.Mesh(new THREE.CircleGeometry(3.4, 48), new THREE.MeshBasicMaterial({ color: 0xe6e2da, fog: false }))
-  moon.position.set(-12, 4.2, -44)
+  const moon = makeMoon()
+  moon.position.set(-11.5, 5.7, -44)
   moon.renderOrder = -3
   scene.add(moon)
 
@@ -200,7 +200,7 @@ export function* intro(S: Stage): Script {
   me.wake(true)
   goMe.set(3, 3, -6)
   ui({ lines: true })
-  cineSound.slam()
+  cineSound.wave()
   const grip = S.say('shout', tr('Tiens bon !'), { at: me.mouth, off: [-0.34, -0.2] })
   yield* wait(1.2)
   S.hush(grip)
@@ -235,7 +235,7 @@ export function* intro(S: Stage): Script {
   S.say('say', tr('Non non non…'), { at: me.mouth, off: [0.02, S.narrow ? 0.16 : -0.2], panel: 1 })
   yield* over(0.9, () => rattle(0.02))
   S.show(2)
-  cineSound.rise()
+  cineSound.gust()
   adrift = true
   S.say('sfx', tr('FWIIP'), { at: her.mouth, off: [0.02, -0.2], size: 0.12, tilt: -10, panel: 2 })
   const y0 = her.g.position.y
@@ -280,7 +280,7 @@ export function* intro(S: Stage): Script {
   cam.cut(V(-0.15, 2.5, 1.25), V(-0.35, 0.5, -0.75), 36)
   cam.to(V(-0.2, 2.2, 0.95), V(-0.35, 0.5, -0.75), 36, 3)
   ui({ lines: true })
-  cineSound.slam()
+  cineSound.wave()
   cam.shake(0.16)
   const cry = S.say('shout', tr('NON !'), { at: me.mouth, off: [0.34, -0.2] })
   yield* over(0.4, k => {

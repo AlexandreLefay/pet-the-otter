@@ -4,27 +4,32 @@ import * as THREE from 'three'
 // aplats : creux sombre, flanc gris, flanc éclairé, lèvre d'écume en festons bordée d'encre, et de
 // petits croissants clairs. La même houle est calculée ici, pour que les loutres la suivent.
 
-/** Les trois trains de vagues : direction (x, z), vitesse, part de la hauteur. Ils viennent vers nous. */
-const TRAINS: [number, number, number, number][] = [
-  [0.13, 0.62, 1.25, 0.6],
-  [-0.42, 0.86, 1.55, 0.27],
-  [0.95, 0.7, 2.1, 0.13],
+/** Les trains de vagues : direction (x, z), vitesse, part de la hauteur, puis leur enveloppe :
+ * direction (x, z), vitesse et phase d'une onde lente qui grossit ou aplatit le train par endroits
+ * (des séries de grosses vagues, des creux plus calmes : jamais deux vagues pareilles). Ils viennent vers nous. */
+const TRAINS: [number, number, number, number, number, number, number, number][] = [
+  [0.13, 0.62, 1.25, 0.52, 0.071, 0.043, 0.23, 0],
+  [-0.42, 0.86, 1.55, 0.25, -0.052, 0.088, 0.31, 2.1],
+  [0.95, 0.7, 2.1, 0.13, 0.11, -0.06, 0.17, 4.4],
+  [0.31, 1.24, 2.4, 0.1, -0.09, -0.12, 0.41, 1.3],
 ]
 const far = (z: number) => { const k = Math.max(0, Math.min(1, (-z - 2) / 13)); return 0.34 + 1.2 * k * k * (3 - 2 * k) }
 /** En pleine tempête, la houle se creuse plus vite que la force (même formule que le shader). */
 const amp = (s: number) => { const k = Math.max(0, Math.min(1, (s - 0.55) / 0.45)); return s * (1 + 0.75 * k * k * (3 - 2 * k)) }
 /** Hauteur de l'eau (même formule que le shader). */
-const heightAt = (x: number, z: number, t: number, swell: number) => TRAINS.reduce((h, [kx, kz, v, a]) => {
+const heightAt = (x: number, z: number, t: number, swell: number) => TRAINS.reduce((h, [kx, kz, v, a, ex, ez, ev, ph]) => {
   const s = Math.sin(kx * x + kz * z - v * t) * 0.5 + 0.5
-  return h + a * (Math.pow(s, 1.8) * 2 - 0.9)
+  const env = 0.35 + 0.65 * (Math.sin(ex * x + ez * z - ev * t + ph) * 0.5 + 0.5) * (1.3 - 0.3 * Math.sin(ex * 2.3 * z - ez * 1.7 * x + ph * 1.9))
+  return h + a * env * (Math.pow(s, 1.8) * 2 - 0.9)
 }, 0) * far(z) * amp(swell)
 
 const f = (n: number) => n.toFixed(4)
 export const SEA_GLSL = `
   uniform float time, swell;
   float train(vec2 p, vec2 k, float v) { float s = sin(dot(p, k) - v * time) * 0.5 + 0.5; return pow(s, 1.8) * 2.0 - 0.9; }
+  float trainEnv(vec2 p, vec2 e, float v, float ph) { return 0.35 + 0.65 * (sin(dot(p, e) - v * time + ph) * 0.5 + 0.5) * (1.3 - 0.3 * sin(e.x * 2.3 * p.y - e.y * 1.7 * p.x + ph * 1.9)); }
   float seaFar(float z) { return 0.34 + 1.2 * smoothstep(2.0, 15.0, -z); }
-  float seaShape(vec2 p) { return ${TRAINS.map(([x, z, v, a]) => `${f(a)} * train(p, vec2(${f(x)}, ${f(z)}), ${f(v)})`).join(' + ')}; }
+  float seaShape(vec2 p) { return ${TRAINS.map(([x, z, v, a, ex, ez, ev, ph]) => `${f(a)} * trainEnv(p, vec2(${f(ex)}, ${f(ez)}), ${f(ev)}, ${f(ph)}) * train(p, vec2(${f(x)}, ${f(z)}), ${f(v)})`).join(' + ')}; }
   float seaAmp(float s) { return s * (1.0 + 0.75 * smoothstep(0.55, 1.0, s)); }
   float seaHeight(vec2 p) { return seaShape(p) * seaFar(p.y) * seaAmp(swell); }
 `

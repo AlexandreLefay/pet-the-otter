@@ -20,6 +20,11 @@ export interface Weather {
   twister: number
 }
 
+/** le fond reste discret, sous les voix et les bulles */
+const BED = 0.5
+/** et le tonnerre */
+const LOUD = 0.65
+
 type Layer = { gain: GainNode; vol: (w: Weather) => number }
 let bed: { layers: Layer[]; sources: AudioScheduledSourceNode[]; timers: number[]; seen: number; watch: number } | null = null
 let buffers: { white: AudioBuffer; brown: AudioBuffer } | null = null
@@ -182,14 +187,17 @@ export const stormSound = {
     }
     bed.seen = performance.now()
     const t = bed.layers[0].gain.context.currentTime
-    bed.layers.forEach(l => l.gain.gain.setTargetAtTime(Math.max(0, l.vol(w)), t, 0.25))
+    bed.layers.forEach(l => l.gain.gain.setTargetAtTime(Math.max(0, l.vol(w)) * BED, t, 0.25))
   },
   stop,
   /** Le tonnerre : `near` = 1 tout près (claquement sec), 0 au loin (rien qu'un roulement). */
   thunder(near = 0.5) {
     const a = audioOut()
     if (!a) return
-    const { ctx, out } = a
+    const { ctx } = a
+    const out = ctx.createGain()
+    out.gain.value = LOUD
+    out.connect(a.out)
     const { white, brown } = noiseBuffers(ctx)
     const t = ctx.currentTime
     // le claquement : un déchirement aigu, très court
@@ -237,5 +245,66 @@ export const stormSound = {
     o.connect(og).connect(out)
     o.start(t + delay)
     o.stop(t + delay + 1.7)
+  },
+  /** Une vague qui s'écrase tout près : un souffle grave qui s'ouvre puis retombe en écume. */
+  splash(size = 1) {
+    const a = audioOut()
+    if (!a) return
+    const { ctx, out } = a
+    const { white, brown } = noiseBuffers(ctx)
+    const t = ctx.currentTime, len = 0.9 + size * 0.8
+    const body = ctx.createBufferSource(), bf = filter(ctx, 'lowpass', 300), bg = ctx.createGain()
+    body.buffer = brown
+    bf.frequency.setValueAtTime(250, t)
+    bf.frequency.exponentialRampToValueAtTime(900 + size * 500, t + 0.12)
+    bf.frequency.exponentialRampToValueAtTime(200, t + len)
+    bg.gain.setValueAtTime(0.0001, t)
+    bg.gain.exponentialRampToValueAtTime(0.5 * size, t + 0.06)
+    bg.gain.exponentialRampToValueAtTime(0.0001, t + len)
+    body.connect(bf).connect(bg).connect(out)
+    body.start(t, Math.random() * 3)
+    body.stop(t + len + 0.05)
+    const foam = ctx.createBufferSource(), ff = filter(ctx, 'bandpass', 2400, 0.5), fg = ctx.createGain()
+    foam.buffer = white
+    fg.gain.setValueAtTime(0.0001, t)
+    fg.gain.exponentialRampToValueAtTime(0.09 * size, t + 0.15)
+    fg.gain.exponentialRampToValueAtTime(0.0001, t + len * 1.3)
+    foam.connect(ff).connect(fg).connect(out)
+    foam.start(t, Math.random() * 3)
+    foam.stop(t + len * 1.3 + 0.05)
+  },
+  /** Une rafale qui passe : le vent qui enfle et monte, puis s'en va. */
+  gust() {
+    const a = audioOut()
+    if (!a) return
+    const { ctx, out } = a
+    const { white } = noiseBuffers(ctx)
+    const t = ctx.currentTime
+    const s = ctx.createBufferSource(), f = filter(ctx, 'bandpass', 300, 2), g = ctx.createGain()
+    s.buffer = white
+    f.frequency.setValueAtTime(260, t)
+    f.frequency.exponentialRampToValueAtTime(1500, t + 0.8)
+    f.frequency.exponentialRampToValueAtTime(700, t + 1.5)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.28, t + 0.6)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5)
+    s.connect(f).connect(g).connect(out)
+    s.start(t, Math.random() * 3)
+    s.stop(t + 1.6)
+  },
+  /** Un choc sourd, sans timbre (pas de fanfare) : pour les cases qui claquent. */
+  thud() {
+    const a = audioOut()
+    if (!a) return
+    const { ctx, out } = a
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain()
+    o.frequency.setValueAtTime(95, t)
+    o.frequency.exponentialRampToValueAtTime(38, t + 0.3)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.3, t + 0.01)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35)
+    o.connect(g).connect(out)
+    o.start(t)
+    o.stop(t + 0.4)
   },
 }

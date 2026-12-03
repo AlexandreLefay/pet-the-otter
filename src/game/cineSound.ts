@@ -10,7 +10,12 @@ const on = (f: () => void) => () => { if (ready()) f() }
 
 export const cineSound = {
   sea: on(() => battleSound.wind()),
-  slip: on(() => battleSound.hop()),
+  /** une patte qui glisse dans l'eau */
+  slip: on(() => stormSound.splash(0.35)),
+  /** une vague qui s'écrase tout près */
+  wave: on(() => stormSound.splash(1)),
+  /** une rafale */
+  gust: on(() => stormSound.gust()),
   thunder: on(() => { battleSound.boom(); battleSound.rumble() }),
   /** la mer de nuit de l'arrivée, dosée à chaque image (elle s'éteint seule quand on cesse) */
   weather: (w: Weather) => { if (ready()) stormSound.keep(w) },
@@ -19,9 +24,11 @@ export const cineSound = {
   gale: on(() => { battleSound.wind(); battleSound.rumble() }),
   rise: on(() => battleSound.choir()),
   star: on(() => battleSound.note(4)),
-  slam: on(() => battleSound.slam()),
+  /** une case qui claque : un choc sourd, discret */
+  slam: on(() => stormSound.thud()),
   step: on(() => battleSound.tick(0)),
-  paper: on(() => battleSound.dash()),
+  /** les bulles et les cases qui apparaissent : en silence (Alexandre, 03/12 : les bruitages de papier sonnaient faux) */
+  paper: () => {},
   lift: (i: number) => { if (ready()) battleSound.note(i) },
   clunk: (i: number) => { if (ready()) battleSound.tick(i) },
   hum: on(() => battleSound.choir()),

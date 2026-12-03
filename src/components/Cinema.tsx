@@ -4,6 +4,7 @@ import { fmt } from '../game/format'
 import { useGame } from '../game/store'
 import { LogoMark } from './Boil'
 import { Bubbles } from './Bubbles'
+import { SoundToggle } from './Hud'
 import { LangToggle } from './LangToggle'
 import { usePseudo } from './useTop'
 import { tr } from '../i18n'
@@ -44,6 +45,7 @@ function CineOverlay({ kind }: { kind: CineKind }) {
       {ui.card === 'next' && <div className="cine__next"><b>{tr('chapitre 2')}</b><span>{tr('le ciel')}</span></div>}
       {ui.card === 'credits' && <Credits />}
       {ready && kind === 'intro' && <div className="cine__lang"><LangToggle /></div>}
+      {ready && <div className="cine__sound"><SoundToggle /></div>}
       {ready && <button className="cine__skip" onClick={skip}>{tr('passer ›')}</button>}
     </div>
   )

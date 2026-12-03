@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { seeded, type Kit } from '../kit'
 import { makeRain } from './rain'
-import { makeRollers } from './rollers'
 import type { Sea } from './sea'
 import { rim } from './sets'
 import { HEIGHT, makeTornado, swayAt } from './tornado'
@@ -12,7 +11,6 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
   const r = seeded(19)
 
   const rain = makeRain(scene, sea)
-  const rollers = makeRollers(kit, scene, sea)
 
   const tornado = makeTornado(scene, sea)
 
@@ -75,7 +73,6 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
       bolt.visible = true
     },
     tick(t: number) {
-      rollers.tick(t)
       if (!deck.visible) return
       clouds.forEach(o => {
         o.c.position.copy(o.home).multiplyScalar(1 + part * 2.4)

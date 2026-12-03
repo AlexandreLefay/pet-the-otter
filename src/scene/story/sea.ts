@@ -11,11 +11,13 @@ const TRAINS: [number, number, number, number][] = [
   [0.95, 0.7, 2.1, 0.13],
 ]
 const far = (z: number) => { const k = Math.max(0, Math.min(1, (-z - 2) / 13)); return 0.34 + 1.2 * k * k * (3 - 2 * k) }
+/** En pleine tempête, la houle se creuse plus vite que la force (même formule que le shader). */
+const amp = (s: number) => { const k = Math.max(0, Math.min(1, (s - 0.55) / 0.45)); return s * (1 + 0.75 * k * k * (3 - 2 * k)) }
 /** Hauteur de l'eau (même formule que le shader). */
 const heightAt = (x: number, z: number, t: number, swell: number) => TRAINS.reduce((h, [kx, kz, v, a]) => {
   const s = Math.sin(kx * x + kz * z - v * t) * 0.5 + 0.5
   return h + a * (Math.pow(s, 1.8) * 2 - 0.9)
-}, 0) * far(z) * swell
+}, 0) * far(z) * amp(swell)
 
 const f = (n: number) => n.toFixed(4)
 export const SEA_GLSL = `
@@ -23,7 +25,8 @@ export const SEA_GLSL = `
   float train(vec2 p, vec2 k, float v) { float s = sin(dot(p, k) - v * time) * 0.5 + 0.5; return pow(s, 1.8) * 2.0 - 0.9; }
   float seaFar(float z) { return 0.34 + 1.2 * smoothstep(2.0, 15.0, -z); }
   float seaShape(vec2 p) { return ${TRAINS.map(([x, z, v, a]) => `${f(a)} * train(p, vec2(${f(x)}, ${f(z)}), ${f(v)})`).join(' + ')}; }
-  float seaHeight(vec2 p) { return seaShape(p) * seaFar(p.y) * swell; }
+  float seaAmp(float s) { return s * (1.0 + 0.75 * smoothstep(0.55, 1.0, s)); }
+  float seaHeight(vec2 p) { return seaShape(p) * seaFar(p.y) * seaAmp(swell); }
 `
 
 export function makeSea(scene: THREE.Object3D) {

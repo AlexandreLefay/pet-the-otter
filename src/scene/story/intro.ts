@@ -86,6 +86,8 @@ export function* intro(S: Stage): Script {
     stars.tick(t)
     sea.tick(t)
     coast.tick(t)
+    // sous l'orage, les nuages voilent la lune ; elle revient quand le ciel s'ouvre
+    ;(moon.material as THREE.MeshBasicMaterial).opacity = 1 - 0.7 * storm.wet
     cineSound.weather({ sea: clamp01((sea.swell - 0.3) / 0.7), rain: storm.wet, twister: storm.twister })
     storm.tick(t)
     faceMe.lerp(goMe, 1 - Math.exp(-dt * 6))
@@ -169,7 +171,6 @@ export function* intro(S: Stage): Script {
     yield* wait(0.6)
     S.hush(id)
   }
-  moon.visible = false
   cam.cut(V(0, 1.9, 7.2), V(0, 1.75, -1), 38)
   cam.to(V(0, 1.8, 6.2), V(0, 1.6, -1), 38, 0.5)
   yield* all(flash(tr('KRAKOOM'), 5.5, V(-1.6, 3.1, -1), 0.55), over(0.9, k => {

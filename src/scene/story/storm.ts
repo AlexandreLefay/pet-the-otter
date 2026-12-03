@@ -12,7 +12,7 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
   const r = seeded(19)
 
   const rain = makeRain(scene, sea)
-  const rollers = makeRollers(scene, sea)
+  const rollers = makeRollers(kit, scene, sea)
 
   const tornado = makeTornado(scene, sea)
 
@@ -45,15 +45,23 @@ export function makeStorm(kit: Kit, scene: THREE.Object3D, sea: Sea) {
   bolt.renderOrder = -2
   scene.add(bolt)
 
-  let part = 0
+  let part = 0, wet = 0, twister = 0
   return {
     funnel: tornado.root, bolt,
     /** la pluie : force de 0 à 1, et limite devant l'objectif (gros plans) */
-    rain: rain.force,
+    rain(k: number) {
+      wet = k
+      rain.force(k)
+    },
+    /** la pluie, de 0 à 1 */
+    get wet() { return wet },
+    /** la tornade, de 0 (absente) à 1 (toute proche) : pour le son */
+    get twister() { return tornado.root.visible ? twister : 0 },
     set front(z: number) { rain.front = z },
     /** pose la tornade (et ses nuages) */
     put(x: number, z: number, k = 1) {
       tornado.put(x, z, k)
+      twister = k * (0.35 + 0.65 * Math.min(1, Math.max(0, (z + 24) / 17)))
       deck.visible = k > 0.01
       deck.position.set(x, HEIGHT + 0.5, z)
     },

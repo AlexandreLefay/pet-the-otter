@@ -4,6 +4,7 @@ import { MOM_LOOK } from '../otter'
 import { all, clamp01, ease, over, wait, type Script } from '../script'
 import { CineCam, reading, type SayOptions, type Stage } from './cinema'
 import { strips } from './pages'
+import { makeCoast } from './coast'
 import { makeSea } from './sea'
 import { makeStorm } from './storm'
 import { funnelRadius } from './tornado'
@@ -37,6 +38,8 @@ export function* intro(S: Stage): Script {
   stars.show(1)
   const sea = makeSea(scene)
   const storm = makeStorm(kit, scene, sea)
+  // au loin, la côte et son phare
+  const coast = makeCoast(scene)
   const moon = new THREE.Mesh(new THREE.CircleGeometry(3.4, 48), new THREE.MeshBasicMaterial({ color: 0xe6e2da, fog: false }))
   moon.position.set(-12, 4.2, -44)
   moon.renderOrder = -3
@@ -82,6 +85,8 @@ export function* intro(S: Stage): Script {
   S.every((t, dt) => {
     stars.tick(t)
     sea.tick(t)
+    coast.tick(t)
+    cineSound.weather({ sea: clamp01((sea.swell - 0.3) / 0.7), rain: storm.wet, twister: storm.twister })
     storm.tick(t)
     faceMe.lerp(goMe, 1 - Math.exp(-dt * 6))
     faceHer.lerp(goHer, 1 - Math.exp(-dt * 6))
@@ -111,7 +116,6 @@ export function* intro(S: Stage): Script {
 
   cam.cut(V(0, 2.6, 8.4), V(0, 2.1, -0.4), 36)
   cam.to(V(0, 2.5, 5.4), V(0, 0.95, -0.4), 36, 0.6)
-  cineSound.sea()
   yield* wait(0.5)
   const told = tr('Les loutres de mer dorment patte dans la patte, pour ne pas se perdre.')
   const box = S.say('box', told, { corner: 'tr' })
@@ -139,24 +143,28 @@ export function* intro(S: Stage): Script {
 
   // ——— l'orage
   /** Un éclair : le papier s'allume, l'encre gronde. */
-  const flash = function* (word: string, x: number, at: THREE.Vector3): Script {
+  const flash = function* (word: string, x: number, at: THREE.Vector3, near: number): Script {
     storm.strike(x, -24, 1.1)
     S.paper(0xb5b0a7)
     S.light(1.1)
     sea.glow(1)
-    cineSound.thunder()
+    coast.glow(1)
+    cineSound.storm(near)
     cam.shake(0.12)
     const id = S.say('sfx', word, { at, off: [0, 0], size: 0.15, tilt: -7 })
     yield* wait(0.1)
     S.paper(NIGHT)
     S.light(0.35)
     sea.glow(0)
+    coast.glow(0)
     yield* wait(0.09)
     S.light(0.9)
     sea.glow(0.6)
+    coast.glow(0.6)
     yield* wait(0.07)
     S.light(0.35)
     sea.glow(0)
+    coast.glow(0)
     storm.bolt.visible = false
     yield* wait(0.6)
     S.hush(id)
@@ -164,7 +172,7 @@ export function* intro(S: Stage): Script {
   moon.visible = false
   cam.cut(V(0, 1.9, 7.2), V(0, 1.75, -1), 38)
   cam.to(V(0, 1.8, 6.2), V(0, 1.6, -1), 38, 0.5)
-  yield* all(flash(tr('KRAKOOM'), 5.5, V(-1.6, 3.1, -1)), over(0.9, k => {
+  yield* all(flash(tr('KRAKOOM'), 5.5, V(-1.6, 3.1, -1), 0.55), over(0.9, k => {
     storm.rain(k)
     sea.swell = 0.3 + k * 0.4
   }))
@@ -175,7 +183,6 @@ export function* intro(S: Stage): Script {
 
   // ——— la tornade, au fond, qui approche
   const eye = { x: 3.4, z: -24, k: 0 }
-  cineSound.gale()
   cam.cut(V(-0.6, 1.5, 6.6), V(0.5, 2.0, -1), 40)
   cam.to(V(-0.5, 1.45, 6.2), V(0.6, 1.9, -1), 40, 0.8)
   goHer.set(4, 3, -8)
@@ -294,7 +301,7 @@ export function* intro(S: Stage): Script {
     cam.shake(0.04)
   })
   her.g.visible = false
-  yield* flash(tr('BROUM'), -3, V(-1.4, 4.6, -2))
+  yield* flash(tr('BROUM'), -3, V(-1.4, 4.6, -2), 0.95)
 
   // ——— tout s'arrête. Le ciel s'ouvre : il y a une étoile de plus.
   const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: 0xfaf9f6, fog: false }))

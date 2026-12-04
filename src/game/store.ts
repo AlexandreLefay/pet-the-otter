@@ -196,9 +196,9 @@ export { capacity }
 /** Tous les achats, du moins cher au plus cher : l'ordre de la boutique. */
 export const BY_PRICE = [...UPGRADES].sort((a, b) => a.base - b.base)
 
-/** Jusqu'où va la boutique : chaque nouvel achat fait apparaître le suivant (comme dans les clickers),
- *  d'abord en carte « ? ? ? ». Les achats réservés aux marées futures sont sautés.
- *  Rend l'indice (dans `BY_PRICE`) de ce prochain achat. */
+/** Jusqu'où va la boutique (comme dans les clickers) : on voit tout jusqu'à l'achat qui suit le plus cher
+ *  qu'on possède, et un seul de plus, en carte « ? ? ? » (`mysteryAfter`). Chaque nouvel achat avance d'un cran.
+ *  Les achats réservés aux marées futures sont sautés. Rend l'indice (dans `BY_PRICE`) du dernier dévoilé. */
 export function frontier(s: Pick<SavedState, 'owned' | 'marees'>) {
   let last = -1
   BY_PRICE.forEach((u, i) => { if (count(s.owned, u.id) > 0) last = i })
@@ -206,12 +206,13 @@ export function frontier(s: Pick<SavedState, 'owned' | 'marees'>) {
   return next < 0 ? BY_PRICE.length - 1 : next
 }
 
-/** Dévoilé : possédé, ou avant le prochain achat ; le prochain se dévoile quand on peut se l'offrir. */
-export function isSeen(u: Upgrade, s: Pick<SavedState, 'galets' | 'owned' | 'marees'>) {
+/** L'indice de la carte « ? ? ? » qui suit le dernier achat dévoilé (-1 s'il n'y en a plus). */
+export const mysteryAfter = (edge: number, marees: number) => BY_PRICE.findIndex((u, i) => i > edge && !tooEarly(u, marees))
+
+/** Dévoilé : possédé, ou pas plus loin que l'achat qui suit le plus cher qu'on possède. */
+export function isSeen(u: Upgrade, s: Pick<SavedState, 'owned' | 'marees'>) {
   if (count(s.owned, u.id) > 0) return true
-  if (tooEarly(u, s.marees)) return false
-  const i = BY_PRICE.indexOf(u), edge = frontier(s)
-  return i < edge || (i === edge && (i === 0 || s.galets >= cost(u, s.owned)))
+  return !tooEarly(u, s.marees) && BY_PRICE.indexOf(u) <= frontier(s)
 }
 
 // ——— sauvegarde

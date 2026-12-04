@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { useGame, BUY_AMOUNTS, BY_PRICE, bulk, count, frontier, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
+import { useGame, BUY_AMOUNTS, BY_PRICE, bulk, count, frontier, isSeen, mysteryAfter, maxed, blocked, bonuses, tooEarly } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { duration, fmt } from '../game/format'
 import { SKILLS } from '../game/prestige'
@@ -115,17 +115,18 @@ function ShopItems() {
   const costMult = useGame(s => bonuses(s).cost)
   const marees = useGame(s => s.marees)
   const amount = useGame(s => s.buyAmount)
-  // tout ce qui précède le prochain achat, puis ce prochain achat : « ? ? ? » tant qu'on ne peut pas se l'offrir
+  // tout ce qui est dévoilé, puis une seule carte « ? ? ? » : le suivant, qui se dévoile quand on achète le dernier
   const edge = frontier({ owned, marees })
+  const mystery = mysteryAfter(edge, marees)
   // les achats réservés aux marées futures, déjà dépassés, restent en silhouette pour donner envie
-  const items = BY_PRICE.slice(0, edge + 1)
+  const items = BY_PRICE.slice(0, mystery < 0 ? BY_PRICE.length : mystery + 1)
   return (
     <>
       {items.map(u => {
         // les achats uniques s'achètent toujours un par un
         const lot = bulk(u, owned, costMult, u.max === undefined ? amount : 1, galets)
         const c = lot.total
-        const seen = isSeen(u, { galets, owned, marees })
+        const seen = isSeen(u, { owned, marees })
         const full = maxed(u, owned)
         const locked = blocked(u, owned)
         const needed = locked ? UPGRADES.find(x => x.id === u.requires)?.name.toLowerCase() : ''

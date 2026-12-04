@@ -193,11 +193,25 @@ export const blocked = (u: Upgrade, owned: Record<string, number>) => !!u.requir
 export const tooEarly = (u: Upgrade, marees: number) => (u.minMarees ?? 0) > marees
 export { capacity }
 
-/** Visible si : déjà possédée, ≥ 40 % du prix, ou la précédente de sa catégorie est possédée. */
-export function isSeen(u: Upgrade, s: Pick<SavedState, 'galets' | 'owned'>) {
-  const list = UPGRADES.filter(x => x.category === u.category)
-  const i = list.indexOf(u)
-  return i === 0 || count(s.owned, u.id) > 0 || s.galets >= cost(u, s.owned) * 0.4 || count(s.owned, list[i - 1].id) > 0
+/** Tous les achats, du moins cher au plus cher : l'ordre de la boutique. */
+export const BY_PRICE = [...UPGRADES].sort((a, b) => a.base - b.base)
+
+/** Jusqu'où va la boutique : chaque nouvel achat fait apparaître le suivant (comme dans les clickers),
+ *  d'abord en carte « ? ? ? ». Les achats réservés aux marées futures sont sautés.
+ *  Rend l'indice (dans `BY_PRICE`) de ce prochain achat. */
+export function frontier(s: Pick<SavedState, 'owned' | 'marees'>) {
+  let last = -1
+  BY_PRICE.forEach((u, i) => { if (count(s.owned, u.id) > 0) last = i })
+  const next = BY_PRICE.findIndex((u, i) => i > last && !tooEarly(u, s.marees))
+  return next < 0 ? BY_PRICE.length - 1 : next
+}
+
+/** Dévoilé : possédé, ou avant le prochain achat ; le prochain se dévoile quand on peut se l'offrir. */
+export function isSeen(u: Upgrade, s: Pick<SavedState, 'galets' | 'owned' | 'marees'>) {
+  if (count(s.owned, u.id) > 0) return true
+  if (tooEarly(u, s.marees)) return false
+  const i = BY_PRICE.indexOf(u), edge = frontier(s)
+  return i < edge || (i === edge && (i === 0 || s.galets >= cost(u, s.owned)))
 }
 
 // ——— sauvegarde

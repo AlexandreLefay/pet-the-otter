@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { useGame, BUY_AMOUNTS, bulk, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
+import { useGame, BUY_AMOUNTS, BY_PRICE, bulk, count, frontier, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
 import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { duration, fmt } from '../game/format'
 import { SKILLS } from '../game/prestige'
@@ -107,7 +107,6 @@ function BuyAmountPicker() {
 // les achats sans objet dans la scène ont une vignette dessinée ; les autres, une photo de leur objet
 const DRAWN = new Set(['patte', 'gant', 'bain', 'brosse', 'massage', 'chatouilles', 'concert'])
 const picture = (id: string) => `${import.meta.env.BASE_URL}shop/${id}.${DRAWN.has(id) ? 'svg' : 'webp'}`
-const BY_PRICE = [...UPGRADES].sort((a, b) => a.base - b.base)
 
 function ShopItems() {
   const galets = useGame(s => s.galets)
@@ -116,17 +115,17 @@ function ShopItems() {
   const costMult = useGame(s => bonuses(s).cost)
   const marees = useGame(s => s.marees)
   const amount = useGame(s => s.buyAmount)
-  // ce qui est déjà découvert, plus une seule carte mystère : la prochaine, la moins chère qu'on ne connaît pas
-  const firstHidden = BY_PRICE.find(u => !isSeen(u, { galets, owned }) && !tooEarly(u, marees))
-  // les achats réservés aux marées futures apparaissent, verrouillés, pour donner envie
-  const items = BY_PRICE.filter(u => u === firstHidden || isSeen(u, { galets, owned }) || tooEarly(u, marees))
+  // tout ce qui précède le prochain achat, puis ce prochain achat : « ? ? ? » tant qu'on ne peut pas se l'offrir
+  const edge = frontier({ owned, marees })
+  // les achats réservés aux marées futures, déjà dépassés, restent en silhouette pour donner envie
+  const items = BY_PRICE.slice(0, edge + 1)
   return (
     <>
       {items.map(u => {
         // les achats uniques s'achètent toujours un par un
         const lot = bulk(u, owned, costMult, u.max === undefined ? amount : 1, galets)
         const c = lot.total
-        const seen = isSeen(u, { galets, owned })
+        const seen = isSeen(u, { galets, owned, marees })
         const full = maxed(u, owned)
         const locked = blocked(u, owned)
         const needed = locked ? UPGRADES.find(x => x.id === u.requires)?.name.toLowerCase() : ''

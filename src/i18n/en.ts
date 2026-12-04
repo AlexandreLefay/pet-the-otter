@@ -1112,7 +1112,7 @@ export const EN: Record<string, string> = {
   "Probabilité de réussite : 4 %. Je l’arrondis à 5.": "Probability of success: 4%. I’ll round it up to 5.",
   "Votre ordre est mal rédigé.": "Your order is badly worded.",
   "Et j’ai déjà calculé la montée.": "And I’ve already calculated the climb.",
-  'La boutique tient en une seule liste, du moins cher au plus cher, avec une image pour chaque achat.': 'The shop is now a single list, from cheapest to most expensive, with a picture for every item.',
+  'La boutique tient en une seule liste, du moins cher au plus cher, avec une image pour chaque achat : chaque nouvel achat dévoile le suivant.': 'The shop is now a single list, from cheapest to most expensive, with a picture for every item: each new purchase reveals the next one.',
   "L’animation d’arrivée a gagné une côte et son phare au loin, une houle plus forte dans l’orage, et des sons de mer, de pluie et d’orage plus vrais. À revoir dans l’onglet Histoire.": "The opening animation now has a coast with its lighthouse far away, a heavier swell in the storm, and more lifelike sea, rain and storm sounds. Watch it again from the Story tab.",
   "Le casino a fermé : à sa place, un onsen à ciel ouvert, avec de la vapeur et des loutres en serviette. Tes achats y sont toujours.": "The casino has closed: in its place, an open-air onsen, with steam and otters in towels. Your purchases are still there.",
   "Au bord de la flaque, une vieille cabane sur pilotis : l’atelier de la loutre. Et la flaque s’agrandit plus en douceur quand la famille grandit.": "By the puddle, an old shack on stilts: the otter’s workshop. And the puddle now grows more smoothly as the family grows.",

@@ -9,6 +9,7 @@ export interface NewsItem { id: string; text: string; t: number }
 const day = (d: string) => Date.parse(`${d}T12:00:00`)
 
 export const NEWS: NewsItem[] = [
+  { id: 'boutique', t: day('2026-12-04'), text: tr('La boutique tient en une seule liste, du moins cher au plus cher, avec une image pour chaque achat.') },
   { id: 'arrivee', t: day('2026-12-03'), text: tr('L’animation d’arrivée a gagné une côte et son phare au loin, une houle plus forte dans l’orage, et des sons de mer, de pluie et d’orage plus vrais. À revoir dans l’onglet Histoire.') },
   { id: 'onsen', t: day('2026-12-03'), text: tr('Le casino a fermé : à sa place, un onsen à ciel ouvert, avec de la vapeur et des loutres en serviette. Tes achats y sont toujours.') },
   { id: 'atelier', t: day('2026-12-03'), text: tr('Au bord de la flaque, une vieille cabane sur pilotis : l’atelier de la loutre. Et la flaque s’agrandit plus en douceur quand la famille grandit.') },

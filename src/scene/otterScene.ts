@@ -148,6 +148,8 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     swims: band.swims,
   }
   const items = createProps(ctx)
+  // en développement : `window.__shot(kind)` photographie un achat pour la boutique
+  if (import.meta.env.DEV) void import('./shopShots').then(m => m.exposeShots(props, { mere: mother.rig.root }))
   const water0 = new Set<THREE.Object3D>(ambience.pools)
   const isDecor = (o: THREE.Object3D) => !water0.has(o) && !((o as THREE.Mesh).geometry instanceof THREE.PlaneGeometry)
   // le décor en quelques appels de dessin (les roseaux, qui se balancent, à part)

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGame, BUY_AMOUNTS, bulk, count, isSeen, maxed, blocked, bonuses, tooEarly } from '../game/store'
-import { ACHIEVEMENTS, STORY, UPGRADES, type Category } from '../game/data'
+import { ACHIEVEMENTS, STORY, UPGRADES } from '../game/data'
 import { duration, fmt } from '../game/format'
 import { SKILLS } from '../game/prestige'
 import { FACTS } from '../game/facts'
@@ -9,13 +9,6 @@ import { locale, tr } from '../i18n'
 import { BarsIcon, BookIcon, CloseIcon, CrownIcon, IdeaIcon, PencilIcon, StarIcon } from './Icons'
 
 export type TabId = 'boutique' | 'succes' | 'histoire' | 'carnet' | 'maree' | 'stats' | 'classement' | 'suggestions'
-
-const SECTIONS: { id: Category; name: string }[] = [
-  { id: 'caresses', name: tr('Caresses') },
-  { id: 'accessoires', name: tr('Accessoires') },
-  { id: 'decors', name: tr('Décors') },
-  { id: 'famille', name: tr('Famille') },
-]
 
 // Sur ordinateur, la boutique et la marée restent à l'écran : le menu ne garde que les autres, chacun ouvre un volet.
 const TABS: { id: TabId; name: string; icon: () => React.ReactElement }[] = [
@@ -56,7 +49,7 @@ export function Tabs({ active, onChange }: { active: TabId; onChange: (t: TabId)
   )
 }
 
-/** Toute la boutique sur un seul écran, rangée par sections. */
+/** Toute la boutique en une seule liste, du moins cher au plus cher : une ligne par achat, son image à gauche. */
 export function Shop() {
   const panel = useRef<HTMLDivElement>(null)
   return (
@@ -64,32 +57,22 @@ export function Shop() {
     {/* hors de la liste : il ne défile pas */}
     <BuyAmountPicker />
     <div ref={panel} className="panel panel--shop">
-      {SECTIONS.map(sec => (
-        <section key={sec.id} className="shop__section">
-          <h3 className="shop__title">{sec.name}</h3>
-          <div className="shop__grid">
-            <ShopItems category={sec.id} />
-          </div>
-        </section>
-      ))}
+      <div className="shop__list">
+        <ShopItems />
+      </div>
     </div>
     <ScrollCue panel={panel} />
     </>
   )
 }
 
-/** « ↓ Décors · Famille » : ce qui se trouve plus bas dans la liste ; un clic y descend. */
+/** « ↓ la suite » : il reste des achats plus bas ; un clic y descend. */
 function ScrollCue({ panel }: { panel: React.RefObject<HTMLDivElement | null> }) {
-  const [label, setLabel] = useState('')
+  const [more, setMore] = useState(false)
   useEffect(() => {
     const el = panel.current
     if (!el) return
-    const update = () => {
-      const bottom = el.scrollTop + el.clientHeight
-      if (el.scrollHeight - bottom < 24) return setLabel('')
-      const below = [...el.querySelectorAll<HTMLElement>('.shop__title')].filter(t => t.offsetTop > bottom - 70).map(t => t.textContent)
-      setLabel(below.join(' · ') || tr('la suite'))
-    }
+    const update = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 24)
     update()
     el.addEventListener('scroll', update, { passive: true })
     const ro = new ResizeObserver(update)
@@ -97,10 +80,10 @@ function ScrollCue({ panel }: { panel: React.RefObject<HTMLDivElement | null> })
     for (const c of el.children) ro.observe(c)
     return () => { el.removeEventListener('scroll', update); ro.disconnect() }
   }, [panel])
-  if (!label) return null
+  if (!more) return null
   return (
     <button className="cue" onClick={() => panel.current?.scrollBy({ top: panel.current.clientHeight * 0.75, behavior: 'smooth' })}>
-      <i>↓</i>{label}
+      <i>↓</i>{tr('la suite')}
     </button>
   )
 }
@@ -121,18 +104,22 @@ function BuyAmountPicker() {
   )
 }
 
-function ShopItems({ category }: { category: Category }) {
+// les achats sans objet dans la scène ont une vignette dessinée ; les autres, une photo de leur objet
+const DRAWN = new Set(['patte', 'gant', 'bain', 'brosse', 'massage', 'chatouilles', 'concert'])
+const picture = (id: string) => `${import.meta.env.BASE_URL}shop/${id}.${DRAWN.has(id) ? 'svg' : 'webp'}`
+const BY_PRICE = [...UPGRADES].sort((a, b) => a.base - b.base)
+
+function ShopItems() {
   const galets = useGame(s => s.galets)
   const owned = useGame(s => s.owned)
   const buy = useGame(s => s.buy)
   const costMult = useGame(s => bonuses(s).cost)
   const marees = useGame(s => s.marees)
   const amount = useGame(s => s.buyAmount)
-  // on montre ce qui est déjà découvert, plus une seule carte mystère par section
-  const all = UPGRADES.filter(u => u.category === category)
-  const firstHidden = all.find(u => !isSeen(u, { galets, owned }))
+  // ce qui est déjà découvert, plus une seule carte mystère : la prochaine, la moins chère qu'on ne connaît pas
+  const firstHidden = BY_PRICE.find(u => !isSeen(u, { galets, owned }) && !tooEarly(u, marees))
   // les achats réservés aux marées futures apparaissent, verrouillés, pour donner envie
-  const items = all.filter(u => u === firstHidden || isSeen(u, { galets, owned }) || tooEarly(u, marees))
+  const items = BY_PRICE.filter(u => u === firstHidden || isSeen(u, { galets, owned }) || tooEarly(u, marees))
   return (
     <>
       {items.map(u => {
@@ -146,16 +133,18 @@ function ShopItems({ category }: { category: Category }) {
         const early = tooEarly(u, marees)
         const can = seen && !full && !locked && !early && lot.n > 0 && galets >= c
         const n = count(owned, u.id)
+        const known = seen && !early
         return (
-          <button key={u.id} className={'card' + (seen && !early ? '' : ' card--hidden')} disabled={!can} onClick={() => buy(u.id, u.max === undefined ? amount : 1)}>
-            <div className="card__name">{seen || early ? u.name : '? ? ?'}</div>
-            <div className="card__count">{n || ''}</div>
-            <div className="card__desc">{seen && !early ? u.desc : '…'}</div>
-            <div className="card__cost">
+          <button key={u.id} className={'card card--row' + (known ? '' : ' card--hidden') + (full ? ' card--full' : '')} disabled={!can} onClick={() => buy(u.id, u.max === undefined ? amount : 1)} title={known ? u.desc : undefined}>
+            <span className="card__pic">{seen || early ? <img src={picture(u.id)} alt="" draggable={false} /> : '?'}</span>
+            <span className="card__name">{seen || early ? u.name : '? ? ?'}</span>
+            <span className="card__count">{n || ''}</span>
+            <span className="card__desc">{known ? u.desc : '…'}</span>
+            <span className="card__cost">
               {early
                 ? tr('après {0} grande{1} marée{2}', u.minMarees ?? 0, (u.minMarees ?? 0) > 1 ? 's' : '', (u.minMarees ?? 0) > 1 ? 's' : '')
                 : full ? tr('adopté') : locked ? tr('il faut d’abord : {0}', needed ?? '') : tr('{0}{1} galets', lot.n > 1 ? `×${lot.n} · ` : '', fmt(c))}
-            </div>
+            </span>
           </button>
         )
       })}

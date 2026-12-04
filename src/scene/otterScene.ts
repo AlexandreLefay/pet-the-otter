@@ -123,6 +123,14 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const mother = createMother(kit, otters, scene)
   const ripples = createRipples(scene)
   const ripple = (big: boolean, at?: THREE.Vector3) => ripples.spawn(big, mother.rig.root, at)
+  // les achats : un seul petit rond toutes les 1,5 s au plus, même quand on en achète cent d'un coup
+  let lastSplash = -Infinity
+  const splash = (at?: THREE.Vector3) => {
+    const now = performance.now()
+    if (now - lastSplash < 1500) return
+    lastSplash = now
+    ripple(false, at)
+  }
   const band = createBand()
   const reflection = createReflection(scene)
   const sky = createSun(scene)
@@ -142,7 +150,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   const flight = createFlight()
   const props: Record<string, Prop[]> = {}
   const ctx: PropCtx = {
-    kit, otters, water, scene, plateau, mom: mother.rig, spread, state, props, gaze, ripple,
+    kit, otters, water, scene, plateau, mom: mother.rig, spread, state, props, gaze, ripple: (_big: boolean, at?: THREE.Vector3) => splash(at),
     places: { casino: null, arena: null, plane: null, river: null },
     flight,
     swims: band.swims,
@@ -203,11 +211,12 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
     gTarget = want
     if (!synced) { state.G = gTarget; recoil.vel = 0; applyGrowth() }
     items.sync(owned, clock, synced, applyGrowth)
-    // un achat qui ne se voit pas fait quand même réagir la loutre
-    if (synced && INVISIBLE.some(k => (owned[k] || 0) > (prev[k] || 0))) { state.hop = 1; state.squish = 1; ripple(true) }
+    // un achat qui ne se voit pas fait quand même réagir la loutre, mais seulement le premier de chaque sorte :
+    // en acheter cent ne doit pas la faire sauter cent fois
+    if (synced && INVISIBLE.some(k => (owned[k] || 0) > 0 && !(prev[k] || 0))) { state.hop = Math.max(state.hop, 0.6); state.squish = 1; splash() }
     const hadPup = (prev.bebe || 0) > 0, wantPup = (owned.bebe || 0) > 0
     mother.showPup(wantPup, synced)
-    if (synced && wantPup && !hadPup) { state.hop = 1; ripple(true) }
+    if (synced && wantPup && !hadPup) { state.hop = 1; splash() }
     synced = true
   }
 

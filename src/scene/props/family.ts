@@ -197,7 +197,7 @@ export const FAMILY: Record<string, PropDef> = {
       // et soutien-gorge en coquillages
       const o = otters.makeOtter(212, { fur: 0x86817a, pale: 0xf6f1e8, paw: 0x5f5b55, eyes: 'open', extra: 'none', ear: 0.9, size: 1, feet: 0.9 })
       const h = o.head
-      const shadow = tone(0x77726b), hairTone = tone(0xbab4aa), shell = tone(0xf3efe8)
+      const shadow = tone(0x77726b), hairTone = tone(0x55514b), shell = tone(0xf3efe8)
       ;[-1, 1].forEach(sd => {
         // le maquillage, seulement au ras des cils : un trait d'eye-liner qui file en pointe vers la tempe,
         // une ombre fine juste au-dessus de la paupière, et les faux cils recourbés
@@ -206,67 +206,84 @@ export const FAMILY: Record<string, PropDef> = {
         add(new THREE.CapsuleGeometry(0.007, 0.04, 2, 6), black, h, [sd * 0.188, 0.093, 0.29], [0, 0, Math.PI / 2 - sd * 0.75], null, false)
         ;[0, 1, 2].forEach(k => add(new THREE.ConeGeometry(0.011, 0.085, 5), black, h, [sd * (0.1 + k * 0.03), 0.1 + (k === 1 ? 0.01 : 0), 0.3], [0.35, 0, -sd * (0.35 + k * 0.4)], null, false))
       })
-      // les cheveux : longs, lisses et naturels, en nappes qui épousent la tête puis le corps.
-      // Sur la tête (qui fait 0,36 × 0,33 × 0,32) : une calotte un peu plus grande, ouverte devant le visage.
-      const HX = 0.46, HY = 0.44, HZ = 0.42
-      const crown = new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, 0, 1.0)
-      add(crown, hairTone, h, [0, 0.02, -0.03], null, [HX, HY, HZ])
+      // les cheveux : de vraies mèches, longues et lisses, qui partent de la raie au milieu, épousent le
+      // crâne puis tombent jusqu'aux épaules en s'affinant en pointe. Dessous, une calotte comble les
+      // espaces entre les mèches : on ne voit jamais le crâne. Le visage (devant, +z) reste dégagé.
+      const RX = 0.36, RY = 0.326, RZ = 0.32 // la tête
+      /** un point au-dessus du crâne : th depuis le sommet, ph autour (0 = le visage), off = l'épaisseur */
+      const skull = (th: number, ph: number, off: number) =>
+        new THREE.Vector3(Math.sin(th) * Math.sin(ph) * (RX + off), Math.cos(th) * (RY + off), Math.sin(th) * Math.cos(ph) * (RZ + off))
+      // la calotte : le dessus jusqu'au front, et les côtés et l'arrière sans le visage
+      const C = 0.03
+      add(new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, 0, 0.95), hairTone, h, [0, 0, 0], null, [RX + C, RY + C, RZ + C])
+      add(new THREE.SphereGeometry(1, 40, 12, Math.PI / 2 + 1.05, Math.PI * 2 - 2.1, 0.9, 1.0), hairTone, h, [0, 0, 0], null, [RX + C, RY + C, RZ + C])
+      const strand = (pts: THREE.Vector3[], r = 0.0045) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, r, 4)
+      /** une mèche : un ruban épais qui suit le crâne puis tombe, large au milieu, en pointe au bout */
+      const lock = (ph: number, down: number, W: number, flare: number) => {
+        const path: THREE.Vector3[] = []
+        for (let i = 0; i <= 10; i++) {
+          const th = 0.08 + (Math.PI / 2 - 0.08) * (i / 10)
+          path.push(skull(th, ph, 0.05 + 0.035 * Math.sin(th)))
+        }
+        const eq = path[path.length - 1].clone(), out = new THREE.Vector3(Math.sin(ph), 0, Math.cos(ph))
+        for (let i = 1; i <= 10; i++) {
+          const s = i / 10
+          path.push(eq.clone().add(new THREE.Vector3(0, -down * s, 0)).addScaledVector(out, flare * s * s))
+        }
+        const curve = new THREE.CatmullRomCurve3(path)
+        const M = 40, K = 10, pos: number[] = [], idx: number[] = []
+        const line: THREE.Vector3[] = []
+        const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Vector3()
+        for (let i = 0; i <= M; i++) {
+          const t = i / M, p = curve.getPointAt(t)
+          curve.getTangentAt(t, T)
+          N.set(p.x, Math.max(0, p.y), p.z).normalize()
+          N.addScaledVector(T, -N.dot(T)).normalize()
+          B.crossVectors(T, N).normalize()
+          const w = W * Math.min(1, 0.45 + 1.6 * t) * (t > 0.62 ? Math.pow(Math.max(0, (1 - t) / 0.38), 0.75) : 1)
+          const d = 0.012 + 0.045 * (w / W)
+          for (let k = 0; k < K; k++) {
+            const a = (k / K) * Math.PI * 2
+            q.copy(p).addScaledVector(B, Math.cos(a) * w / 2).addScaledVector(N, Math.sin(a) * d / 2)
+            pos.push(q.x, q.y, q.z)
+          }
+          if (t > 0.12 && t < 0.9) line.push(p.clone().addScaledVector(N, d / 2 + 0.003).addScaledVector(B, w * 0.12))
+        }
+        for (let i = 0; i < M; i++) for (let k = 0; k < K; k++) {
+          const a0 = i * K + k, a1 = i * K + (k + 1) % K, b0 = a0 + K, b1 = a1 + K
+          idx.push(a0, b0, a1, a1, b0, b1)
+        }
+        // les deux bouts fermés
+        const root = pos.length / 3, start = curve.getPointAt(0)
+        pos.push(start.x, start.y, start.z)
+        for (let k = 0; k < K; k++) idx.push(root, (k + 1) % K, k)
+        const tip = pos.length / 3, end = curve.getPointAt(1)
+        pos.push(end.x, end.y, end.z)
+        for (let k = 0; k < K; k++) idx.push(tip, M * K + k, M * K + (k + 1) % K)
+        const g = new THREE.BufferGeometry()
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+        g.setIndex(idx)
+        g.computeVertexNormals()
+        return { g, line }
+      }
+      const rh = seeded(44)
+      ;[-1, 1].forEach(sd => {
+        for (let k = 0; k < 8; k++) {
+          // de la tempe (près du visage, les plus longues) jusqu'à l'arrière de la tête
+          const f = k / 7
+          const ph = sd * (1.02 + f * (Math.PI - 1.02) + (rh() - 0.5) * 0.06)
+          const { g, line } = lock(ph, (0.6 - 0.22 * f) * (0.92 + rh() * 0.16), 0.19, 0.05 + 0.05 * (1 - f))
+          add(g, hairTone, h, [0, 0, 0])
+          if (k % 2 === 0) add(strand(line, 0.004), black, h, [0, 0, 0], null, null, false)
+        }
+      })
+      // la raie au milieu, du front jusqu'à l'arrière
+      add(strand(Array.from({ length: 9 }, (_, j) => {
+        const v = -0.85 + (j / 8) * 1.7
+        return skull(Math.abs(v), v < 0 ? Math.PI : 0, 0.088)
+      }), 0.005), black, h, [0, 0, 0], null, null, false)
       // les oreilles restent sous les cheveux (sinon elles percent la coiffure)
       h.children.filter(c => Math.abs(Math.abs(c.position.x) - 0.27) < 0.01 && Math.abs(c.position.y - 0.23) < 0.01).forEach(c => c.removeFromParent())
-      const sides = new THREE.SphereGeometry(1, 40, 14, Math.PI / 2 + 1.35, Math.PI * 2 - 2.7, 0.95, 1.2)
-      add(sides, hairTone, h, [0, 0.02, -0.03], null, [HX, HY, HZ])
-      // du volume : de chaque côté du visage, une grosse mèche arrondie qui gonfle puis tombe vers l'épaule
-      ;[-1, 1].forEach(sd => {
-        add(new THREE.SphereGeometry(1, 28, 20), hairTone, h, [sd * 0.45, -0.1, -0.05], [0.25, 0, sd * 0.18], [0.14, 0.36, 0.24])
-        add(new THREE.SphereGeometry(1, 24, 16), hairTone, h, [sd * 0.42, -0.4, -0.1], [0.4, 0, sd * 0.3], [0.13, 0.22, 0.2])
-      })
-      // quelques traits d'encre fins, de la raie vers les pointes : des cheveux lisses, pas des bâtons
-      const strand = (pts: THREE.Vector3[]) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0045, 4)
-      for (let k = 0; k < 9; k++) {
-        const ph = Math.PI / 2 + 1.45 + (k / 8) * (Math.PI * 2 - 2.9)
-        add(strand(Array.from({ length: 12 }, (_, j) => {
-          const th = 0.08 + (j / 11) * 2.05
-          return new THREE.Vector3(-Math.cos(ph) * Math.sin(th) * HX * 1.012, Math.cos(th) * HY * 1.012 + 0.02, Math.sin(ph) * Math.sin(th) * HZ * 1.012 - 0.03)
-        })), black, h, [0, 0, 0], null, null, false)
-      }
-      // la raie au milieu
-      add(strand(Array.from({ length: 8 }, (_, j) => {
-        const th = -0.55 + (j / 7) * 0.9
-        return new THREE.Vector3(0, Math.cos(th) * HY * 1.015 + 0.02, Math.sin(th) * HZ * 1.015 - 0.03)
-      })), black, h, [0, 0, 0], null, null, false)
-      // Sur l'eau : la longue chevelure s'étale derrière et autour de la tête, puis coule le long des
-      // épaules en deux mèches qui s'affinent, posée à fleur d'eau, tout près du corps.
-      const fanShape = new THREE.Shape()
-      // contour vu de dessus (x vers la tête, y = côté) : derrière la tête, les côtés, puis les deux mèches
-      fanShape.moveTo(0.42, 0)
-      fanShape.bezierCurveTo(0.42, 0.34, 0.2, 0.56, -0.08, 0.56)
-      fanShape.bezierCurveTo(-0.3, 0.56, -0.55, 0.6, -0.72, 0.5)
-      fanShape.bezierCurveTo(-0.8, 0.44, -0.74, 0.36, -0.6, 0.36)
-      fanShape.bezierCurveTo(-0.45, 0.36, -0.3, 0.3, -0.22, 0.2)
-      fanShape.bezierCurveTo(-0.2, 0.1, -0.2, -0.1, -0.22, -0.2)
-      fanShape.bezierCurveTo(-0.3, -0.3, -0.45, -0.36, -0.6, -0.36)
-      fanShape.bezierCurveTo(-0.74, -0.36, -0.8, -0.44, -0.72, -0.5)
-      fanShape.bezierCurveTo(-0.55, -0.6, -0.3, -0.56, -0.08, -0.56)
-      fanShape.bezierCurveTo(0.2, -0.56, 0.42, -0.34, 0.42, 0)
-      const fan = new THREE.ExtrudeGeometry(fanShape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 4, curveSegments: 24 })
-      // couchée sur l'eau, un peu bombée sous la tête
-      fan.rotateX(Math.PI / 2)
-      const fp = fan.attributes.position
-      for (let i = 0; i < fp.count; i++) {
-        const x = fp.getX(i), z = fp.getZ(i), d = Math.hypot(x / 0.45, z / 0.56)
-        fp.setY(i, fp.getY(i) + 0.22 * Math.max(0, 1 - d * d) + 0.025 * Math.sin(x * 9 + z * 6))
-      }
-      fan.computeVertexNormals()
-      const hairFan = add(fan, hairTone, o.body, [0.97, 0.06, 0])
-      hairFan.receiveShadow = true
-      // les mèches de la chevelure : des traits d'encre fins qui partent de sous la tête
-      const lift = (x: number, z: number) => 0.06 + 0.045 + 0.22 * Math.max(0, 1 - ((x / 0.45) ** 2 + (z / 0.56) ** 2)) + 0.025 * Math.sin(x * 9 + z * 6)
-      ;[[0.3, 0.3], [0.05, 0.47], [-0.25, 0.5], [-0.55, 0.47], [-0.4, 0.4], [0.35, -0.18]].forEach(([ex, ez]) => [-1, 1].forEach(sd => {
-        add(strand(Array.from({ length: 10 }, (_, j) => {
-          const t = 0.3 + (j / 9) * 0.68, x = ex * t, z = sd * ez * t * (ex < -0.3 ? 1 : 1)
-          return new THREE.Vector3(0.97 + x, lift(x, z) + 0.01, z)
-        })), black, o.body, [0, 0, 0], null, null, false)
-      }))
       // le soutien-gorge en coquillages : deux coquilles Saint-Jacques, blanches et côtelées, sur la poitrine
       const R = 0.21, SY = 0.6, TH = Math.PI / 2.15
       const cap = new THREE.SphereGeometry(R, 42, 10, 0, Math.PI * 2, 0, TH)

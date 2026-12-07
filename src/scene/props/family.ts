@@ -208,17 +208,18 @@ export const FAMILY: Record<string, PropDef> = {
       })
       // les cheveux : longs et lisses, une calotte sur le haut de la tête, puis des mèches droites
       // qui tombent de chaque côté du visage et derrière, jusqu'aux épaules ; le visage reste dégagé
-      add(new THREE.SphereGeometry(0.33, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), hairTone, h, [0, 0.04, -0.03], [-0.35, 0, 0], [1.03, 0.95, 1])
+      // (la tête fait 0,36 de large et 0,32 de profondeur : tout reste au-dehors, rien ne traverse le visage)
+      add(new THREE.SphereGeometry(0.36, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), hairTone, h, [0, 0.03, -0.02], [-0.6, 0, 0], [1.06, 0.98, 1.02])
       const lock = new THREE.CapsuleGeometry(0.045, 0.62, 4, 8)
       for (let k = 0; k < 24; k++) {
         // un tour de tête, sauf le visage (devant, vers +z)
-        const a = Math.PI / 2 + 0.95 + (k / 23) * (Math.PI * 2 - 1.9)
-        const x = Math.cos(a) * 0.31, z = Math.sin(a) * 0.29 - 0.03
+        const a = Math.PI / 2 + 1.15 + (k / 23) * (Math.PI * 2 - 2.3)
+        const x = Math.cos(a) * 0.4, z = Math.sin(a) * 0.36 - 0.02
         add(lock, hairTone, h, [x, -0.22, z], [-z * 0.25, 0, x * 0.25], [1, 1, 0.8], k % 3 === 0)
       }
       // la raie au milieu, et deux mèches qui encadrent le visage
-      add(new THREE.CapsuleGeometry(0.008, 0.22, 2, 4), black, h, [0, 0.31, 0.02], [Math.PI / 2 - 0.5, 0, 0], null, false)
-      ;[-1, 1].forEach(sd => add(lock, hairTone, h, [sd * 0.27, -0.12, 0.13], [0.15, 0, sd * 0.2], [0.9, 1.05, 0.8]))
+      add(new THREE.CapsuleGeometry(0.008, 0.22, 2, 4), black, h, [0, 0.345, -0.02], [Math.PI / 2 - 0.3, 0, 0], null, false)
+      ;[-1, 1].forEach(sd => add(lock, hairTone, h, [sd * 0.4, -0.16, 0.12], [0.1, 0, sd * 0.12], [0.9, 1.05, 0.8]))
       // le boa de plumes, autour du cou
       const boa = new THREE.Group()
       boa.position.set(0.82, 0.34, 0)

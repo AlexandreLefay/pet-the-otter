@@ -7,7 +7,7 @@ import type { PropDef } from './types'
 
 // ——— La famille et les amies : la bande qui flotte en radeau (la première tient la patte de
 // la mère), l'ingénieur au bout du ponton de l'atelier, le jumeau du bébé, la grand-mère, la loutre sucrée
-// (beau gosse, sur sa bouée donut), la sainte loutre et la loutre drag (perruque, maquillage, coquillages).
+// (beau gosse, sur sa bouée donut), la sainte loutre et la loutre drag (cheveux lisses, faux cils, coquillages).
 
 const UP = new THREE.Vector3(0, 1, 0)
 const wp = new THREE.Vector3(), wq = new THREE.Vector3()
@@ -193,39 +193,32 @@ export const FAMILY: Record<string, PropDef> = {
   drag: {
     cap: 1,
     build({ kit: { add, black, tone }, otters, scene, state }) {
-      // la loutre drag : perruque crêpée, faux cils, fard, lèvres, grain de beauté, créoles,
-      // boa de plumes et soutien-gorge en coquillages
+      // la loutre drag : longs cheveux lisses, faux cils et fard (le maquillage reste aux yeux),
+      // créoles, boa de plumes et soutien-gorge en coquillages
       const o = otters.makeOtter(212, { fur: 0x86817a, pale: 0xf6f1e8, paw: 0x5f5b55, eyes: 'open', extra: 'none', ear: 0.9, size: 1, feet: 0.9 })
       const h = o.head, r = seeded(31)
-      const dark = tone(0x2e2d2a), shadow = tone(0x77726b), blush = tone(0xc9c3b9), wig = tone(0xe4dfd6), fluffy = tone(0xfdfbf7), shell = tone(0xf3efe8)
+      const shadow = tone(0x77726b), hairTone = tone(0x4a4742), fluffy = tone(0xfdfbf7), shell = tone(0xf3efe8)
       ;[-1, 1].forEach(sd => {
         // le fard à paupières, en amande au-dessus de l'œil
         add(new THREE.SphereGeometry(0.075, 16, 10), shadow, h, [sd * 0.13, 0.088, 0.272], [0, 0, sd * 0.35], [1.45, 0.72, 0.35], false)
         // les faux cils, longs et recourbés vers l'extérieur
         ;[0, 1, 2].forEach(k => add(new THREE.ConeGeometry(0.011, 0.085, 5), black, h, [sd * (0.1 + k * 0.03), 0.1 + (k === 1 ? 0.01 : 0), 0.3], [0.35, 0, -sd * (0.35 + k * 0.4)], null, false))
-        // le blush, en rond sur les joues
-        add(new THREE.SphereGeometry(0.06, 14, 10), blush, h, [sd * 0.2, -0.045, 0.235], null, [1.2, 0.8, 0.35], false)
-        // les lèvres, pulpeuses, posées sur le petit « w »
-        add(new THREE.SphereGeometry(0.03, 12, 8), dark, h, [sd * 0.026, -0.163, 0.282], [0, 0, sd * 0.3], [1.3, 0.7, 0.6], false)
         // les créoles, qui pendent sous les oreilles
         add(new THREE.TorusGeometry(0.06, 0.012, 6, 24), black, h, [sd * 0.3, 0.06, 0.02], [0, sd * 0.4, 0])
       })
-      add(new THREE.SphereGeometry(0.03, 12, 8), dark, h, [0, -0.19, 0.276], null, [1.2, 0.55, 0.6], false)
-      // le grain de beauté
-      add(new THREE.SphereGeometry(0.014, 8, 6), black, h, [0.115, -0.07, 0.3], null, null, false)
-      // la perruque : une montagne crêpée, bouclée sur les côtés
-      const hair = new THREE.Group()
-      hair.position.set(0, 0.2, -0.14)
-      hair.rotation.x = -0.35
-      h.add(hair)
-      add(new THREE.SphereGeometry(0.25, 22, 16), wig, hair, [0, 0.1, 0], null, [1.12, 1.15, 0.95])
-      add(new THREE.SphereGeometry(0.17, 18, 12), wig, hair, [0, 0.33, -0.03], null, [1, 1.1, 0.95])
-      ;[-1, 1].forEach(sd => {
-        add(new THREE.SphereGeometry(0.12, 14, 10), wig, hair, [sd * 0.29, -0.02, 0.02])
-        add(new THREE.SphereGeometry(0.09, 12, 8), wig, hair, [sd * 0.31, -0.15, 0.05])
-      })
-      // une mèche en vague sur le front
-      add(new THREE.TorusGeometry(0.08, 0.035, 8, 16, Math.PI * 1.3), wig, hair, [0.08, 0.06, 0.22], [0.2, 0.3, 0.5])
+      // les cheveux : longs et lisses, une calotte sur le haut de la tête, puis des mèches droites
+      // qui tombent de chaque côté du visage et derrière, jusqu'aux épaules ; le visage reste dégagé
+      add(new THREE.SphereGeometry(0.33, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), hairTone, h, [0, 0.04, -0.03], [-0.35, 0, 0], [1.03, 0.95, 1])
+      const lock = new THREE.CapsuleGeometry(0.045, 0.62, 4, 8)
+      for (let k = 0; k < 24; k++) {
+        // un tour de tête, sauf le visage (devant, vers +z)
+        const a = Math.PI / 2 + 0.95 + (k / 23) * (Math.PI * 2 - 1.9)
+        const x = Math.cos(a) * 0.31, z = Math.sin(a) * 0.29 - 0.03
+        add(lock, hairTone, h, [x, -0.22, z], [-z * 0.25, 0, x * 0.25], [1, 1, 0.8], k % 3 === 0)
+      }
+      // la raie au milieu, et deux mèches qui encadrent le visage
+      add(new THREE.CapsuleGeometry(0.008, 0.22, 2, 4), black, h, [0, 0.31, 0.02], [Math.PI / 2 - 0.5, 0, 0], null, false)
+      ;[-1, 1].forEach(sd => add(lock, hairTone, h, [sd * 0.27, -0.12, 0.13], [0.15, 0, sd * 0.2], [0.9, 1.05, 0.8]))
       // le boa de plumes, autour du cou
       const boa = new THREE.Group()
       boa.position.set(0.82, 0.34, 0)
@@ -257,7 +250,7 @@ export const FAMILY: Record<string, PropDef> = {
       const ribs = Array.from({ length: 7 }, (_, k) => ribAt(Math.PI + (k / 6 - 0.5) * 2.4))
       ;[-1, 1].forEach(sd => {
         const sh = new THREE.Group()
-        sh.position.set(0.45, 0.39, sd * 0.2)
+        sh.position.set(0.17, 0.43, sd * 0.2)
         sh.rotation.set(sd * 0.55, 0, -0.15)
         o.body.add(sh)
         add(cap, shell, sh, [0, 0, 0], null, [1, SY, 1])
@@ -266,10 +259,10 @@ export const FAMILY: Record<string, PropDef> = {
         add(new THREE.BoxGeometry(0.06, 0.05, 0.09), shell, sh, [0.2, 0.02, 0])
       })
       // le cordon qui relie les deux coquilles et fait le tour
-      add(new THREE.CapsuleGeometry(0.012, 0.12, 3, 6), black, o.body, [0.47, 0.47, 0], [Math.PI / 2, 0, 0], null, false)
-      add(new THREE.TorusGeometry(0.4, 0.014, 6, 40), black, o.body, [0.45, 0.05, 0], [0, Math.PI / 2, 0], [1, 1, 0.92], false)
+      add(new THREE.CapsuleGeometry(0.012, 0.12, 3, 6), black, o.body, [0.19, 0.51, 0], [Math.PI / 2, 0, 0], null, false)
+      add(new THREE.TorusGeometry(0.46, 0.014, 6, 40), black, o.body, [0.17, 0.05, 0], [0, Math.PI / 2, 0], [1, 1, 0.92], false)
       // les pattes descendent sur le ventre : les coquillages se voient
-      o.paws.forEach(pw => { pw.position.x = 0.1 })
+      o.paws.forEach(pw => { pw.position.x = -0.18 })
       // des paillettes autour d'elle
       const shines = Array.from({ length: 5 }, () => {
         const sp = new THREE.Mesh(shineGeo, new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide }))
@@ -289,7 +282,7 @@ export const FAMILY: Record<string, PropDef> = {
       pr.obj.updateMatrixWorld(true)
       const rig = pr.obj.userData.rig as OtterRig
       gaze(rig.head)
-      // de temps en temps, elle rejette sa perruque en arrière, et une patte se lève : « merci, merci »
+      // de temps en temps, elle rejette ses cheveux en arrière, et une patte se lève : « merci, merci »
       const k = (t % 6400) / 900
       if (k < 1) {
         rig.head.rotateX(-Math.sin(k * Math.PI) * 0.3)

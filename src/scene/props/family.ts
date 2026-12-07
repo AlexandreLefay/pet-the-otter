@@ -213,9 +213,26 @@ export const FAMILY: Record<string, PropDef> = {
       /** un point au-dessus du crâne : th depuis le sommet, ph autour (0 = le visage), off = l'épaisseur */
       const skull = (th: number, ph: number, off: number) =>
         new THREE.Vector3(Math.sin(th) * Math.sin(ph) * (RX + off), Math.cos(th) * (RY + off), Math.sin(th) * Math.cos(ph) * (RZ + off))
-      // la calotte : le dessus jusqu'au front, et les côtés et l'arrière sans le visage
+      // la frange : son bord s'arrondit (plus haut à la raie, plus bas vers les tempes) et finit en
+      // mèches pointues de longueurs inégales, écartées de part et d'autre de la raie
+      const TIPS = [[-0.86, 0.1], [-0.55, 0.15], [-0.22, 0.09], [0.16, 0.13], [0.5, 0.08], [0.83, 0.14]]
+      const fringe = (a: number) => {
+        const u = Math.min(1, Math.abs(a) / 1.1)
+        let tip = 0
+        for (const [c, depth] of TIPS) tip = Math.max(tip, depth * Math.max(0, 1 - Math.abs(a - c) / 0.19) ** 1.4)
+        return 0.78 + 0.34 * u * u + tip * (1 - u ** 4)
+      }
+      // la calotte : le dessus jusqu'à la frange, puis les côtés et l'arrière sans le visage
       const C = 0.03
-      add(new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, 0, 0.95), hairTone, h, [0, 0, 0], null, [RX + C, RY + C, RZ + C])
+      const crown = new THREE.SphereGeometry(1, 160, 12, 0, Math.PI * 2, 0, 1)
+      const cp = crown.attributes.position as THREE.BufferAttribute, cn = crown.attributes.normal as THREE.BufferAttribute
+      for (let i = 0; i < cp.count; i++) {
+        const th = Math.acos(Math.min(1, Math.max(-1, cp.getY(i)))), a = Math.atan2(cp.getX(i), cp.getZ(i))
+        const t2 = th * fringe(a)
+        cp.setXYZ(i, Math.sin(t2) * Math.sin(a), Math.cos(t2), Math.sin(t2) * Math.cos(a))
+        cn.setXYZ(i, Math.sin(t2) * Math.sin(a), Math.cos(t2), Math.sin(t2) * Math.cos(a))
+      }
+      add(crown, hairTone, h, [0, 0, 0], null, [RX + C, RY + C, RZ + C])
       add(new THREE.SphereGeometry(1, 40, 12, Math.PI / 2 + 1.05, Math.PI * 2 - 2.1, 0.9, 1.0), hairTone, h, [0, 0, 0], null, [RX + C, RY + C, RZ + C])
       const strand = (pts: THREE.Vector3[], r = 0.0045) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, r, 4)
       /** une mèche : un ruban épais qui suit le crâne puis tombe, large au milieu, en pointe au bout */
@@ -277,9 +294,26 @@ export const FAMILY: Record<string, PropDef> = {
           if (k % 2 === 0) add(strand(line, 0.004), black, h, [0, 0, 0], null, null, false)
         }
       })
-      // la raie au milieu, du front jusqu'à l'arrière
+      // sur la frange, un trait d'encre suit chaque mèche, de la raie jusqu'à sa pointe
+      TIPS.forEach(([c], k) => {
+        if (k === 2) return
+        const sd = Math.sign(c)
+        add(strand(Array.from({ length: 8 }, (_, j) => {
+          const s2 = j / 7
+          return skull(0.22 + (fringe(c) - 0.3) * s2, sd * 0.04 + (c - sd * 0.04) * s2 ** 0.8, C + 0.004)
+        }), 0.0035), black, h, [0, 0, 0], null, null, false)
+      })
+      // et deux cheveux rebelles qui se dressent près de la raie
+      ;[[0.3, 0.12, 1], [0.38, -0.2, 0.8]].forEach(([th, ph, k]) => {
+        const base = skull(th, ph, C), up = base.clone().normalize()
+        const side = new THREE.Vector3(Math.cos(ph), 0, -Math.sin(ph)).multiplyScalar(Math.sign(ph))
+        add(strand([base, base.clone().addScaledVector(up, 0.05 * k).addScaledVector(side, 0.01),
+          base.clone().addScaledVector(up, 0.09 * k).addScaledVector(side, 0.04),
+          base.clone().addScaledVector(up, 0.1 * k).addScaledVector(side, 0.08)], 0.004), black, h, [0, 0, 0], null, null, false)
+      })
+      // la raie au milieu, de la frange jusqu'à l'arrière
       add(strand(Array.from({ length: 9 }, (_, j) => {
-        const v = -0.85 + (j / 8) * 1.7
+        const v = -0.85 + (j / 8) * 1.57
         return skull(Math.abs(v), v < 0 ? Math.PI : 0, 0.088)
       }), 0.005), black, h, [0, 0, 0], null, null, false)
       // les oreilles restent sous les cheveux (sinon elles percent la coiffure)

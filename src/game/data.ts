@@ -74,6 +74,7 @@ export const UPGRADES: Upgrade[] = [
   { id: 'grandmere', category: 'famille', name: tr('La grand-mère'), desc: tr('elle raconte des histoires · +900 /s'), base: 300000, auto: 900, max: 1 },
   { id: 'sucree', category: 'famille', name: tr('La loutre sucrée'), desc: tr('moitié mer, moitié rivière, 100 % beau gosse · +1 900 /s'), base: 700000, auto: 1900, max: 1, firstBuy: tr('La loutre sucrée est arrivée. Moitié loutre de mer, moitié loutre de rivière, entièrement beau gosse. Trois amies sont tombées à l’eau. Elles y étaient déjà.') },
   { id: 'sainte', category: 'famille', name: tr('La sainte loutre'), desc: tr('elle bénit la flaque · +3 800 /s'), base: 1.5e6, auto: 3800, max: 1, firstBuy: tr('La sainte loutre est arrivée, mitre en tête. Elle a béni le rocher. Il n’a rien dit.') },
+  { id: 'drag', category: 'famille', name: tr('Reine Écume, loutre drag'), desc: tr('perruque, faux cils et soutien-gorge en coquillages · +7 500 /s'), base: 3.5e6, auto: 7500, max: 1, firstBuy: tr('Reine Écume est arrivée en défilant sur l’eau. Perruque, faux cils, coquillages. Le rocher a applaudi. Avec quoi, on ne sait pas.') },
   { id: 'voisins', category: 'famille', name: tr('Les voisins'), desc: tr('ils ont leur propre flaque, juste à côté · +20 000 /s'), base: 6e7, auto: 20000, minMarees: 2 },
   { id: 'colonie', category: 'famille', name: tr('Toute une colonie'), desc: tr('on ne compte plus · +90 000 /s'), base: 4e8, auto: 90000, minMarees: 3 },
 ]
@@ -122,6 +123,14 @@ export const ACHIEVEMENTS: Achievement[] = [
 
 /** Phrases qui tombent au hasard, de temps en temps. */
 /** Quand la loutre sucrée est là. */
+export const DRAG_LINES = [
+  tr('Reine Écume a refait son maquillage. Trois fois. Pour la même caresse.'),
+  tr('Reine Écume a demandé un projecteur. On lui a donné le phare.'),
+  tr('Reine Écume a jeté son boa à la grand-mère. La grand-mère l’a gardé.'),
+  tr('Reine Écume a fait un grand écart sur l’eau. Elle a coulé avec beaucoup d’élégance.'),
+  tr('« Coquillages vrais, perruque fausse, cœur immense. » — Reine Écume'),
+]
+
 export const SWEET_LINES = [
   tr('La loutre sucrée s’est recoiffée. Une amie a lâché son oursin.'),
   tr('La loutre sucrée a fait un clin d’œil au rocher. Le rocher y pense encore.'),

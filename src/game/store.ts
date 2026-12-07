@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, SWEET_LINES, UPGRADES, type Upgrade } from './data'
+import { ACHIEVEMENTS, COST_GROWTH, IDLE_LINES, MOODS, STORY, SWEET_LINES, DRAG_LINES, UPGRADES, type Upgrade } from './data'
 import { fmt } from './format'
 import { sound } from './sound'
 import { isFrozen } from './trial'
@@ -642,7 +642,7 @@ export function startGameLoops() {
   const idle = setInterval(() => {
     const s = useGame.getState()
     if (!s.toast && s.caresses > 0 && Math.random() < 0.35) {
-      const lines = s.owned.sucree && Math.random() < 0.25 ? SWEET_LINES : IDLE_LINES
+      const lines = s.owned.drag && Math.random() < 0.2 ? DRAG_LINES : s.owned.sucree && Math.random() < 0.25 ? SWEET_LINES : IDLE_LINES
       s.notify(lines[(Math.random() * lines.length) | 0])
     }
   }, 20000)

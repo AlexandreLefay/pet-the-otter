@@ -56,7 +56,7 @@ function Credits() {
   const name = usePseudo()
   const s = useGame.getState()
   const n = (id: string) => s.owned[id] || 0
-  const otters = 1 + n('bebe') + n('jumeau') + n('amie') + n('cousin') + n('grandmere') + n('sainte') + n('sucree') + 3 * n('voisins')
+  const otters = 1 + n('bebe') + n('jumeau') + n('amie') + n('cousin') + n('grandmere') + n('sainte') + n('sucree') + n('drag') + 3 * n('voisins')
   const rows: [string, string][] = [
     [tr('caresses'), fmt(s.caresses)],
     [tr('grandes marées'), fmt(s.marees)],

@@ -96,7 +96,7 @@ const has = (list: string[], id: string) => list.includes(id)
 /** Tous les bonus de prestige, prêts à multiplier. */
 export function bonuses(s: PrestigeState) {
   const b = s.blessings, k = s.skills
-  const others = (s.owned.amie || 0) + (s.owned.cousin || 0) + (s.owned.grandmere || 0) + (s.owned.sucree || 0) + (s.owned.voisins || 0) + (s.owned.colonie || 0)
+  const others = (s.owned.amie || 0) + (s.owned.cousin || 0) + (s.owned.grandmere || 0) + (s.owned.sucree || 0) + (s.owned.drag || 0) + (s.owned.voisins || 0) + (s.owned.colonie || 0)
   return {
     click: Math.pow(1.5, n(b, 'doigts')) * (has(k, 'paume') ? 1.25 : 1) * (has(k, 'rythme') ? 1.5 : 1) * (has(k, 'or') ? 2 : 1) * (has(k, 'tempete') ? 3 : 1),
     auto: Math.pow(1.5, n(b, 'sieste')) * (has(k, 'reverie') ? 1.25 : 1) * (has(k, 'ronron') ? 1.5 : 1) * (has(k, 'sommeil') ? 2 : 1) * (has(k, 'hiberner') ? 3 : 1)

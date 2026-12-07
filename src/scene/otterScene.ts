@@ -157,7 +157,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
   }
   const items = createProps(ctx)
   // en développement : `window.__shot(kind)` photographie un achat pour la boutique
-  if (import.meta.env.DEV) void import('./shopShots').then(m => m.exposeShots(props, { mere: mother.rig.root }))
+  if (import.meta.env.DEV) void import('./shopShots').then(m => disposed || m.exposeShots(props, { mere: mother.rig.root }))
   const water0 = new Set<THREE.Object3D>(ambience.pools)
   const isDecor = (o: THREE.Object3D) => !water0.has(o) && !((o as THREE.Mesh).geometry instanceof THREE.PlaneGeometry)
   // le décor en quelques appels de dessin (les roseaux, qui se balancent, à part)
@@ -251,7 +251,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
 
   // ——— le pointeur
   const unbind = bindPointer(el, renderer.domElement, rig, {
-    pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sucree', 'sainte'].flatMap(k => (props[k] ?? []).map(p => p.obj))].map(o => o.userData.hit as THREE.Object3D),
+    pettable: () => [mother.rig.root, ...['amie', 'cousin', 'grandmere', 'sucree', 'sainte', 'drag'].flatMap(k => (props[k] ?? []).map(p => p.obj))].map(o => o.userData.hit as THREE.Object3D),
     placeAt(hit, go) {
       const { arena, plane } = ctx.places
       if (!onVenue) return false
@@ -314,7 +314,7 @@ export function createOtterScene(el: HTMLElement, { onPet, onReady, onVenue }: O
       if (Math.abs(gTarget - state.G) < 1e-4 && Math.abs(recoil.vel) < 1e-4) { state.G = gTarget; recoil.vel = 0 }
       applyGrowth()
     }
-    band.update(props.amie ?? [], mother.rig.root, state.heading, state.G, t, dt, props.sucree)
+    band.update(props.amie ?? [], mother.rig.root, state.heading, state.G, t, dt, [...(props.sucree ?? []), ...(props.drag ?? [])])
     items.animate(t, dt)
     tide.update(t, dt)
     // la vague emporte le décor, puis il repousse : on met le lot à jour (et une fois après)

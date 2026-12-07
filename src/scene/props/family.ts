@@ -7,7 +7,7 @@ import type { PropDef } from './types'
 
 // ——— La famille et les amies : la bande qui flotte en radeau (la première tient la patte de
 // la mère), l'ingénieur au bout du ponton de l'atelier, le jumeau du bébé, la grand-mère, la loutre sucrée
-// (beau gosse, sur sa bouée donut) et la sainte loutre.
+// (beau gosse, sur sa bouée donut), la sainte loutre et la loutre drag (perruque, maquillage, coquillages).
 
 const UP = new THREE.Vector3(0, 1, 0)
 const wp = new THREE.Vector3(), wq = new THREE.Vector3()
@@ -186,6 +186,121 @@ export const FAMILY: Record<string, PropDef> = {
         s.position.set(0.6 + Math.cos(a) * 0.75, 0.75 + (i % 2) * 0.35 + q * 0.2, Math.sin(a) * 0.75)
         s.scale.setScalar(Math.max(0.001, Math.sin(q * Math.PI)))
         s.rotation.set(0, Math.PI / 4 - pr.obj.rotation.y, q * 1.2)
+      })
+    },
+  },
+
+  drag: {
+    cap: 1,
+    build({ kit: { add, black, tone }, otters, scene, state }) {
+      // la loutre drag : perruque crêpée, faux cils, fard, lèvres, grain de beauté, créoles,
+      // boa de plumes et soutien-gorge en coquillages
+      const o = otters.makeOtter(212, { fur: 0x86817a, pale: 0xf6f1e8, paw: 0x5f5b55, eyes: 'open', extra: 'none', ear: 0.9, size: 1, feet: 0.9 })
+      const h = o.head, r = seeded(31)
+      const dark = tone(0x2e2d2a), shadow = tone(0x77726b), blush = tone(0xc9c3b9), wig = tone(0xe4dfd6), fluffy = tone(0xfdfbf7), shell = tone(0xf3efe8)
+      ;[-1, 1].forEach(sd => {
+        // le fard à paupières, en amande au-dessus de l'œil
+        add(new THREE.SphereGeometry(0.075, 16, 10), shadow, h, [sd * 0.13, 0.088, 0.272], [0, 0, sd * 0.35], [1.45, 0.72, 0.35], false)
+        // les faux cils, longs et recourbés vers l'extérieur
+        ;[0, 1, 2].forEach(k => add(new THREE.ConeGeometry(0.011, 0.085, 5), black, h, [sd * (0.1 + k * 0.03), 0.1 + (k === 1 ? 0.01 : 0), 0.3], [0.35, 0, -sd * (0.35 + k * 0.4)], null, false))
+        // le blush, en rond sur les joues
+        add(new THREE.SphereGeometry(0.06, 14, 10), blush, h, [sd * 0.2, -0.045, 0.235], null, [1.2, 0.8, 0.35], false)
+        // les lèvres, pulpeuses, posées sur le petit « w »
+        add(new THREE.SphereGeometry(0.03, 12, 8), dark, h, [sd * 0.026, -0.163, 0.282], [0, 0, sd * 0.3], [1.3, 0.7, 0.6], false)
+        // les créoles, qui pendent sous les oreilles
+        add(new THREE.TorusGeometry(0.06, 0.012, 6, 24), black, h, [sd * 0.3, 0.06, 0.02], [0, sd * 0.4, 0])
+      })
+      add(new THREE.SphereGeometry(0.03, 12, 8), dark, h, [0, -0.19, 0.276], null, [1.2, 0.55, 0.6], false)
+      // le grain de beauté
+      add(new THREE.SphereGeometry(0.014, 8, 6), black, h, [0.115, -0.07, 0.3], null, null, false)
+      // la perruque : une montagne crêpée, bouclée sur les côtés
+      const hair = new THREE.Group()
+      hair.position.set(0, 0.2, -0.14)
+      hair.rotation.x = -0.35
+      h.add(hair)
+      add(new THREE.SphereGeometry(0.25, 22, 16), wig, hair, [0, 0.1, 0], null, [1.12, 1.15, 0.95])
+      add(new THREE.SphereGeometry(0.17, 18, 12), wig, hair, [0, 0.33, -0.03], null, [1, 1.1, 0.95])
+      ;[-1, 1].forEach(sd => {
+        add(new THREE.SphereGeometry(0.12, 14, 10), wig, hair, [sd * 0.29, -0.02, 0.02])
+        add(new THREE.SphereGeometry(0.09, 12, 8), wig, hair, [sd * 0.31, -0.15, 0.05])
+      })
+      // une mèche en vague sur le front
+      add(new THREE.TorusGeometry(0.08, 0.035, 8, 16, Math.PI * 1.3), wig, hair, [0.08, 0.06, 0.22], [0.2, 0.3, 0.5])
+      // le boa de plumes, autour du cou
+      const boa = new THREE.Group()
+      boa.position.set(0.82, 0.34, 0)
+      boa.rotation.set(0, Math.PI / 2, 0.3)
+      o.body.add(boa)
+      const fluff = new THREE.SphereGeometry(0.055, 10, 8)
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2, d = 0.3 + r() * 0.03
+        add(fluff, i % 2 ? fluffy : shadow, boa, [Math.cos(a) * d, Math.sin(a) * d, (r() - 0.5) * 0.05], null, [1, 1, 0.8].map(v => v * (0.85 + r() * 0.4)) as [number, number, number], i % 2 === 0)
+      }
+      // le soutien-gorge en coquillages : deux coquilles Saint-Jacques, blanches et côtelées, sur la poitrine
+      const R = 0.21, SY = 0.6, TH = Math.PI / 2.15
+      const cap = new THREE.SphereGeometry(R, 42, 10, 0, Math.PI * 2, 0, TH)
+      const pp = cap.attributes.position
+      for (let i = 0; i < pp.count; i++) {
+        const x = pp.getX(i), z = pp.getZ(i), a = Math.atan2(z, x), rim = Math.hypot(x, z) / R
+        // bord festonné et sillons entre les côtes
+        const k = 1 + 0.08 * Math.abs(Math.sin(a * 6)) * rim
+        pp.setXYZ(i, x * k, pp.getY(i) * (1 - 0.12 * (1 - Math.abs(Math.sin(a * 6))) * rim), z * k)
+      }
+      cap.computeVertexNormals()
+      // les côtes : des traits d'encre qui partent du talon (côté cou) et s'ouvrent en éventail
+      const hinge = new THREE.Vector2(R * 0.9, 0)
+      const ribAt = (a: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, j) => {
+        const p = hinge.clone().lerp(new THREE.Vector2(Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.02), j / 8)
+        const d = Math.min(R * 0.999, p.length())
+        return new THREE.Vector3(p.x, Math.sqrt(R * R - d * d) * SY + 0.007, p.y)
+      })), 10, 0.0065, 4)
+      const ribs = Array.from({ length: 7 }, (_, k) => ribAt(Math.PI + (k / 6 - 0.5) * 2.4))
+      ;[-1, 1].forEach(sd => {
+        const sh = new THREE.Group()
+        sh.position.set(0.45, 0.39, sd * 0.2)
+        sh.rotation.set(sd * 0.55, 0, -0.15)
+        o.body.add(sh)
+        add(cap, shell, sh, [0, 0, 0], null, [1, SY, 1])
+        ribs.forEach(g => add(g, black, sh, [0, 0, 0], null, null, false))
+        // le petit talon de la coquille, vers le cou
+        add(new THREE.BoxGeometry(0.06, 0.05, 0.09), shell, sh, [0.2, 0.02, 0])
+      })
+      // le cordon qui relie les deux coquilles et fait le tour
+      add(new THREE.CapsuleGeometry(0.012, 0.12, 3, 6), black, o.body, [0.47, 0.47, 0], [Math.PI / 2, 0, 0], null, false)
+      add(new THREE.TorusGeometry(0.4, 0.014, 6, 40), black, o.body, [0.45, 0.05, 0], [0, Math.PI / 2, 0], [1, 1, 0.92], false)
+      // les pattes descendent sur le ventre : les coquillages se voient
+      o.paws.forEach(pw => { pw.position.x = 0.1 })
+      // des paillettes autour d'elle
+      const shines = Array.from({ length: 5 }, () => {
+        const sp = new THREE.Mesh(shineGeo, new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide }))
+        o.root.add(sp)
+        return sp
+      })
+      o.root.scale.setScalar(1)
+      o.root.userData.rig = o
+      o.root.userData.shines = shines
+      o.root.position.set(1.2 * state.G, 0, 1.35 * state.G)
+      return { obj: o.root, parent: scene, water: true }
+    },
+    animate({ state: { G }, gaze }, pr, t) {
+      // elle défile sur l'eau, lentement, en se tournant vers son public
+      pr.obj.position.set(1.2 * G + Math.sin(t / 6800) * 0.3, Math.sin(t / 1000) * 0.035, 1.35 * G + Math.cos(t / 7600) * 0.2)
+      pr.obj.rotation.set(Math.sin(t / 1300) * 0.06, 2.1 + Math.sin(t / 5200) * 0.4, 0)
+      pr.obj.updateMatrixWorld(true)
+      const rig = pr.obj.userData.rig as OtterRig
+      gaze(rig.head)
+      // de temps en temps, elle rejette sa perruque en arrière, et une patte se lève : « merci, merci »
+      const k = (t % 6400) / 900
+      if (k < 1) {
+        rig.head.rotateX(-Math.sin(k * Math.PI) * 0.3)
+        rig.head.rotateZ(Math.sin(k * Math.PI * 2) * 0.15)
+      }
+      rig.paws[1].rotation.z = 1.25 + (k < 1 ? Math.sin(k * Math.PI) * 0.9 : 0)
+      ;(pr.obj.userData.shines as THREE.Mesh[]).forEach((sp, i) => {
+        const q = (t / 1500 + i * 0.2) % 1, a = i * 1.7 + Math.floor(t / 1500 + i * 0.2) * 1.9
+        sp.position.set(0.4 + Math.cos(a) * 0.8, 0.8 + (i % 3) * 0.25 + q * 0.2, Math.sin(a) * 0.8)
+        sp.scale.setScalar(Math.max(0.001, Math.sin(q * Math.PI)) * 0.8)
+        sp.rotation.set(0, Math.PI / 4 - pr.obj.rotation.y, q * 1.4)
       })
     },
   },

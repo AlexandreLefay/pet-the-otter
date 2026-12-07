@@ -208,11 +208,13 @@ export const FAMILY: Record<string, PropDef> = {
       })
       // les cheveux : longs, lisses et naturels, en nappes qui épousent la tête puis le corps.
       // Sur la tête (qui fait 0,36 × 0,33 × 0,32) : une calotte un peu plus grande, ouverte devant le visage.
-      const HX = 0.45, HY = 0.43, HZ = 0.42
-      const crown = new THREE.SphereGeometry(1, 40, 8, 0, Math.PI * 2, 0, 0.75)
-      add(crown, hairTone, h, [0, 0.03, -0.05], null, [HX, HY, HZ])
-      const sides = new THREE.SphereGeometry(1, 40, 14, Math.PI / 2 + 1.35, Math.PI * 2 - 2.7, 0.7, 1.45)
-      add(sides, hairTone, h, [0, 0.03, -0.05], null, [HX, HY, HZ])
+      const HX = 0.46, HY = 0.44, HZ = 0.42
+      const crown = new THREE.SphereGeometry(1, 40, 10, 0, Math.PI * 2, 0, 1.0)
+      add(crown, hairTone, h, [0, 0.02, -0.03], null, [HX, HY, HZ])
+      // les oreilles restent sous les cheveux (sinon elles percent la coiffure)
+      h.children.filter(c => Math.abs(Math.abs(c.position.x) - 0.27) < 0.01 && Math.abs(c.position.y - 0.23) < 0.01).forEach(c => c.removeFromParent())
+      const sides = new THREE.SphereGeometry(1, 40, 14, Math.PI / 2 + 1.35, Math.PI * 2 - 2.7, 0.95, 1.2)
+      add(sides, hairTone, h, [0, 0.02, -0.03], null, [HX, HY, HZ])
       // du volume : de chaque côté du visage, une grosse mèche arrondie qui gonfle puis tombe vers l'épaule
       ;[-1, 1].forEach(sd => {
         add(new THREE.SphereGeometry(1, 28, 20), hairTone, h, [sd * 0.45, -0.1, -0.05], [0.25, 0, sd * 0.18], [0.14, 0.36, 0.24])
@@ -224,13 +226,13 @@ export const FAMILY: Record<string, PropDef> = {
         const ph = Math.PI / 2 + 1.45 + (k / 8) * (Math.PI * 2 - 2.9)
         add(strand(Array.from({ length: 12 }, (_, j) => {
           const th = 0.08 + (j / 11) * 2.05
-          return new THREE.Vector3(-Math.cos(ph) * Math.sin(th) * HX * 1.012, Math.cos(th) * HY * 1.012 + 0.03, Math.sin(ph) * Math.sin(th) * HZ * 1.012 - 0.05)
+          return new THREE.Vector3(-Math.cos(ph) * Math.sin(th) * HX * 1.012, Math.cos(th) * HY * 1.012 + 0.02, Math.sin(ph) * Math.sin(th) * HZ * 1.012 - 0.03)
         })), black, h, [0, 0, 0], null, null, false)
       }
       // la raie au milieu
       add(strand(Array.from({ length: 8 }, (_, j) => {
         const th = -0.55 + (j / 7) * 0.9
-        return new THREE.Vector3(0, Math.cos(th) * HY * 1.015 + 0.03, Math.sin(th) * HZ * 1.015 - 0.05)
+        return new THREE.Vector3(0, Math.cos(th) * HY * 1.015 + 0.02, Math.sin(th) * HZ * 1.015 - 0.03)
       })), black, h, [0, 0, 0], null, null, false)
       // Sur l'eau : la longue chevelure s'étale derrière et autour de la tête, puis coule le long des
       // épaules en deux mèches qui s'affinent, posée à fleur d'eau, tout près du corps.

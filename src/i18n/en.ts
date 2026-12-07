@@ -1113,7 +1113,7 @@ export const EN: Record<string, string> = {
   "Votre ordre est mal rédigé.": "Your order is badly worded.",
   "Et j’ai déjà calculé la montée.": "And I’ve already calculated the climb.",
   'Reine Écume, loutre drag': 'Queen Seafoam, drag otter',
-  'longs cheveux lisses, faux cils et soutien-gorge en coquillages · +7 500 /s': 'long straight hair, false lashes and a seashell bra · +7,500 /s',
+  'c’est la loutre la plus stylée · +7 500 /s': 'the most stylish otter there is · +7,500 /s',
   'Reine Écume est arrivée en défilant sur l’eau. Cheveux au vent, faux cils, coquillages. Le rocher a applaudi. Avec quoi, on ne sait pas.': 'Queen Seafoam sashayed in across the water. Hair flowing, lashes, seashells. The rock applauded. With what, nobody knows.',
   'Reine Écume a refait son maquillage. Trois fois. Pour la même caresse.': 'Queen Seafoam redid her makeup. Three times. For the same pat.',
   'Reine Écume a demandé un projecteur. On lui a donné le phare.': 'Queen Seafoam asked for a spotlight. She got the lighthouse.',

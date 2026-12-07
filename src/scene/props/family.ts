@@ -193,18 +193,14 @@ export const FAMILY: Record<string, PropDef> = {
   drag: {
     cap: 1,
     build({ kit: { add, black, tone }, otters, scene, state }) {
-      // la loutre drag : longs cheveux lisses, faux cils et fard (le maquillage reste aux yeux),
-      // créoles, boa de plumes et soutien-gorge en coquillages
+      // la loutre drag : longs cheveux lisses, faux cils (seul maquillage),
+      // boa de plumes et soutien-gorge en coquillages
       const o = otters.makeOtter(212, { fur: 0x86817a, pale: 0xf6f1e8, paw: 0x5f5b55, eyes: 'open', extra: 'none', ear: 0.9, size: 1, feet: 0.9 })
       const h = o.head, r = seeded(31)
       const shadow = tone(0x77726b), hairTone = tone(0x4a4742), fluffy = tone(0xfdfbf7), shell = tone(0xf3efe8)
       ;[-1, 1].forEach(sd => {
-        // le fard à paupières, en amande au-dessus de l'œil
-        add(new THREE.SphereGeometry(0.075, 16, 10), shadow, h, [sd * 0.13, 0.088, 0.272], [0, 0, sd * 0.35], [1.45, 0.72, 0.35], false)
         // les faux cils, longs et recourbés vers l'extérieur
         ;[0, 1, 2].forEach(k => add(new THREE.ConeGeometry(0.011, 0.085, 5), black, h, [sd * (0.1 + k * 0.03), 0.1 + (k === 1 ? 0.01 : 0), 0.3], [0.35, 0, -sd * (0.35 + k * 0.4)], null, false))
-        // les créoles, qui pendent sous les oreilles
-        add(new THREE.TorusGeometry(0.06, 0.012, 6, 24), black, h, [sd * 0.3, 0.06, 0.02], [0, sd * 0.4, 0])
       })
       // les cheveux : longs et lisses, une calotte sur le haut de la tête, puis des mèches droites
       // qui tombent de chaque côté du visage et derrière, jusqu'aux épaules ; le visage reste dégagé

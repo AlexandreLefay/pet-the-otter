@@ -1114,7 +1114,7 @@ export const EN: Record<string, string> = {
   "Et j’ai déjà calculé la montée.": "And I’ve already calculated the climb.",
   'Reine Écume, loutre drag': 'Queen Seafoam, drag otter',
   'c’est la loutre la plus stylée · +7 500 /s': 'the most stylish otter there is · +7,500 /s',
-  'Reine Écume est arrivée en défilant sur l’eau. Cheveux au vent, faux cils, coquillages. Le rocher a applaudi. Avec quoi, on ne sait pas.': 'Queen Seafoam sashayed in across the water. Hair flowing, lashes, seashells. The rock applauded. With what, nobody knows.',
+  'Reine Écume est arrivée en défilant sur l’eau. Longs cheveux, faux cils, coquillages. Le rocher a applaudi. Avec quoi, on ne sait pas.': 'Queen Seafoam sashayed in across the water. Long hair, lashes, seashells. The rock applauded. With what, nobody knows.',
   'Reine Écume a refait son maquillage. Trois fois. Pour la même caresse.': 'Queen Seafoam redid her makeup. Three times. For the same pat.',
   'Reine Écume a demandé un projecteur. On lui a donné le phare.': 'Queen Seafoam asked for a spotlight. She got the lighthouse.',
   'Reine Écume a jeté son boa à la grand-mère. La grand-mère l’a gardé.': 'Queen Seafoam threw her boa to Grandma. Grandma kept it.',
